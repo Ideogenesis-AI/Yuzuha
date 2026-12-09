@@ -17,22 +17,30 @@
 
 //! Python bindings for Yuzuha library using PyO3
 //!
-//! This module provides Python bindings for computing X-symbols and R-symbols
-//! with automatic database connection management for caching.
+//! This module provides Python bindings for computing X-symbols and R-symbols,
+//! uncached and cached, and for managing the persistent caches.
+
+use std::path::PathBuf;
 
 use pyo3::prelude::*;
 use pyo3::exceptions::{PyValueError, PyRuntimeError};
-use numpy::{PyArray2, PyArray3, PyArrayDyn};
+use pyo3::types::PyDict;
+use numpy::{PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3};
 
 use crate::core::{Spin as RustSpin, Edge as RustEdge, CGSpec as RustCGSpec, 
                    Contraction as RustContraction, Direction};
 use crate::builders::{compute_xsymbol as rust_compute_xsymbol, 
                       compute_rsymbol as rust_compute_rsymbol,
-                      build_canonical_basis_data as rust_build_canonical_basis_data};
+                      fetch_xsymbol as rust_fetch_xsymbol,
+                      fetch_rsymbol as rust_fetch_rsymbol,
+                      build_canonical_basis_data as rust_build_canonical_basis_data,
+                      RSymbol, XSymbol};
 use crate::builders::dualize::{
     fs_phase_for_spin as rust_fs_phase_for_spin,
     compute_conjugate as rust_compute_conjugate,
 };
+use crate::cache;
+use crate::database::{self, StartupConfig, StartupEvent};
 use crate::error::YuzuhaError;
 
 /// Convert Rust YuzuhaError to Python exception
@@ -670,7 +678,9 @@ impl PyContraction {
 /// Compute X-symbol for tensor network contraction.
 ///
 /// The X-symbol represents the coupling coefficients for contracting two
-/// Clebsch-Gordan (CG) tensors with specified edges.
+/// Clebsch-Gordan (CG) tensors with specified edges. It is computed afresh on
+/// every call; ``fetch_xsymbol`` returns the same value through the X-symbol
+/// cache.
 ///
 /// Parameters
 /// ----------
@@ -694,7 +704,7 @@ impl PyContraction {
 /// ValueError
 ///     If the contraction specification is invalid.
 /// RuntimeError
-///     If computation fails or cache error occurs.
+///     If computation fails.
 ///
 /// Examples
 /// --------
@@ -721,20 +731,128 @@ fn compute_xsymbol<'py>(
     spec_b: &PyCGSpec,
     contraction: &PyContraction,
 ) -> PyResult<(Bound<'py, PyArray3<f64>>, PyCGSpec)> {
-    // Compute the X-symbol
-    let result = rust_compute_xsymbol(&spec_a.inner, &spec_b.inner, &contraction.inner)?;
-    
-    // Convert ndarray to numpy array
-    let x_array = PyArray3::from_owned_array(py, result.data);
-    let spec_c = PyCGSpec { inner: result.spec_c };
-    
-    Ok((x_array, spec_c))
+    let (a, b, c) = (spec_a.inner.clone(), spec_b.inner.clone(), contraction.inner.clone());
+    let result = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, result))
+}
+
+fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
+    (PyArray3::from_owned_array(py, x.data), PyCGSpec { inner: x.spec_c })
+}
+
+fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
+    (PyArray2::from_owned_array(py, r.data), PyCGSpec { inner: r.spec_permuted })
+}
+
+/// Compute X-symbol for tensor network contraction, with caching.
+///
+/// Returns the same value as ``compute_xsymbol``. The first call for a given
+/// ``(spec_a, spec_b, contraction)`` computes the result and stores it in
+/// ``xsymbol.db``; later calls read it back. A cache that cannot be read or
+/// written is bypassed, so cache failures never raise.
+///
+/// Parameters
+/// ----------
+/// spec_a : CGSpec
+///     First CGSpec to contract.
+/// spec_b : CGSpec
+///     Second CGSpec to contract.
+/// contraction : Contraction
+///     Specification of which edges to contract.
+///
+/// Returns
+/// -------
+/// tuple[numpy.ndarray, CGSpec]
+///     ``(x_array, spec_c)`` as returned by ``compute_xsymbol``.
+///
+/// Raises
+/// ------
+/// ValueError
+///     If the contraction specification is invalid.
+/// RuntimeError
+///     If computation fails.
+///
+/// Examples
+/// --------
+/// >>> import yuzuha
+/// >>> j_half = yuzuha.Spin(1)
+/// >>> spec_a = yuzuha.CGSpec.from_edges([
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.outgoing(yuzuha.Spin(2))
+/// ... ])
+/// >>> spec_b = yuzuha.CGSpec.from_edges([
+/// ...     yuzuha.Edge.incoming(yuzuha.Spin(2)),
+/// ...     yuzuha.Edge.outgoing(j_half),
+/// ...     yuzuha.Edge.outgoing(j_half)
+/// ... ])
+/// >>> contraction = yuzuha.Contraction([2], [0])
+/// >>> x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+/// >>> print(x_array.shape)
+/// (1, 1, 2)
+#[pyfunction]
+fn fetch_xsymbol<'py>(
+    py: Python<'py>,
+    spec_a: &PyCGSpec,
+    spec_b: &PyCGSpec,
+    contraction: &PyContraction,
+) -> PyResult<(Bound<'py, PyArray3<f64>>, PyCGSpec)> {
+    let (a, b, c) = (spec_a.inner.clone(), spec_b.inner.clone(), contraction.inner.clone());
+    let result = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, result))
+}
+
+/// Compute R-symbol for tensor edge permutation, with caching.
+///
+/// Returns the same value as ``compute_rsymbol``. The first call for a given
+/// ``(spec, permutation)`` computes the result and stores it in
+/// ``rsymbol.db``; later calls read it back. A cache that cannot be read or
+/// written is bypassed, so cache failures never raise.
+///
+/// Parameters
+/// ----------
+/// spec : CGSpec
+///     The CGSpec to permute.
+/// permutation : list[int]
+///     Permutation of external edge indices. Must be a valid permutation
+///     (each index from 0 to num_external-1 appears exactly once).
+///
+/// Returns
+/// -------
+/// tuple[numpy.ndarray, CGSpec]
+///     ``(r_array, spec_permuted)`` as returned by ``compute_rsymbol``.
+///
+/// Raises
+/// ------
+/// ValueError
+///     If the permutation is invalid.
+/// RuntimeError
+///     If computation fails.
+///
+/// Examples
+/// --------
+/// >>> import yuzuha
+/// >>> j_half = yuzuha.Spin(1)
+/// >>> spec = yuzuha.CGSpec.from_edges([yuzuha.Edge.incoming(j_half)] * 4)
+/// >>> r_array, spec_permuted = yuzuha.fetch_rsymbol(spec, [1, 0, 2, 3])
+/// >>> print(r_array.shape)
+/// (2, 2)
+#[pyfunction]
+fn fetch_rsymbol<'py>(
+    py: Python<'py>,
+    spec: &PyCGSpec,
+    permutation: Vec<usize>,
+) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
+    let s = spec.inner.clone();
+    let result = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, result))
 }
 
 /// Compute R-symbol for tensor edge permutation.
 ///
 /// The R-symbol represents how outer multiplicity indices transform under
-/// permutation of tensor edges.
+/// permutation of tensor edges. It is computed afresh on every call;
+/// ``fetch_rsymbol`` returns the same value through the R-symbol cache.
 ///
 /// Parameters
 /// ----------
@@ -756,7 +874,7 @@ fn compute_xsymbol<'py>(
 /// ValueError
 ///     If the permutation is invalid.
 /// RuntimeError
-///     If computation fails or cache error occurs.
+///     If computation fails.
 ///
 /// Examples
 /// --------
@@ -779,21 +897,17 @@ fn compute_rsymbol<'py>(
     spec: &PyCGSpec,
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
-    // Compute the R-symbol
-    let result = rust_compute_rsymbol(&spec.inner, &permutation)?;
-    
-    // Convert ndarray to numpy array
-    let r_array = PyArray2::from_owned_array(py, result.data);
-    let spec_permuted = PyCGSpec { inner: result.spec_permuted };
-    
-    Ok((r_array, spec_permuted))
+    let s = spec.inner.clone();
+    let result = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, result))
 }
 
 /// Compute canonical basis data for a coupled gauge tree.
 ///
 /// Computes the transformation matrix from magnetic quantum number basis to
 /// outer multiplicity (OM) basis for a given CGSpec. The basis is cached for
-/// efficiency using an SQLite database.
+/// efficiency in ``cgbasis.db``; a cache that cannot be read or written is
+/// bypassed.
 ///
 /// The canonical basis is only defined for CGSpecs with at least 2 external edges.
 ///
@@ -815,7 +929,7 @@ fn compute_rsymbol<'py>(
 /// ValueError
 ///     If the CGSpec has fewer than 2 external edges.
 /// RuntimeError
-///     If computation fails or cache error occurs.
+///     If computation fails.
 ///
 /// Examples
 /// --------
@@ -834,13 +948,9 @@ fn canonical_basis<'py>(
     py: Python<'py>,
     spec: &PyCGSpec,
 ) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
-    // Compute the canonical basis data
-    let result = rust_build_canonical_basis_data(&spec.inner)?;
-    
-    // Convert ndarray to numpy array
-    let basis_array = PyArrayDyn::from_owned_array(py, result);
-    
-    Ok(basis_array)
+    let s = spec.inner.clone();
+    let result = py.detach(move || rust_build_canonical_basis_data(&s))?;
+    Ok(PyArrayDyn::from_owned_array(py, result))
 }
 
 /// Return the Frobenius-Schur phase ``(-1)^{2j}`` for a single spin.
@@ -909,6 +1019,372 @@ fn compute_conjugate(spec: &PyCGSpec) -> PyResult<(f64, PyCGSpec)> {
     Ok((phase, PyCGSpec { inner: conj_spec }))
 }
 
+// ---------------------------------------------------------------------------
+// Cache management
+// ---------------------------------------------------------------------------
+
+/// Set the cache directory for the whole process.
+///
+/// Outranks ``YUZUHA_CACHE_PATH`` but not an active ``TestCacheContext``.
+/// ``None`` removes the override.
+#[pyfunction]
+#[pyo3(signature = (path))]
+fn set_cache_path(path: Option<PathBuf>) {
+    cache::set_cache_path(path);
+}
+
+/// Return the directory holding the cache databases for the calling thread.
+#[pyfunction]
+fn get_cache_dir() -> PathBuf {
+    cache::cache_dir()
+}
+
+/// Close the connections of all three caches, keeping their data.
+#[pyfunction]
+fn reset_caches() {
+    cache::reset_caches();
+}
+
+/// Delete all entries from the canonical basis, X-symbol and R-symbol caches.
+#[pyfunction]
+fn clear_all_caches() -> PyResult<()> {
+    Ok(cache::clear_all_caches()?)
+}
+
+/// Delete all entries from the X-symbol and R-symbol caches only.
+#[pyfunction]
+fn clear_symbol_caches() -> PyResult<()> {
+    Ok(cache::clear_symbol_caches()?)
+}
+
+fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("size", stats.size)?;
+    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
+    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
+    Ok(dict)
+}
+
+/// Return statistics for all three caches.
+///
+/// The keys are ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each mapping to
+/// a dict with ``'size'``, ``'db_path'`` and ``'db_size_bytes'``.
+#[pyfunction]
+fn get_cache_stats(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    let all = cache::get_cache_stats()?;
+    let dict = PyDict::new(py);
+    dict.set_item("cgbasis", stats_to_dict(py, &all.cgbasis)?)?;
+    dict.set_item("xsymbol", stats_to_dict(py, &all.xsymbol)?)?;
+    dict.set_item("rsymbol", stats_to_dict(py, &all.rsymbol)?)?;
+    Ok(dict)
+}
+
+/// Return the human-readable cache summary printed by ``print_cache_stats``.
+#[pyfunction]
+fn format_cache_stats() -> PyResult<String> {
+    Ok(cache::get_cache_stats()?.to_string())
+}
+
+/// A process-wide cache that follows the cache directory, or one at a fixed path.
+enum Handle<T: 'static> {
+    Global(&'static T),
+    Owned(T),
+}
+
+impl<T> std::ops::Deref for Handle<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        match self {
+            Handle::Global(cache) => cache,
+            Handle::Owned(cache) => cache,
+        }
+    }
+}
+
+/// Add the methods shared by the three cache classes, which wrap a ``Handle``,
+/// to a class's single ``#[pymethods]`` block.
+macro_rules! cache_class_methods {
+    (impl $ty:ident { $($item:tt)* }) => {
+        #[pymethods]
+        impl $ty {
+            $($item)*
+
+            /// Path of the database file the next operation will use.
+            #[getter]
+            fn db_path(&self) -> PathBuf {
+                self.inner.db_path()
+            }
+
+            /// Delete all cached entries, keeping the file and schema.
+            fn clear(&self) -> PyResult<()> {
+                Ok(self.inner.clear()?)
+            }
+
+            /// Return the number of cached entries.
+            fn size(&self) -> PyResult<usize> {
+                Ok(self.inner.size()?)
+            }
+
+            /// Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache.
+            fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+                stats_to_dict(py, &self.inner.stats()?)
+            }
+
+            /// Close the database connection; the next operation reopens it.
+            fn close(&self) {
+                self.inner.close()
+            }
+        }
+    };
+}
+
+/// Canonical basis cache (``cgbasis.db``).
+///
+/// Parameters
+/// ----------
+/// db_path : str or os.PathLike, optional
+///     Database file to use. If omitted, the process-wide cache in the
+///     current cache directory is used.
+#[pyclass(name = "CgBasisCache", frozen)]
+pub struct PyCgBasisCache {
+    inner: Handle<cache::CgBasisCache>,
+}
+
+cache_class_methods! {
+impl PyCgBasisCache {
+    #[new]
+    #[pyo3(signature = (db_path=None))]
+    fn new(db_path: Option<PathBuf>) -> Self {
+        let inner = match db_path {
+            Some(path) => Handle::Owned(cache::CgBasisCache::open(path)),
+            None => Handle::Global(cache::cgbasis_cache()),
+        };
+        PyCgBasisCache { inner }
+    }
+
+    /// Return the cached canonical basis for the given external spins, or None.
+    fn query<'py>(
+        &self,
+        py: Python<'py>,
+        spins: Vec<PyRef<PySpin>>,
+    ) -> PyResult<Option<Bound<'py, PyArrayDyn<f64>>>> {
+        let spins: Vec<RustSpin> = spins.iter().map(|s| s.inner).collect();
+        let found = self.inner.query(&spins)?;
+        Ok(found.map(|data| PyArrayDyn::from_owned_array(py, data)))
+    }
+
+    /// Store a canonical basis for the given external spins.
+    fn store(&self, spins: Vec<PyRef<PySpin>>, data: numpy::PyReadonlyArrayDyn<f64>) -> PyResult<()> {
+        let spins: Vec<RustSpin> = spins.iter().map(|s| s.inner).collect();
+        Ok(self.inner.store(&spins, &data.as_array().to_owned())?)
+    }
+}
+}
+
+/// X-symbol cache (``xsymbol.db``).
+///
+/// Parameters
+/// ----------
+/// db_path : str or os.PathLike, optional
+///     Database file to use. If omitted, the process-wide cache in the
+///     current cache directory is used.
+#[pyclass(name = "XSymbolCache", frozen)]
+pub struct PyXSymbolCache {
+    inner: Handle<cache::XSymbolCache>,
+}
+
+cache_class_methods! {
+impl PyXSymbolCache {
+    #[new]
+    #[pyo3(signature = (db_path=None))]
+    fn new(db_path: Option<PathBuf>) -> Self {
+        let inner = match db_path {
+            Some(path) => Handle::Owned(cache::XSymbolCache::open(path)),
+            None => Handle::Global(cache::xsymbol_cache()),
+        };
+        PyXSymbolCache { inner }
+    }
+
+    /// Return the cached ``(x_array, spec_c)``, or None on a miss.
+    fn query<'py>(
+        &self,
+        py: Python<'py>,
+        spec_a: &PyCGSpec,
+        spec_b: &PyCGSpec,
+        contraction: &PyContraction,
+    ) -> PyResult<Option<(Bound<'py, PyArray3<f64>>, PyCGSpec)>> {
+        let found = self.inner.query(&spec_a.inner, &spec_b.inner, &contraction.inner)?;
+        Ok(found.map(|x| xsymbol_to_py(py, x)))
+    }
+
+    /// Store an X-symbol result, replacing any existing entry.
+    fn store(
+        &self,
+        spec_a: &PyCGSpec,
+        spec_b: &PyCGSpec,
+        contraction: &PyContraction,
+        x_data: PyReadonlyArray3<f64>,
+        spec_c: &PyCGSpec,
+    ) -> PyResult<()> {
+        let x = XSymbol {
+            data: x_data.as_array().to_owned(),
+            spec_a: spec_a.inner.clone(),
+            spec_b: spec_b.inner.clone(),
+            spec_c: spec_c.inner.clone(),
+        };
+        Ok(self.inner.store(&contraction.inner, &x)?)
+    }
+}
+}
+
+/// R-symbol cache (``rsymbol.db``).
+///
+/// Parameters
+/// ----------
+/// db_path : str or os.PathLike, optional
+///     Database file to use. If omitted, the process-wide cache in the
+///     current cache directory is used.
+#[pyclass(name = "RSymbolCache", frozen)]
+pub struct PyRSymbolCache {
+    inner: Handle<cache::RSymbolCache>,
+}
+
+cache_class_methods! {
+impl PyRSymbolCache {
+    #[new]
+    #[pyo3(signature = (db_path=None))]
+    fn new(db_path: Option<PathBuf>) -> Self {
+        let inner = match db_path {
+            Some(path) => Handle::Owned(cache::RSymbolCache::open(path)),
+            None => Handle::Global(cache::rsymbol_cache()),
+        };
+        PyRSymbolCache { inner }
+    }
+
+    /// Return the cached ``(r_array, spec_permuted)``, or None on a miss.
+    fn query<'py>(
+        &self,
+        py: Python<'py>,
+        spec: &PyCGSpec,
+        permutation: Vec<usize>,
+    ) -> PyResult<Option<(Bound<'py, PyArray2<f64>>, PyCGSpec)>> {
+        let found = self.inner.query(&spec.inner, &permutation)?;
+        Ok(found.map(|r| rsymbol_to_py(py, r)))
+    }
+
+    /// Store an R-symbol result, replacing any existing entry.
+    fn store(
+        &self,
+        spec: &PyCGSpec,
+        permutation: Vec<usize>,
+        r_data: PyReadonlyArray2<f64>,
+        spec_permuted: &PyCGSpec,
+    ) -> PyResult<()> {
+        let r = RSymbol {
+            data: r_data.as_array().to_owned(),
+            spec_original: spec.inner.clone(),
+            spec_permuted: spec_permuted.inner.clone(),
+            permutation,
+        };
+        Ok(self.inner.store(&r)?)
+    }
+}
+}
+
+/// Redirects the creating thread's caches to a temporary directory until closed.
+///
+/// Backs ``TestCacheContext``; the redirection is thread-local, so the object
+/// must be closed on the thread that created it.
+#[pyclass(name = "_TestCacheGuard", unsendable)]
+pub struct PyTestCacheGuard {
+    guard: Option<cache::TestCacheGuard>,
+    dir: PathBuf,
+}
+
+#[pymethods]
+impl PyTestCacheGuard {
+    #[new]
+    fn new() -> Self {
+        let guard = cache::TestCacheGuard::new();
+        let dir = guard.dir().to_path_buf();
+        PyTestCacheGuard { guard: Some(guard), dir }
+    }
+
+    /// The temporary cache directory.
+    #[getter]
+    fn dir(&self) -> PathBuf {
+        self.dir.clone()
+    }
+
+    /// Restore the previous cache directory and delete the temporary one.
+    fn close(&mut self) {
+        self.guard = None;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Database pre-computation
+// ---------------------------------------------------------------------------
+
+fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
+    PyErr::from(err.clone()).value(py).to_string()
+}
+
+fn spins_to_py(spins: &[RustSpin]) -> Vec<PySpin> {
+    spins.iter().map(|&inner| PySpin { inner }).collect()
+}
+
+/// Convert a startup event to the tuple passed to the Python callback.
+fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<Bound<'py, PyAny>> {
+    use pyo3::IntoPyObjectExt;
+    match event {
+        StartupEvent::Phase { order, total } => ("phase", *order, *total).into_bound_py_any(py),
+        StartupEvent::Progress { order, index, total, spins, shape } => {
+            ("progress", *order, *index, *total, spins_to_py(spins), shape.clone())
+                .into_bound_py_any(py)
+        }
+        StartupEvent::Skipped { order, spins, error } => {
+            ("skipped", *order, spins_to_py(spins), error_message(py, error)).into_bound_py_any(py)
+        }
+        StartupEvent::Failed { order, spins, error } => {
+            ("failed", *order, spins_to_py(spins), error_message(py, error)).into_bound_py_any(py)
+        }
+        StartupEvent::Done(report) => {
+            ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
+        }
+    }
+}
+
+/// Run the canonical basis pre-computation, reporting events to ``callback``.
+///
+/// Backs ``yuzuha.startup_database``. Each event is a tuple whose first
+/// element names its kind: ``('phase', order, total)``,
+/// ``('progress', order, index, total, spins, shape)``,
+/// ``('skipped', order, spins, message)``, ``('failed', order, spins, message)``
+/// or ``('done', attempted, succeeded, failed)``. Returns
+/// ``(attempted, succeeded, failed)``. If the callback raises, later events
+/// are not delivered and the exception propagates after the sweep.
+#[pyfunction(name = "_startup_database")]
+fn startup_database_raw(
+    py: Python<'_>,
+    special_spins: Vec<i32>,
+    general_spins: Vec<i32>,
+    callback: Bound<'_, PyAny>,
+) -> PyResult<(usize, usize, usize)> {
+    let config = StartupConfig::from_doubled(&special_spins, &general_spins)?;
+    let mut callback_error: Option<PyErr> = None;
+    let report = database::startup_database(&config, |event| {
+        if callback_error.is_none() {
+            let delivered = startup_event_to_py(py, event).and_then(|e| callback.call1((e,)));
+            callback_error = delivered.err();
+        }
+    });
+    match callback_error {
+        Some(err) => Err(err),
+        None => Ok((report.attempted, report.succeeded, report.failed)),
+    }
+}
+
 /// Yuzuha: SU(2) X-symbols for Tensor Networks
 ///
 /// A library for computing SU(2) X-symbols (recoupling coefficients) for
@@ -918,14 +1394,14 @@ fn compute_conjugate(spec: &PyCGSpec) -> PyResult<(f64, PyCGSpec)> {
 /// --------
 /// - Compute X-symbols for arbitrary tensor network contractions
 /// - Compute R-symbols for tensor edge permutations
-/// - Automatic caching of computed basis data using SQLite
+/// - Persistent SQLite caching of canonical bases, X-symbols and R-symbols
 /// - Thread-safe database connection management
 /// - Real-valued Condon-Shortley convention for CG coefficients
 ///
 /// Configuration
 /// -------------
-/// Set the YUZUHA_CACHE_PATH environment variable to specify the cache
-/// directory. All cache databases will be stored in this directory:
+/// Set the cache directory with set_cache_path or the YUZUHA_CACHE_PATH
+/// environment variable. All cache databases will be stored in this directory:
 /// - cgbasis.db (canonical basis cache)
 /// - xsymbol.db (X-symbol cache)
 /// - rsymbol.db (R-symbol cache)
@@ -946,9 +1422,9 @@ fn compute_conjugate(spec: &PyCGSpec) -> PyResult<(f64, PyCGSpec)> {
 /// ... ]
 /// >>> spec_a = yuzuha.CGSpec.from_edges(edges_a)
 /// >>>
-/// >>> # Compute X-symbol
+/// >>> # Compute X-symbol, with caching
 /// >>> contraction = yuzuha.Contraction([2], [0])
-/// >>> x_array, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+/// >>> x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
 #[pymodule]
 fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyDirection>()?;
@@ -956,10 +1432,24 @@ fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyEdge>()?;
     m.add_class::<PyCGSpec>()?;
     m.add_class::<PyContraction>()?;
+    m.add_class::<PyCgBasisCache>()?;
+    m.add_class::<PyXSymbolCache>()?;
+    m.add_class::<PyRSymbolCache>()?;
+    m.add_class::<PyTestCacheGuard>()?;
     m.add_function(wrap_pyfunction!(compute_xsymbol, m)?)?;
     m.add_function(wrap_pyfunction!(compute_rsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(fetch_xsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(fetch_rsymbol, m)?)?;
     m.add_function(wrap_pyfunction!(canonical_basis, m)?)?;
     m.add_function(wrap_pyfunction!(fs_phase_for_spin, m)?)?;
     m.add_function(wrap_pyfunction!(compute_conjugate, m)?)?;
+    m.add_function(wrap_pyfunction!(set_cache_path, m)?)?;
+    m.add_function(wrap_pyfunction!(get_cache_dir, m)?)?;
+    m.add_function(wrap_pyfunction!(reset_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(clear_all_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(clear_symbol_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(get_cache_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(format_cache_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(startup_database_raw, m)?)?;
     Ok(())
 }
