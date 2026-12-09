@@ -80,6 +80,7 @@
 pub mod builders;
 pub mod cache;
 pub mod core;
+pub mod database;
 pub mod error;
 pub mod primitives;
 
@@ -97,4 +98,5 @@ pub use cache::{
     set_cache_path, TestCacheGuard,
 };
 pub use core::{CGSpec, CGTensor, Contraction, Direction, Edge, MagneticNumber, Spin};
+pub use database::{startup_database, StartupConfig, StartupEvent, StartupReport};
 pub use error::{Result, YuzuhaError};
