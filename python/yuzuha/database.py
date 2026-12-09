@@ -19,17 +19,25 @@
 Database utilities for CG basis caching.
 
 This module provides functions to pre-build and cache commonly used
-CG bases to improve runtime performance.
+CG bases to improve runtime performance. The sweep itself runs in Rust;
+this module reports its progress through the `logging` module.
 """
 
 import logging
 from typing import Optional, Sequence
 
-from .yuzuha import Spin, Edge, CGSpec, canonical_basis
+from .yuzuha import Spin, _startup_database
 
 # Spin(n) represents j = n/2, so Spin(1) is j=1/2 and Spin(6) is j=3.
 DEFAULT_SPECIAL_SPINS = (1, 2)
 DEFAULT_GENERAL_SPINS = (1, 2, 3, 4, 5, 6)
+
+_ORDINALS = {3: "3rd", 4: "4th"}
+
+
+def _describe(spins) -> str:
+    """Format spins as ``j1=0.5, j2=1.0, ...``."""
+    return ", ".join(f"j{k}={j.twice()/2}" for k, j in enumerate(spins, 1))
 
 
 def startup_database(
@@ -96,143 +104,41 @@ def startup_database(
         special_spins = DEFAULT_SPECIAL_SPINS
     if general_spins is None:
         general_spins = DEFAULT_GENERAL_SPINS
-    spin_half_or_one = [Spin(n) for n in special_spins]
-    spins_up_to_three = [Spin(n) for n in general_spins]
-    special_range = ", ".join(str(s) for s in spin_half_or_one)
-    general_range = ", ".join(str(s) for s in spins_up_to_three)
-    
-    total_count = 0
-    success_count = 0
-    
-    # ========================================================================
-    # 3rd order bases: one spin is 1/2 or 1, other two spins up to spin-3
-    # ========================================================================
-    logger.info("Computing 3rd order bases...")
-    logger.info(f"  Configuration: one spin ∈ {{{special_range}}}, two spins ∈ {{{general_range}}}")
-    
-    third_order_configs = set()
-    
-    # Generate all configurations with one special spin and two general spins
-    # We need to consider all permutations since position matters in CGSpec
-    for special_spin in spin_half_or_one:
-        for spin2 in spins_up_to_three:
-            for spin3 in spins_up_to_three:
-                # Three positions for the special spin
-                third_order_configs.add((special_spin, spin2, spin3))
-                third_order_configs.add((spin2, special_spin, spin3))
-                third_order_configs.add((spin2, spin3, special_spin))
-    
-    # Convert to list
-    third_order_configs = list(third_order_configs)
-    
-    logger.info(f"  Total 3rd order configurations: {len(third_order_configs)}")
-    
-    for idx, (j1, j2, j3) in enumerate(third_order_configs, 1):
-        total_count += 1
-        try:
-            spec = CGSpec.from_edges([
-                Edge.incoming(j1),
-                Edge.incoming(j2),
-                Edge.outgoing(j3),
-            ])
-            
-            basis = canonical_basis(spec)
-            success_count += 1
-            
-            if idx % 10 == 0 or idx == len(third_order_configs):
-                logger.info(
-                    f"  Progress: {idx}/{len(third_order_configs)} "
-                    f"(j1={j1.twice()/2}, j2={j2.twice()/2}, "
-                    f"j3={j3.twice()/2}) - shape: {basis.shape}"
-                )
-        except Exception as e:
-            error_msg = str(e)
-            # InvalidCGTSpec is raised by CGSpec.from_edges() when no valid
-            # fusion-tree coupling exists (e.g. incompatible spin values or
-            # an odd number of half-integer spins). These are expected and skipped.
-            if "Invalid CGSpec" in error_msg:
-                total_count -= 1
-                logger.debug(
-                    f"  Skipped invalid configuration (j1={j1.twice()/2}, "
-                    f"j2={j2.twice()/2}, j3={j3.twice()/2}): {e}"
-                )
+    special_range = ", ".join(str(Spin(n)) for n in special_spins)
+    general_range = ", ".join(str(Spin(n)) for n in general_spins)
+
+    def on_event(event):
+        kind = event[0]
+        if kind == "phase":
+            _, order, total = event
+            if order == 3:
+                logger.info("Computing 3rd order bases...")
+                logger.info(f"  Configuration: one spin ∈ {{{special_range}}}, two spins ∈ {{{general_range}}}")
             else:
-                logger.error(
-                    f"  Failed for configuration (j1={j1.twice()/2}, "
-                    f"j2={j2.twice()/2}, j3={j3.twice()/2}): {e}"
-                )
-    
-    # ========================================================================
-    # 4th order bases: two spins are 1/2, other two spins up to spin-3
-    # ========================================================================
-    logger.info("\nComputing 4th order bases...")
-    logger.info(f"  Configuration: two spins = 1/2, two spins ∈ {{{general_range}}}")
-    
-    fourth_order_configs = set()
-    
-    # Generate all configurations with two j=1/2 spins and two general spins
-    j_half = Spin(1)
-    for spin3 in spins_up_to_three:
-        for spin4 in spins_up_to_three:
-            # All unique positions for two j=1/2 spins in a 4-spin system
-            # Positions: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3)
-            fourth_order_configs.add((j_half, j_half, spin3, spin4))  # positions 0,1
-            fourth_order_configs.add((j_half, spin3, j_half, spin4))  # positions 0,2
-            fourth_order_configs.add((j_half, spin3, spin4, j_half))  # positions 0,3
-            fourth_order_configs.add((spin3, j_half, j_half, spin4))  # positions 1,2
-            fourth_order_configs.add((spin3, j_half, spin4, j_half))  # positions 1,3
-            fourth_order_configs.add((spin3, spin4, j_half, j_half))  # positions 2,3
-    
-    # Convert to list
-    fourth_order_configs = list(fourth_order_configs)
-    
-    logger.info(f"  Total 4th order configurations: {len(fourth_order_configs)}")
-    
-    for idx, (j1, j2, j3, j4) in enumerate(fourth_order_configs, 1):
-        total_count += 1
-        try:
-            spec = CGSpec.from_edges([
-                Edge.incoming(j1),
-                Edge.incoming(j2),
-                Edge.incoming(j3),
-                Edge.outgoing(j4),
-            ])
-            
-            basis = canonical_basis(spec)
-            success_count += 1
-            
-            if idx % 10 == 0 or idx == len(fourth_order_configs):
+                logger.info("\nComputing 4th order bases...")
+                logger.info(f"  Configuration: two spins = 1/2, two spins ∈ {{{general_range}}}")
+            logger.info(f"  Total {_ORDINALS[order]} order configurations: {total}")
+        elif kind == "progress":
+            _, _order, idx, total, spins, shape = event
+            if idx % 10 == 0 or idx == total:
                 logger.info(
-                    f"  Progress: {idx}/{len(fourth_order_configs)} "
-                    f"(j1={j1.twice()/2}, j2={j2.twice()/2}, "
-                    f"j3={j3.twice()/2}, j4={j4.twice()/2}) - "
-                    f"shape: {basis.shape}"
+                    f"  Progress: {idx}/{total} ({_describe(spins)}) - shape: {tuple(shape)}"
                 )
-        except Exception as e:
-            error_msg = str(e)
-            # InvalidCGTSpec is raised by CGSpec.from_edges() when no valid
-            # fusion-tree coupling exists (e.g. incompatible spin values or
-            # an odd number of half-integer spins). These are expected and skipped.
-            if "Invalid CGSpec" in error_msg:
-                total_count -= 1
-                logger.debug(
-                    f"  Skipped invalid configuration (j1={j1.twice()/2}, "
-                    f"j2={j2.twice()/2}, j3={j3.twice()/2}, "
-                    f"j4={j4.twice()/2}): {e}"
-                )
-            else:
-                logger.error(
-                    f"  Failed for configuration (j1={j1.twice()/2}, "
-                    f"j2={j2.twice()/2}, j3={j3.twice()/2}, "
-                    f"j4={j4.twice()/2}): {e}"
-                )
-    
-    # ========================================================================
-    # Summary
-    # ========================================================================
-    logger.info("\n" + "=" * 70)
-    logger.info("CG basis database pre-computation complete!")
-    logger.info(f"  Total configurations attempted: {total_count}")
-    logger.info(f"  Successfully computed: {success_count}")
-    logger.info(f"  Failed: {total_count - success_count}")
-    logger.info("=" * 70)
+        elif kind == "skipped":
+            # No valid fusion-tree coupling exists (e.g. incompatible spin
+            # values or an odd number of half-integer spins). Expected.
+            _, _order, spins, message = event
+            logger.debug(f"  Skipped invalid configuration ({_describe(spins)}): {message}")
+        elif kind == "failed":
+            _, _order, spins, message = event
+            logger.error(f"  Failed for configuration ({_describe(spins)}): {message}")
+        elif kind == "done":
+            _, attempted, succeeded, failed = event
+            logger.info("\n" + "=" * 70)
+            logger.info("CG basis database pre-computation complete!")
+            logger.info(f"  Total configurations attempted: {attempted}")
+            logger.info(f"  Successfully computed: {succeeded}")
+            logger.info(f"  Failed: {failed}")
+            logger.info("=" * 70)
+
+    _startup_database(list(special_spins), list(general_spins), on_event)

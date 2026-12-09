@@ -24,6 +24,10 @@ compiled extension.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+from typing import Any, Callable
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -527,11 +531,10 @@ def compute_xsymbol(
     spec_b: CGSpec,
     contraction: Contraction,
 ) -> tuple[NDArray[np.float64], CGSpec]:
-    """Compute the X-symbol for contracting two CG tensors (Rust implementation).
+    """Compute the X-symbol for contracting two CG tensors.
 
-    This is the low-level Rust function. In most cases you should call
-    ``yuzuha.compute_xsymbol`` from the top-level package, which adds
-    SQLite caching on top of this function.
+    The X-symbol is computed afresh on every call. ``fetch_xsymbol`` returns
+    the same value through the persistent X-symbol cache.
 
     Parameters
     ----------
@@ -555,7 +558,7 @@ def compute_xsymbol(
     ValueError
         If the contraction is invalid (incompatible spins or directions).
     RuntimeError
-        If computation or cache access fails.
+        If computation fails.
     """
     ...
 
@@ -564,11 +567,10 @@ def compute_rsymbol(
     spec: CGSpec,
     permutation: list[int],
 ) -> tuple[NDArray[np.float64], CGSpec]:
-    """Compute the R-symbol for permuting the edges of a CG tensor (Rust implementation).
+    """Compute the R-symbol for permuting the edges of a CG tensor.
 
-    This is the low-level Rust function. In most cases you should call
-    ``yuzuha.compute_rsymbol`` from the top-level package, which adds
-    SQLite caching on top of this function.
+    The R-symbol is computed afresh on every call. ``fetch_rsymbol`` returns
+    the same value through the persistent R-symbol cache.
 
     Parameters
     ----------
@@ -592,7 +594,111 @@ def compute_rsymbol(
     ValueError
         If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
     RuntimeError
-        If computation or cache access fails.
+        If computation fails.
+    """
+    ...
+
+
+def fetch_xsymbol(
+    spec_a: CGSpec,
+    spec_b: CGSpec,
+    contraction: Contraction,
+) -> tuple[NDArray[np.float64], CGSpec]:
+    """Compute the X-symbol for contracting two CG tensors, with caching.
+
+    Returns the same value as ``compute_xsymbol``. The first call for a given
+    ``(spec_a, spec_b, contraction)`` computes the result and stores it in
+    ``xsymbol.db``; later calls read it back. A cache that cannot be read or
+    written is bypassed, so cache failures never raise.
+
+    Parameters
+    ----------
+    spec_a : CGSpec
+        First CG specification.
+    spec_b : CGSpec
+        Second CG specification.
+    contraction : Contraction
+        Specification of which edges to contract.
+
+    Returns
+    -------
+    tuple[numpy.ndarray, CGSpec]
+        A tuple ``(x_array, spec_c)`` where:
+
+        - ``x_array`` has shape ``(om_a, om_b, om_c)`` and dtype ``float64``
+        - ``spec_c`` describes the uncontracted output tensor
+
+    Raises
+    ------
+    ValueError
+        If the contraction is invalid (incompatible spins or directions).
+    RuntimeError
+        If computation fails.
+
+    Examples
+    --------
+    >>> import yuzuha
+    >>> j_half = yuzuha.Spin(1)
+    >>> j1 = yuzuha.Spin(2)
+    >>> spec_a = yuzuha.CGSpec.from_edges([
+    ...     yuzuha.Edge.incoming(j_half),
+    ...     yuzuha.Edge.incoming(j_half),
+    ...     yuzuha.Edge.outgoing(j1),
+    ... ])
+    >>> spec_b = yuzuha.CGSpec.from_edges([
+    ...     yuzuha.Edge.incoming(j1),
+    ...     yuzuha.Edge.outgoing(j_half),
+    ...     yuzuha.Edge.outgoing(j_half),
+    ... ])
+    >>> x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, yuzuha.Contraction([2], [0]))
+    >>> print(x_array.shape)
+    (1, 1, 2)
+    """
+    ...
+
+
+def fetch_rsymbol(
+    spec: CGSpec,
+    permutation: list[int],
+) -> tuple[NDArray[np.float64], CGSpec]:
+    """Compute the R-symbol for permuting the edges of a CG tensor, with caching.
+
+    Returns the same value as ``compute_rsymbol``. The first call for a given
+    ``(spec, permutation)`` computes the result and stores it in
+    ``rsymbol.db``; later calls read it back. A cache that cannot be read or
+    written is bypassed, so cache failures never raise.
+
+    Parameters
+    ----------
+    spec : CGSpec
+        The CGSpec whose edges are to be permuted.
+    permutation : list[int]
+        Permutation of external edge indices. ``permutation[i]`` is the
+        index in the original spec that moves to position ``i`` in the
+        permuted spec.
+
+    Returns
+    -------
+    tuple[numpy.ndarray, CGSpec]
+        A tuple ``(r_array, spec_permuted)`` where:
+
+        - ``r_array`` has shape ``(om_original, om_permuted)`` and dtype ``float64``
+        - ``spec_permuted`` is the permuted CGSpec
+
+    Raises
+    ------
+    ValueError
+        If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
+    RuntimeError
+        If computation fails.
+
+    Examples
+    --------
+    >>> import yuzuha
+    >>> spec = yuzuha.CGSpec.from_edges([yuzuha.Edge.incoming(yuzuha.Spin(1))] * 4)
+    >>> r_array, spec_permuted = yuzuha.fetch_rsymbol(spec, [1, 0, 2, 3])
+    >>> print(r_array.shape)
+    (2, 2)
     """
     ...
 
@@ -601,7 +707,8 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     """Compute the canonical CG basis tensor for a CGSpec.
 
     Builds the left-associative fusion-tree basis for the given spec. The
-    result is cached in an SQLite database for reuse across calls and sessions.
+    result is cached in an SQLite database (``cgbasis.db``) for reuse across
+    calls and sessions; a cache that cannot be read or written is bypassed.
 
     Parameters
     ----------
@@ -620,7 +727,7 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     ValueError
         If the CGSpec has fewer than 2 external edges.
     RuntimeError
-        If computation or cache access fails.
+        If computation fails.
 
     Examples
     --------
@@ -699,5 +806,193 @@ def compute_conjugate(spec: CGSpec) -> tuple[float, CGSpec]:
     >>> phase, conj = yuzuha.compute_conjugate(spec)
     >>> phase
     1.0
+    """
+    ...
+
+
+# ---------------------------------------------------------------------------
+# Caches
+# ---------------------------------------------------------------------------
+# The documented Python API for these lives in ``yuzuha.cache`` and
+# ``yuzuha.database``, which wrap the low-level functions below.
+
+class CgBasisCache:
+    """Canonical basis cache (``cgbasis.db``).
+
+    Parameters
+    ----------
+    db_path : str or os.PathLike, optional
+        Database file to use. If omitted, the process-wide cache in the
+        current cache directory is used.
+    """
+
+    def __init__(self, db_path: str | os.PathLike[str] | None = None) -> None: ...
+    def query(self, spins: list[Spin]) -> NDArray[np.float64] | None:
+        """Return the cached basis for the given external spins, or None."""
+        ...
+    def store(self, spins: list[Spin], data: NDArray[np.float64]) -> None:
+        """Store a canonical basis for the given external spins."""
+        ...
+    @property
+    def db_path(self) -> Path:
+        """Path of the database file the next operation will use."""
+        ...
+    def clear(self) -> None:
+        """Delete all cached entries, keeping the file and schema."""
+        ...
+    def size(self) -> int:
+        """Return the number of cached entries."""
+        ...
+    def stats(self) -> dict[str, Any]:
+        """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
+        ...
+    def close(self) -> None:
+        """Close the database connection; the next operation reopens it."""
+        ...
+
+
+class XSymbolCache:
+    """X-symbol cache (``xsymbol.db``).
+
+    Parameters
+    ----------
+    db_path : str or os.PathLike, optional
+        Database file to use. If omitted, the process-wide cache in the
+        current cache directory is used.
+    """
+
+    def __init__(self, db_path: str | os.PathLike[str] | None = None) -> None: ...
+    def query(
+        self, spec_a: CGSpec, spec_b: CGSpec, contraction: Contraction
+    ) -> tuple[NDArray[np.float64], CGSpec] | None:
+        """Return the cached ``(x_array, spec_c)``, or None on a miss."""
+        ...
+    def store(
+        self,
+        spec_a: CGSpec,
+        spec_b: CGSpec,
+        contraction: Contraction,
+        x_data: NDArray[np.float64],
+        spec_c: CGSpec,
+    ) -> None:
+        """Store an X-symbol result, replacing any existing entry."""
+        ...
+    @property
+    def db_path(self) -> Path:
+        """Path of the database file the next operation will use."""
+        ...
+    def clear(self) -> None:
+        """Delete all cached entries, keeping the file and schema."""
+        ...
+    def size(self) -> int:
+        """Return the number of cached entries."""
+        ...
+    def stats(self) -> dict[str, Any]:
+        """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
+        ...
+    def close(self) -> None:
+        """Close the database connection; the next operation reopens it."""
+        ...
+
+
+class RSymbolCache:
+    """R-symbol cache (``rsymbol.db``).
+
+    Parameters
+    ----------
+    db_path : str or os.PathLike, optional
+        Database file to use. If omitted, the process-wide cache in the
+        current cache directory is used.
+    """
+
+    def __init__(self, db_path: str | os.PathLike[str] | None = None) -> None: ...
+    def query(
+        self, spec: CGSpec, permutation: list[int]
+    ) -> tuple[NDArray[np.float64], CGSpec] | None:
+        """Return the cached ``(r_array, spec_permuted)``, or None on a miss."""
+        ...
+    def store(
+        self,
+        spec: CGSpec,
+        permutation: list[int],
+        r_data: NDArray[np.float64],
+        spec_permuted: CGSpec,
+    ) -> None:
+        """Store an R-symbol result, replacing any existing entry."""
+        ...
+    @property
+    def db_path(self) -> Path:
+        """Path of the database file the next operation will use."""
+        ...
+    def clear(self) -> None:
+        """Delete all cached entries, keeping the file and schema."""
+        ...
+    def size(self) -> int:
+        """Return the number of cached entries."""
+        ...
+    def stats(self) -> dict[str, Any]:
+        """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
+        ...
+    def close(self) -> None:
+        """Close the database connection; the next operation reopens it."""
+        ...
+
+
+class _TestCacheGuard:
+    """Redirects the creating thread's caches to a temporary directory until closed."""
+
+    def __init__(self) -> None: ...
+    @property
+    def dir(self) -> Path:
+        """The temporary cache directory."""
+        ...
+    def close(self) -> None:
+        """Restore the previous cache directory and delete the temporary one."""
+        ...
+
+
+def set_cache_path(path: str | os.PathLike[str] | None) -> None:
+    """Set the cache directory for the whole process; None removes the override."""
+    ...
+
+
+def get_cache_dir() -> Path:
+    """Return the directory holding the cache databases for the calling thread."""
+    ...
+
+
+def reset_caches() -> None:
+    """Close the connections of all three caches, keeping their data."""
+    ...
+
+
+def clear_all_caches() -> None:
+    """Delete all entries from the canonical basis, X-symbol and R-symbol caches."""
+    ...
+
+
+def clear_symbol_caches() -> None:
+    """Delete all entries from the X-symbol and R-symbol caches only."""
+    ...
+
+
+def get_cache_stats() -> dict[str, dict[str, Any]]:
+    """Return statistics for the ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'`` caches."""
+    ...
+
+
+def format_cache_stats() -> str:
+    """Return the human-readable cache summary printed by ``print_cache_stats``."""
+    ...
+
+
+def _startup_database(
+    special_spins: list[int],
+    general_spins: list[int],
+    callback: Callable[[tuple[Any, ...]], object],
+) -> tuple[int, int, int]:
+    """Run the canonical basis pre-computation, reporting events to ``callback``.
+
+    Returns ``(attempted, succeeded, failed)``.
     """
     ...

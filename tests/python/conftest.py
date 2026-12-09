@@ -41,12 +41,12 @@ def isolated_cache():
     interference from previously cached data.
     
     This covers all cache types:
-    - cgbasis.db (canonical basis cache - Rust)
-    - xsymbol.db (X-symbol cache - Python)
-    - rsymbol.db (R-symbol cache - Python)
+    - cgbasis.db (canonical basis cache)
+    - xsymbol.db (X-symbol cache)
+    - rsymbol.db (R-symbol cache)
     
-    All caches now use YUZUHA_CACHE_PATH as a directory and append
-    their respective filenames.
+    All caches use YUZUHA_CACHE_PATH as a directory and append their
+    respective filenames.
     
     The temporary directory is automatically cleaned up after the test
     session completes.
@@ -56,7 +56,7 @@ def isolated_cache():
     temp_dir_path = Path(temp_dir)
     
     # Set the environment variable to the cache directory
-    # All caches (Rust and Python) will append their filenames
+    # All three caches will append their filenames
     old_cache_path = os.environ.get("YUZUHA_CACHE_PATH")
     os.environ["YUZUHA_CACHE_PATH"] = str(temp_dir_path)
     
