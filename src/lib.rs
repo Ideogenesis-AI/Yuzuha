@@ -27,11 +27,13 @@
 //! - **Outer multiplicity enumeration**: Systematic enumeration of internal spin configurations
 //! - **X-symbols**: Full computation for arbitrary contraction patterns
 //! - **R-symbols**: Tensor edge permutation transformations
+//! - **Persistent caching**: SQLite caches for canonical bases, X-symbols and R-symbols
 //!
 //! ## Quick Start
 //!
 //! ```rust
-//! use yuzuha::{Spin, Edge, CGSpec, Contraction, compute_xsymbol};
+//! use yuzuha::{Spin, Edge, CGSpec, Contraction, fetch_xsymbol};
+//! # let _cache = yuzuha::TestCacheGuard::new();
 //!
 //! // Create two CG specifications with spin edges
 //! let j_half = Spin::new(1).unwrap(); // j=1/2 (doubled: J=1)
@@ -56,11 +58,14 @@
 //! // Similar to: numpy.tensordot(A, B, axes=([2], [0]))
 //! let contraction = Contraction::new(&[2], &[0]);
 //!
-//! // Compute X-symbol
-//! let x = compute_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
+//! // Compute the X-symbol, or read it back from the cache on later calls
+//! let x = fetch_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
 //!
 //! println!("X-symbol dimensions: {:?}", x.dimensions());
 //! ```
+//!
+//! [`compute_xsymbol`] and [`compute_rsymbol`] return the same values without touching
+//! the symbol caches.
 //!
 //! ## Conventions
 //!
@@ -76,6 +81,8 @@
 //! - [`primitives`]: CG coefficients, metric, triangle rules
 //! - [`builders`]: OM enumeration, atomic builders (CG3, connectors),
 //!                 canonical basis construction, X-symbol and R-symbol computation
+//! - [`cache`]: Cache location, the three SQLite caches, statistics and test isolation
+//! - [`database`]: Pre-population of the canonical basis cache at startup
 
 pub mod builders;
 pub mod cache;

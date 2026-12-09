@@ -178,12 +178,14 @@ the full API.
 
 Yuzuha uses a two-level caching strategy:
 
-1. **CG basis cache** (Rust, in-memory + SQLite): Canonical bases are cached inside
-   the Rust layer in a SQLite database. This cache survives between Python sessions.
-2. **Symbol cache** (Python, SQLite): X-symbol and R-symbol results are cached in
-   separate SQLite databases in the `.yuzuha/` directory.
+1. **CG basis cache**: Canonical bases are cached in a SQLite database, consulted by
+   every function that needs a basis. This cache survives between sessions.
+2. **Symbol cache**: X-symbol and R-symbol results are cached in separate SQLite
+   databases in the `.yuzuha/` directory, consulted by `fetch_xsymbol` and
+   `fetch_rsymbol`. `compute_xsymbol` and `compute_rsymbol` bypass it.
 
-Both caches are thread-safe and transparent — you never need to manage them explicitly.
+Both levels are implemented in the Rust crate and shared by the Python package. They
+are thread-safe and transparent — you never need to manage them explicitly.
 See [Database](../api/caching/database.md) and [Cache Management](../api/caching/cache.md)
 for cache control utilities.
 

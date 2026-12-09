@@ -66,7 +66,7 @@ so run `maturin develop` first if you have touched the Rust sources:
 pytest
 ```
 
-The crate also has a Rust-side suite, which needs a feature flag to build; see
+The crate also has a Rust-side suite, run with `cargo test`; see
 [Contributing](contributing.md) for that and for the coverage tooling.
 
 ## Verifying Installation

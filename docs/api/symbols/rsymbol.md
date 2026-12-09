@@ -68,8 +68,8 @@ gives the transpose:
 $$R(\sigma \circ \pi) = R(\sigma)\, R(\pi), \qquad R(\pi^{-1}) = R(\pi)^\top$$
 
 Together these make a sequence of axis permutations collapsible into a single matrix,
-which is the practical reason for caching R-symbols to avoid recomputing them per
-permutation step:
+which is the practical reason for caching R-symbols with `fetch_rsymbol` to avoid
+recomputing them per permutation step:
 
 ```python
 r, _ = yuzuha.compute_rsymbol(spec, [1, 0, 2, 3])
@@ -78,8 +78,21 @@ assert np.allclose(r.T @ r, np.eye(r.shape[1]))
 
 ### Caching
 
-The first call for a given `(spec, permutation)` pair stores the result in
-`.yuzuha/rsymbol.db`. Subsequent calls return the cached value immediately.
+`compute_rsymbol` computes the R-symbol afresh on every call; only the canonical bases it
+builds along the way are cached. `fetch_rsymbol` takes the same arguments and returns the
+same value, but stores the result in `.yuzuha/rsymbol.db` on the first call for a given
+`(spec, permutation)` pair and reads it back on later calls:
+
+```python
+r_array, spec_permuted = yuzuha.fetch_rsymbol(spec, [1, 0, 2, 3])
+```
+
+The Rust crate exposes both functions under the same names.
+
+::: yuzuha.fetch_rsymbol
+    options:
+      show_source: false
+      heading_level: 4
 
 ## See Also
 

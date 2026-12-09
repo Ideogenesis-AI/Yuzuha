@@ -62,13 +62,13 @@ Yuzuha has two test suites:
 # Python tests (pytest)
 pytest
 
-# Rust tests (cargo). The integration suite needs the test-utils feature,
-# which exposes TestCacheGuard for cache isolation.
-cargo test --features test-utils
+# Rust tests (cargo)
+cargo test
 ```
 
 The Python suite covers the full API including integration tests. The Rust suite covers
-internal algorithms like CG coefficient computation and CGSpec logic.
+internal algorithms like CG coefficient computation and CGSpec logic, as well as the
+caches, which are implemented in Rust.
 
 ### Where to Place a Rust Test
 
@@ -78,8 +78,8 @@ asserts, not by what it happens to call.
 **Inline `#[cfg(test)] mod tests`, at the bottom of the source file**, holds unit tests of
 a single function: constructors, accessors, `Display` and operator impls, and error
 branches. Anything that touches a private item *must* go here, because `tests/rust/` can
-only reach the public API. `get_db_path`, `init_db`, `serialize_spins` and
-`reset_connection` in `src/builders/cache.rs`, and `build_permuted_spec` in
+only reach the public API. `resolve_cache_dir` in `src/cache/path.rs`, `encode_spec` and
+`decode_spec` in `src/cache/store.rs`, and `build_permuted_spec` in
 `src/builders/rsymbol.rs`, are only testable from inline modules.
 
 **`tests/rust/`** holds tests of mathematical properties that span several functions:
@@ -105,7 +105,7 @@ cargo install cargo-llvm-cov
 rustup component add llvm-tools-preview
 
 # Rust library
-cargo llvm-cov --features test-utils --summary-only
+cargo llvm-cov --summary-only
 
 # Python package
 coverage run --source yuzuha -m pytest && coverage report -m

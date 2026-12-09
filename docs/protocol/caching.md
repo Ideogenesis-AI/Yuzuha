@@ -88,7 +88,7 @@ What must not happen is a torn read or a corrupted store. Acceptable strategies 
 
 ## Persistence
 
-**Recommendation**: Caches should be **persistent** across Python sessions (i.e. stored
+**Recommendation**: Caches should be **persistent** across sessions (i.e. stored
 on disk, not in memory only). This is a recommendation, not a hard requirement.
 
 If a persistent cache is implemented:
@@ -125,9 +125,12 @@ In the SU(2) reference implementation, this is provided by `TestCacheContext`:
 ```python
 with yuzuha.TestCacheContext():
     # All cache operations use a unique temporary directory
-    x, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+    x, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
 # Temporary cache cleaned up on exit
 ```
+
+The Rust crate provides the same isolation as `yuzuha::TestCacheGuard`, which redirects
+the current thread's caches until it is dropped.
 
 ---
 
@@ -140,7 +143,8 @@ If a persistent cache is implemented, the following utility functions are **reco
 |----------|-------------|
 | `set_cache_path(path)` | Override the cache directory location |
 | `reset_caches()` | Close in-memory cache connections and reset state |
-| `clear_all_caches()` | Delete cached symbol entries (keep files and schema) |
+| `clear_all_caches()` | Delete every cached entry (keep files and schema) |
+| `clear_symbol_caches()` | Delete cached X- and R-symbol entries only |
 | `get_cache_stats() → dict` | Return entry counts and file sizes per cache |
 | `print_cache_stats()` | Print a human-readable cache summary |
 
@@ -151,11 +155,14 @@ If a persistent cache is implemented, the following utility functions are **reco
 | Cache | Storage | File | Key | Value |
 |-------|---------|------|-----|-------|
 | Canonical basis | SQLite (Rust) | `cgbasis.db` | (external spins) | `ndarray` in `.npy` format |
-| X-symbol | SQLite (Python) | `xsymbol.db` | (spec_a, spec_b, contraction) | `(ndarray, spec_c)` |
-| R-symbol | SQLite (Python) | `rsymbol.db` | (spec, permutation) | `(ndarray, spec_permuted)` |
+| X-symbol | SQLite (Rust) | `xsymbol.db` | (spec_a, spec_b, contraction) | `(ndarray, spec_c)` |
+| R-symbol | SQLite (Rust) | `rsymbol.db` | (spec, permutation) | `(ndarray, spec_permuted)` |
 
 All three caches share a single directory, and the reference implementation provides every
-management function recommended in the previous section.
+management function recommended in the previous section, both in the Rust crate and in the
+Python package. The cached entry points are `fetch_xsymbol` and `fetch_rsymbol`;
+`compute_xsymbol` and `compute_rsymbol` always compute afresh, so a caller can choose per
+call whether to involve the cache.
 
 The canonical basis key is narrower than the sufficient key given above, and legitimately
 so. Arrow directions are absent because a spec deviating from the canonical arrow pattern
