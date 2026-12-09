@@ -22,7 +22,6 @@
 
 pub mod atomic;
 pub mod builders;
-pub mod cache;
 pub mod dualize;
 pub mod om_basis;
 pub mod rsymbol;
@@ -35,7 +34,5 @@ pub use om_basis::{enumerate_alpha, om_dimension};
 pub use rsymbol::{compute_rsymbol, RSymbol};
 pub use xsymbol::{compute_xsymbol, XSymbol};
 
-// Only available under cfg(test) or with the `test-utils` feature.
-// Integration tests enable this via: cargo test --features test-utils
-#[cfg(any(test, feature = "test-utils"))]
-pub use cache::TestCacheGuard;
+// Also available at its original location.
+pub use crate::cache::TestCacheGuard;

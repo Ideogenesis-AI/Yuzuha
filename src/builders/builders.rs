@@ -20,7 +20,7 @@
 //! Functions to construct canonical basis tensors from CGSpec.
 
 use crate::builders::atomic::build_cg3;
-use crate::builders::cache;
+use crate::cache;
 use crate::core::{CGSpec, Direction, Edge, MagneticNumber, Spin};
 use crate::error::{Result, YuzuhaError};
 use ndarray::{Array, ArrayD, Axis, IxDyn};
@@ -426,7 +426,7 @@ fn set_om_slice(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::builders::TestCacheGuard;
+    use crate::cache::TestCacheGuard;
     use crate::core::Edge;
     use approx::assert_relative_eq;
     use ndarray::Axis;

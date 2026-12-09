@@ -34,13 +34,12 @@ rand = "0.8"
 [features]
 default = []
 python = ["pyo3", "numpy"]
-# Exposes TestCacheGuard for integration tests and downstream test code.
-# Enable with: cargo test --features test-utils
+# No-op: TestCacheGuard is always available. Kept so that existing
+# `cargo test --features test-utils` invocations keep working.
 test-utils = []
 
 [[test]]
 name = "rust"
-required-features = ["test-utils"]
 
 [profile.test]
 opt-level = 2
