@@ -90,7 +90,7 @@ pub mod bindings;
 // Re-export commonly used types
 pub use builders::{
     build_canonical_basis_data, build_cg3, compute_rsymbol, compute_xsymbol, enumerate_alpha,
-    om_dimension, RSymbol, XSymbol,
+    fetch_rsymbol, fetch_xsymbol, om_dimension, RSymbol, XSymbol,
 };
 pub use cache::{
     clear_all_caches, clear_symbol_caches, get_cache_stats, print_cache_stats, reset_caches,
