@@ -34,13 +34,14 @@ from .yuzuha import (
     fs_phase_for_spin,
     compute_conjugate,
 )
-from .symbols import compute_xsymbol, compute_rsymbol
+from .symbols import compute_xsymbol, compute_rsymbol, fetch_xsymbol, fetch_rsymbol
 from .database import startup_database
 from .cache import (
     set_cache_path,
     reset_caches,
     TestCacheContext,
     clear_all_caches,
+    clear_symbol_caches,
     get_cache_stats,
     print_cache_stats,
 )
@@ -55,6 +56,8 @@ __all__ = [
     "Contraction",
     "compute_xsymbol",
     "compute_rsymbol",
+    "fetch_xsymbol",
+    "fetch_rsymbol",
     "fs_phase_for_spin",
     "compute_conjugate",
     "canonical_basis",
@@ -63,6 +66,7 @@ __all__ = [
     "reset_caches",
     "TestCacheContext",
     "clear_all_caches",
+    "clear_symbol_caches",
     "get_cache_stats",
     "print_cache_stats",
 ]

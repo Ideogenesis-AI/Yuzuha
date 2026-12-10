@@ -18,12 +18,12 @@
 //! Builder functions for SU(2) tensor networks
 //!
 //! Provides atomic builders (CG3, connectors), OM enumeration, canonical basis
-//! construction, and X-symbol computation.
+//! construction, and X-symbol and R-symbol computation, uncached and cached.
 
 pub mod atomic;
 pub mod builders;
-pub mod cache;
 pub mod dualize;
+pub mod fetch;
 pub mod om_basis;
 pub mod rsymbol;
 pub mod xsymbol;
@@ -31,11 +31,10 @@ pub mod xsymbol;
 // API exports
 pub use atomic::{build_cg3, build_connector};
 pub use builders::build_canonical_basis_data;
+pub use fetch::{fetch_rsymbol, fetch_xsymbol};
 pub use om_basis::{enumerate_alpha, om_dimension};
 pub use rsymbol::{compute_rsymbol, RSymbol};
 pub use xsymbol::{compute_xsymbol, XSymbol};
 
-// Only available under cfg(test) or with the `test-utils` feature.
-// Integration tests enable this via: cargo test --features test-utils
-#[cfg(any(test, feature = "test-utils"))]
-pub use cache::TestCacheGuard;
+// Also available at its original location.
+pub use crate::cache::TestCacheGuard;

@@ -76,9 +76,23 @@ contraction, and it requires a third basis to be built:
 
 ### Caching
 
-The first call for a given `(spec_a, spec_b, contraction)` triple computes the result
-from scratch via Rust and stores it in `.yuzuha/xsymbol.db`. Subsequent calls with the
-same arguments return the cached result immediately.
+`compute_xsymbol` computes the X-symbol afresh on every call; only the canonical bases it
+builds along the way are cached. `fetch_xsymbol` takes the same arguments and returns the
+same value, but stores the result in `.yuzuha/xsymbol.db` on the first call for a given
+`(spec_a, spec_b, contraction)` triple and reads it back on later calls:
+
+```python
+x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # computes and stores
+x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # cache hit
+```
+
+Prefer `fetch_xsymbol` when the same contractions recur, as they do across the sweeps of a
+tensor network algorithm. The Rust crate exposes both functions under the same names.
+
+::: yuzuha.fetch_xsymbol
+    options:
+      show_source: false
+      heading_level: 4
 
 ## See Also
 

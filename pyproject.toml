@@ -4,11 +4,11 @@ build-backend = "maturin"
 
 [project]
 name = "yuzuha"
-version = "0.2.1"
+version = "0.3.0"
 description = "Yuzuha: SU(2) Protocol for Tensor Networks"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-3.0" }
+license = "GPL-3.0-or-later"
 keywords = ["tensor-network", "su2", "quantum", "clebsch-gordan", "fusion-trees"]
 authors = [
     { name = "Changkai Zhang", email = "c.zhang@ideogenesis.ai" }
@@ -48,7 +48,7 @@ docs = [
 [project.urls]
 Homepage = "https://github.com/Ideogenesis-AI/Yuzuha"
 Repository = "https://github.com/Ideogenesis-AI/Yuzuha"
-Documentation = "https://github.com/Ideogenesis-AI/Yuzuha/blob/stable/README.md"
+Documentation = "https://ideogenesis-ai.github.io/Yuzuha/"
 
 [tool.maturin]
 features = ["python"]

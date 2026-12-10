@@ -20,7 +20,7 @@
 //! Functions to construct canonical basis tensors from CGSpec.
 
 use crate::builders::atomic::build_cg3;
-use crate::builders::cache;
+use crate::cache;
 use crate::core::{CGSpec, Direction, Edge, MagneticNumber, Spin};
 use crate::error::{Result, YuzuhaError};
 use ndarray::{Array, ArrayD, Axis, IxDyn};
@@ -52,18 +52,16 @@ pub fn build_canonical_basis_data(spec: &CGSpec) -> Result<ArrayD<f64>> {
     // Extract spins only (ignore directions)
     let spins: Vec<Spin> = spec.edges.iter().map(|e| e.j).collect();
     
-    // Try to get from cache first
-    let canonical_data = if let Some(cached) = cache::query_canonical_basis(&spins)? {
-        cached
-    } else {
-        // Cache miss - compute it
-        let canonical_spec = create_canonical_spec(&spins)?;
-        let data = compute_canonical_basis_data(&canonical_spec)?;
-        
-        // Store in cache
-        cache::store_canonical_basis(&spins, &data)?;
-        
-        data
+    // A failing cache is treated as a miss, and a failed store is skipped:
+    // caching must never change whether or what this function returns.
+    let canonical_data = match cache::query_canonical_basis(&spins) {
+        Ok(Some(cached)) => cached,
+        _ => {
+            let canonical_spec = create_canonical_spec(&spins)?;
+            let data = compute_canonical_basis_data(&canonical_spec)?;
+            let _ = cache::store_canonical_basis(&spins, &data);
+            data
+        }
     };
     
     // Apply direction inversions to match the original spec
@@ -426,7 +424,7 @@ fn set_om_slice(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::builders::TestCacheGuard;
+    use crate::cache::TestCacheGuard;
     use crate::core::Edge;
     use approx::assert_relative_eq;
     use ndarray::Axis;

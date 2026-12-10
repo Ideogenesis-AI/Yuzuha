@@ -25,6 +25,8 @@ The primary outputs of Yuzuha — recoupling coefficients as NumPy arrays:
 |----------|---------|-------------|
 | [compute_xsymbol](symbols/xsymbol.md) | `(ndarray, CGSpec)` | Recoupling coefficients for contracting two CG tensors; shape `(om_a, om_b, om_c)` |
 | [compute_rsymbol](symbols/rsymbol.md) | `(ndarray, CGSpec)` | Permutation transformation on the OM space; shape `(om_in, om_out)` |
+| [fetch_xsymbol](symbols/xsymbol.md#caching) | `(ndarray, CGSpec)` | `compute_xsymbol` through the persistent X-symbol cache |
+| [fetch_rsymbol](symbols/rsymbol.md#caching) | `(ndarray, CGSpec)` | `compute_rsymbol` through the persistent R-symbol cache |
 | [canonical_basis](symbols/canonical-basis.md) | `ndarray` | Canonical CG basis tensor; shape `(*external_dims, om_dim)` |
 
 Two further functions handle duality, and are documented alongside the
@@ -63,7 +65,8 @@ contents matter — in deployments, tests, or when inspecting what has accumulat
 | `startup_database()` | Pre-compute common 3rd- and 4th-order CG bases |
 | `set_cache_path(path)` | Override the cache directory |
 | `reset_caches()` | Close and reset in-memory cache connections |
-| `clear_all_caches()` | Delete all entries from the X- and R-symbol databases |
+| `clear_all_caches()` | Delete all entries from all three databases |
+| `clear_symbol_caches()` | Delete all entries from the X- and R-symbol databases |
 | `get_cache_stats()` | Return cache statistics dict |
 | `print_cache_stats()` | Print a formatted cache summary |
 | `TestCacheContext` | Context manager for isolated test caching |
@@ -73,10 +76,10 @@ contents matter — in deployments, tests, or when inspecting what has accumulat
 ### I want to...
 
 **Compute a contraction (X-symbol)**
-→ [compute_xsymbol](symbols/xsymbol.md), [Contraction](core/contraction.md)
+→ [compute_xsymbol / fetch_xsymbol](symbols/xsymbol.md), [Contraction](core/contraction.md)
 
 **Compute a permutation (R-symbol)**
-→ [compute_rsymbol](symbols/rsymbol.md)
+→ [compute_rsymbol / fetch_rsymbol](symbols/rsymbol.md)
 
 **Build a canonical CG basis**
 → [canonical_basis](symbols/canonical-basis.md), [CGSpec](core/cgspec.md)

@@ -89,7 +89,7 @@ class TestInvalidIndices:
 
 
 class TestCacheErrors:
-    """Cache failures become RuntimeError instead of ValueError."""
+    """Cache failures become RuntimeError when a cache is used directly."""
 
     def test_unwritable_cache_directory(self, monkeypatch, tmp_path):
         # A regular file cannot hold the cache directory, so the Rust side
@@ -99,7 +99,7 @@ class TestCacheErrors:
         monkeypatch.setenv("YUZUHA_CACHE_PATH", str(blocker / "cache"))
 
         with pytest.raises(RuntimeError, match="Cache error"):
-            canonical_basis(spec(1, 1, 2))
+            yuzuha.cache.get_cgbasis_cache().size()
 
     def test_cache_recovers_after_failure(self, monkeypatch, tmp_path):
         # The failed connection above must not be memoized: pointing the cache
@@ -107,6 +107,7 @@ class TestCacheErrors:
         monkeypatch.setenv("YUZUHA_CACHE_PATH", str(tmp_path / "good"))
         basis = canonical_basis(spec(1, 1, 2))
         assert basis.shape[-1] >= 1
+        assert yuzuha.cache.get_cgbasis_cache().size() == 1
 
 
 class TestStringRepresentations:
@@ -135,57 +136,53 @@ class TestStringRepresentations:
         assert "Contraction" in repr(Contraction([2], [0]))
 
 
-class TestPythonCacheErrors:
-    """The Python-side caches swallow sqlite3 failures instead of propagating."""
+class TestCacheFallback:
+    """A broken cache never changes whether or what a computation returns."""
 
-    def test_query_survives_a_broken_database(self, monkeypatch):
-        # A cache miss and a cache failure are indistinguishable to callers:
-        # both mean "recompute". Verify the failure path returns None rather
-        # than raising.
-        cache = yuzuha.cache.get_xsymbol_cache()
+    def test_unwritable_cache_directory(self, monkeypatch, tmp_path):
+        blocker = tmp_path / "not-a-directory"
+        blocker.write_text("")
+        monkeypatch.setenv("YUZUHA_CACHE_PATH", str(blocker / "cache"))
 
-        def boom(*args, **kwargs):
-            raise sqlite3.DatabaseError("database is locked")
+        a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
+        basis = canonical_basis(spec(1, 1, 2))
+        x, spec_c = yuzuha.fetch_xsymbol(a, b, c)
+        r, _ = yuzuha.fetch_rsymbol(spec(1, 1, 1, 1), [1, 0, 2, 3])
 
-        monkeypatch.setattr(cache, "_get_connection", boom)
+        monkeypatch.delenv("YUZUHA_CACHE_PATH")
+        with yuzuha.TestCacheContext():
+            assert (canonical_basis(spec(1, 1, 2)) == basis).all()
+            expected, expected_spec = yuzuha.compute_xsymbol(a, b, c)
+            assert (x == expected).all() and spec_c == expected_spec
+            assert (yuzuha.compute_rsymbol(spec(1, 1, 1, 1), [1, 0, 2, 3])[0] == r).all()
 
-        a, b = spec(1, 1, 2), spec(2, 1, 1)
-        assert cache.query(a, b, Contraction([2], [0])) is None
+    @pytest.mark.parametrize("db_name", ["cgbasis.db", "xsymbol.db", "rsymbol.db"])
+    def test_corrupted_database_file(self, db_name):
+        with yuzuha.TestCacheContext() as ctx:
+            (ctx.temp_dir / db_name).write_bytes(b"this is not an SQLite database" * 64)
+            yuzuha.reset_caches()
 
-    def test_store_survives_a_broken_database(self, monkeypatch):
-        import numpy as np
+            a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
+            x, _ = yuzuha.fetch_xsymbol(a, b, c)
+            assert (x == yuzuha.compute_xsymbol(a, b, c)[0]).all()
 
-        cache = yuzuha.cache.get_rsymbol_cache()
+            s4 = spec(1, 1, 1, 1)
+            r, _ = yuzuha.fetch_rsymbol(s4, [1, 0, 2, 3])
+            assert (r == yuzuha.compute_rsymbol(s4, [1, 0, 2, 3])[0]).all()
 
-        def boom(*args, **kwargs):
-            raise sqlite3.DatabaseError("disk I/O error")
+    def test_corrupted_entry_is_recomputed(self):
+        with yuzuha.TestCacheContext() as ctx:
+            a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
+            x, _ = yuzuha.fetch_xsymbol(a, b, c)
 
-        monkeypatch.setattr(cache, "_get_connection", boom)
+            conn = sqlite3.connect(ctx.temp_dir / "xsymbol.db")
+            conn.execute("UPDATE xsymbol_cache SET x_data = x'00'")
+            conn.commit()
+            conn.close()
 
-        s = spec(1, 1, 1, 1)
-        # Must not raise: caching is best-effort.
-        cache.store(s, [0, 1, 2, 3], np.eye(s.om_dimension()), s)
-
-    def test_xsymbol_store_survives_a_broken_database(self, monkeypatch):
-        import numpy as np
-
-        cache = yuzuha.cache.get_xsymbol_cache()
-
-        def boom(*args, **kwargs):
-            raise sqlite3.DatabaseError("attempt to write a readonly database")
-
-        monkeypatch.setattr(cache, "_get_connection", boom)
-
-        a, b = spec(1, 1, 2), spec(2, 1, 1)
-        x_data, spec_c = yuzuha.compute_xsymbol(a, b, Contraction([2], [0]))
-        cache.store(a, b, Contraction([2], [0]), np.asarray(x_data), spec_c)
-
-    def test_rsymbol_query_survives_a_broken_database(self, monkeypatch):
-        cache = yuzuha.cache.get_rsymbol_cache()
-
-        def boom(*args, **kwargs):
-            raise sqlite3.DatabaseError("database disk image is malformed")
-
-        monkeypatch.setattr(cache, "_get_connection", boom)
-
-        assert cache.query(spec(1, 1, 1, 1), [1, 0, 2, 3]) is None
+            with pytest.raises(RuntimeError, match="Cache error"):
+                yuzuha.cache.get_xsymbol_cache().query(a, b, c)
+            again, _ = yuzuha.fetch_xsymbol(a, b, c)
+            assert (again == x).all()
+            # The recomputed value replaces the corrupted entry.
+            assert yuzuha.cache.get_xsymbol_cache().query(a, b, c) is not None

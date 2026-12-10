@@ -1,10 +1,13 @@
 [package]
 name = "yuzuha"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
-license = "GPL-3.0"
+license = "GPL-3.0-or-later"
 description = "A library for computing SU(2) X-symbols for arbitrary tensor network contractions"
+homepage = "https://ideogenesis-ai.github.io/Yuzuha/"
+repository = "https://github.com/Ideogenesis-AI/Yuzuha"
+documentation = "https://ideogenesis-ai.github.io/Yuzuha/"
 keywords = ["tensor-network", "su2", "quantum", "clebsch-gordan", "fusion-trees"]
 categories = ["algorithms", "mathematics", "science"]
 readme = "README.md"
@@ -31,13 +34,12 @@ rand = "0.8"
 [features]
 default = []
 python = ["pyo3", "numpy"]
-# Exposes TestCacheGuard for integration tests and downstream test code.
-# Enable with: cargo test --features test-utils
+# No-op: TestCacheGuard is always available. Kept so that existing
+# `cargo test --features test-utils` invocations keep working.
 test-utils = []
 
 [[test]]
 name = "rust"
-required-features = ["test-utils"]
 
 [profile.test]
 opt-level = 2

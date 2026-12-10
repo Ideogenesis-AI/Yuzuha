@@ -131,10 +131,17 @@ class TestSweep:
         assert int(attempted.rsplit(":", 1)[1]) < enumerated
 
     def test_unexpected_failures_are_logged_as_errors(self, monkeypatch, records):
-        def boom(_spec):
-            raise RuntimeError("synthetic backend failure")
+        # A real basis build cannot be made to fail on demand, so the Rust
+        # sweep is replaced by one that reports a failure event. The sweep's
+        # own failure handling is covered by the Rust unit tests.
+        def failing_sweep(special_spins, general_spins, callback):
+            spins = [yuzuha.Spin(1), yuzuha.Spin(1), yuzuha.Spin(2)]
+            callback(("phase", 3, 1))
+            callback(("failed", 3, spins, "synthetic backend failure"))
+            callback(("done", 1, 0, 1))
+            return (1, 0, 1)
 
-        monkeypatch.setattr(yuzuha.database, "canonical_basis", boom)
+        monkeypatch.setattr(yuzuha.database, "_startup_database", failing_sweep)
         startup_database(special_spins=[1], general_spins=[1, 2])
 
         errors = [r.getMessage() for r in records.records if r.levelno >= logging.ERROR]
@@ -150,3 +157,33 @@ class TestSweep:
         assert len(summary) == 1
         count = int(summary[0].rsplit(":", 1)[1])
         assert count > 0, "at least one configuration must couple to j=0"
+
+    def test_sweep_fills_the_isolated_cgbasis_cache(self, records):
+        from yuzuha.cache import get_cgbasis_cache
+
+        with yuzuha.TestCacheContext():
+            startup_database(special_spins=[1], general_spins=[1])
+            summary = next(m for m in messages(records) if "Successfully computed:" in m)
+            assert get_cgbasis_cache().size() == int(summary.rsplit(":", 1)[1])
+
+    def test_progress_lines_keep_their_format(self, records):
+        # Three j=1/2 spins cannot couple to zero, so only the 4th-order
+        # configuration reports progress.
+        startup_database(special_spins=[1], general_spins=[1])
+        progress = [m for m in messages(records) if "Progress:" in m]
+        assert progress == [
+            "  Progress: 1/1 (j1=0.5, j2=0.5, j3=0.5, j4=0.5) - shape: (2, 2, 2, 2, 2)"
+        ]
+
+    def test_callback_errors_propagate(self, monkeypatch):
+        class Boom(Exception):
+            pass
+
+        logger = logging.getLogger("test_startup_database.raising")
+
+        def raise_on_info(*args, **kwargs):
+            raise Boom
+
+        monkeypatch.setattr(logger, "info", raise_on_info)
+        with pytest.raises(Boom):
+            startup_database(logger=logger, special_spins=[1], general_spins=[1])

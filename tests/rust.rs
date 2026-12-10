@@ -21,6 +21,9 @@
 #[path = "rust/common.rs"]
 mod common;
 
+#[path = "rust/test_cache.rs"]
+mod test_cache;
+
 #[path = "rust/test_cgbasis.rs"]
 mod test_cgbasis;
 

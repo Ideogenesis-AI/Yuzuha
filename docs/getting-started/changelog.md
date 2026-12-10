@@ -1,5 +1,100 @@
 # Changelog
 
+## 0.3.0 — December 10, 2026
+
+### What's New
+
+#### Caching in the Rust Crate
+
+The X-symbol and R-symbol caches were implemented in Python, so a Rust user had a cached
+canonical basis but recomputed every symbol. All three databases are now managed by a new
+`yuzuha::cache` module, the crate exposes the full cache management API, and the Python
+package delegates to it and shares its files. The symbol databases keep the schema and
+byte layout the Python implementation wrote, so caches from v0.2.1 remain readable.
+
+#### `fetch_*` and `compute_*`
+
+`fetch_xsymbol` and `fetch_rsymbol` take the same arguments and return the same values as
+`compute_xsymbol` and `compute_rsymbol`, but store the result on the first call and read it
+back on later ones. `compute_*` now never touch the symbol caches, in Python as in Rust:
+
+```python
+x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+```
+
+Python code that relied on `compute_*` caching implicitly still returns the same values,
+but should switch to `fetch_*` to keep the speed-up.
+
+#### Cache Failures No Longer Fail Computations
+
+A cache that cannot be opened, read or written is treated as a miss, and the result is
+computed and returned without being stored. Previously such failures surfaced as
+exceptions from the symbol functions, and from `build_canonical_basis_data` in Rust. Only
+the cache management functions and cache classes still report them.
+
+#### Cache Management Across All Three Databases
+
+`clear_all_caches()` now also empties the canonical basis cache, while the new
+`clear_symbol_caches()` keeps the previous behaviour. `get_cache_stats()` and
+`print_cache_stats()` include the canonical basis cache. `set_cache_path()` sets a
+process-wide override that outranks `YUZUHA_CACHE_PATH` instead of writing the variable,
+and the cache directory is resolved again on every access. `TestCacheContext` and
+`TestCacheGuard` isolate all three databases, and `TestCacheGuard` no longer requires the
+`test-utils` feature.
+
+#### `startup_database` in Rust
+
+The pre-computation of common canonical bases now runs in the crate, configured by a
+`StartupConfig` and reporting progress through a callback. The Python function keeps its
+signature and log output, and now visits configurations in a deterministic order.
+
+#### Concurrency
+
+The symbol functions and `canonical_basis` release the GIL while they compute, so Python
+threads calling them run in parallel.
+
+#### Windows Test Portability
+
+The cache-stats test that deletes a database while its connection is open now skips itself
+on Windows, which refuses to unlink a file with a live handle, so the suite no longer needs
+to be filtered on the Windows runners.
+
+#### Package Metadata
+
+The license is declared as `GPL-3.0-or-later` in `Cargo.toml` and `pyproject.toml`,
+matching the grant in the source headers. `Cargo.toml` gains homepage, repository and
+documentation links, and the PyPI documentation link points to the documentation site.
+
+### Statistics
+
+- **12 commits** since v0.2.1
+- **673 tests** (431 Python + 242 Rust), up from 630 (415 Python + 215 Rust)
+- **Line coverage** 98.0% Rust crate, 100% Python package
+
+### API Changes
+
+Breaking changes in both the Python package and the Rust crate.
+
+| Symbol | Kind | Change |
+|--------|------|--------|
+| `yuzuha.compute_xsymbol`, `yuzuha.compute_rsymbol` | function | no longer cached |
+| `yuzuha.clear_all_caches` | function | also clears the canonical basis cache |
+| `yuzuha.get_cache_stats` | function | returns a `'cgbasis'` entry |
+| `yuzuha.set_cache_path` | function | sets a process-wide override instead of `YUZUHA_CACHE_PATH` |
+| `yuzuha.cache.XSymbolCache`, `yuzuha.cache.RSymbolCache` | class | extension types; `db_path` read-only, private attributes removed, errors raised as `RuntimeError` |
+| `yuzuha.cache.serialize_*`, `deserialize_array`, `reconstruct_cgspec` | function | removed |
+| `yuzuha.TestCacheContext.old_path` | attribute | removed |
+| `yuzuha::builders::cache` | module | removed; replaced by `yuzuha::cache` |
+| `yuzuha::TestCacheGuard::db_path` | method | replaced by `dir` |
+| `fetch_xsymbol`, `fetch_rsymbol` | function | added, in Rust and Python |
+| `clear_symbol_caches` | function | added, in Rust and Python |
+| `yuzuha.cache.CgBasisCache`, `get_cgbasis_cache` | class, function | added |
+| `yuzuha::cache`, `yuzuha::database` | module | added |
+
+The `test-utils` feature is kept but no longer has any effect.
+
+---
+
 ## 0.2.1 — November 16, 2026
 
 ### What's New

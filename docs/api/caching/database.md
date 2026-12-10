@@ -49,6 +49,25 @@ yuzuha.startup_database(special_spins=[1], general_spins=[1, 2])
 uses the default ranges above. Narrowing them is worthwhile when an application only ever
 sees a few spin values, or in tests where the full sweep would dominate the runtime.
 
+The sweep itself is implemented in Rust, where it takes a `StartupConfig` and reports
+progress through a callback instead of a logger:
+
+```rust
+use yuzuha::{startup_database, StartupConfig, StartupEvent};
+
+// Default sweep
+let report = startup_database(&StartupConfig::default(), |_| {});
+println!("{} of {} bases ready", report.succeeded, report.attempted);
+
+// Narrow sweep with a progress callback
+let config = StartupConfig::from_doubled(&[1], &[1, 2])?;
+startup_database(&config, |event| match event {
+    StartupEvent::Progress { spins, shape, .. } => println!("{spins:?}: {shape:?}"),
+    StartupEvent::Failed { spins, error, .. } => eprintln!("{spins:?}: {error}"),
+    _ => {}
+});
+```
+
 ### Progress Logging
 
 Progress is logged at `INFO` level through the `yuzuha.database` logger, which reports:
@@ -67,8 +86,9 @@ The canonical basis cache is written to `cgbasis.db` in the Yuzuha cache directo
 resolved in the same priority order as the symbol caches:
 
 1. Thread-local test override, for test isolation
-2. `YUZUHA_CACHE_PATH` environment variable
-3. Default: `.yuzuha/` in the current working directory
+2. Process-wide override set by `set_cache_path`
+3. `YUZUHA_CACHE_PATH` environment variable
+4. Default: `.yuzuha/` in the current working directory
 
 ## See Also
 
