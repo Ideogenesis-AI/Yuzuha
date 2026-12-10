@@ -29,6 +29,7 @@ The session-wide `isolated_cache` fixture in `conftest.py` sets
 explicitly with `monkeypatch`.
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -188,6 +189,11 @@ class TestStatsReporting:
                 assert entry["db_size_bytes"] >= 0
                 assert "db_path" in entry
 
+    @pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="Windows refuses to unlink a file with an open handle, and the "
+        "cache recreates a missing file before measuring it",
+    )
     def test_db_size_is_zero_when_the_file_is_gone(self):
         # The open connection keeps working on the unlinked inode, so stats
         # must report a zero size in this scenario.
