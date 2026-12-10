@@ -108,9 +108,8 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
 
-      # The "rust" integration-test target requires the test-utils feature.
       - name: Run Rust tests
-        run: cargo test --features test-utils
+        run: cargo test
 
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
