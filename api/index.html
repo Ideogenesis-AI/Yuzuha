@@ -1911,6 +1911,16 @@ produce symbols.</p>
 <td>Permutation transformation on the OM space; shape <code>(om_in, om_out)</code></td>
 </tr>
 <tr>
+<td><a href="symbols/xsymbol/#caching">fetch_xsymbol</a></td>
+<td><code>(ndarray, CGSpec)</code></td>
+<td><code>compute_xsymbol</code> through the persistent X-symbol cache</td>
+</tr>
+<tr>
+<td><a href="symbols/rsymbol/#caching">fetch_rsymbol</a></td>
+<td><code>(ndarray, CGSpec)</code></td>
+<td><code>compute_rsymbol</code> through the persistent R-symbol cache</td>
+</tr>
+<tr>
 <td><a href="symbols/canonical-basis/">canonical_basis</a></td>
 <td><code>ndarray</code></td>
 <td>Canonical CG basis tensor; shape <code>(*external_dims, om_dim)</code></td>
@@ -2009,6 +2019,10 @@ contents matter — in deployments, tests, or when inspecting what has accumulat
 </tr>
 <tr>
 <td><code>clear_all_caches()</code></td>
+<td>Delete all entries from all three databases</td>
+</tr>
+<tr>
+<td><code>clear_symbol_caches()</code></td>
 <td>Delete all entries from the X- and R-symbol databases</td>
 </tr>
 <tr>
@@ -2028,9 +2042,9 @@ contents matter — in deployments, tests, or when inspecting what has accumulat
 <h2 id="quick-links-by-task">Quick Links by Task<a class="headerlink" href="#quick-links-by-task" title="Permanent link">&para;</a></h2>
 <h3 id="i-want-to">I want to...<a class="headerlink" href="#i-want-to" title="Permanent link">&para;</a></h3>
 <p><strong>Compute a contraction (X-symbol)</strong>
-→ <a href="symbols/xsymbol/">compute_xsymbol</a>, <a href="core/contraction/">Contraction</a></p>
+→ <a href="symbols/xsymbol/">compute_xsymbol / fetch_xsymbol</a>, <a href="core/contraction/">Contraction</a></p>
 <p><strong>Compute a permutation (R-symbol)</strong>
-→ <a href="symbols/rsymbol/">compute_rsymbol</a></p>
+→ <a href="symbols/rsymbol/">compute_rsymbol / fetch_rsymbol</a></p>
 <p><strong>Build a canonical CG basis</strong>
 → <a href="symbols/canonical-basis/">canonical_basis</a>, <a href="core/cgspec/">CGSpec</a></p>
 <p><strong>Reverse an edge arrow</strong>

@@ -2130,12 +2130,14 @@ the full API.</p>
 <h2 id="sqlite-caching">SQLite Caching<a class="headerlink" href="#sqlite-caching" title="Permanent link">&para;</a></h2>
 <p>Yuzuha uses a two-level caching strategy:</p>
 <ol>
-<li><strong>CG basis cache</strong> (Rust, in-memory + SQLite): Canonical bases are cached inside
-   the Rust layer in a SQLite database. This cache survives between Python sessions.</li>
-<li><strong>Symbol cache</strong> (Python, SQLite): X-symbol and R-symbol results are cached in
-   separate SQLite databases in the <code>.yuzuha/</code> directory.</li>
+<li><strong>CG basis cache</strong>: Canonical bases are cached in a SQLite database, consulted by
+   every function that needs a basis. This cache survives between sessions.</li>
+<li><strong>Symbol cache</strong>: X-symbol and R-symbol results are cached in separate SQLite
+   databases in the <code>.yuzuha/</code> directory, consulted by <code>fetch_xsymbol</code> and
+   <code>fetch_rsymbol</code>. <code>compute_xsymbol</code> and <code>compute_rsymbol</code> bypass it.</li>
 </ol>
-<p>Both caches are thread-safe and transparent — you never need to manage them explicitly.
+<p>Both levels are implemented in the Rust crate and shared by the Python package. They
+are thread-safe and transparent — you never need to manage them explicitly.
 See <a href="../../api/caching/database/">Database</a> and <a href="../../api/caching/cache/">Cache Management</a>
 for cache control utilities.</p>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>

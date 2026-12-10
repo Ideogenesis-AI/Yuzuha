@@ -1087,6 +1087,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Caching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#yuzuha.fetch_rsymbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;fetch_rsymbol
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -1908,6 +1925,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Caching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#yuzuha.fetch_rsymbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;fetch_rsymbol
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2034,16 +2068,20 @@ one.</p>
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">compute_rsymbol</span>
 
 
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-builtin"><code>builtin</code></small>
+  </span>
+
 <a href="#yuzuha.compute_rsymbol" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">permutation</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">CGSpec</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">CGSpec</span><span class="p">,</span> <span class="n">permutation</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">CGSpec</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Compute R-symbol for tensor edge permutation with caching.</p>
+        <p>Compute R-symbol for tensor edge permutation.</p>
 <p>The R-symbol represents how outer multiplicity indices transform under
-permutation of tensor edges. Results are cached to avoid redundant
-computations.</p>
+permutation of tensor edges. It is computed afresh on every call;
+<code>fetch_rsymbol</code> returns the same value through the R-symbol cache.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2171,13 +2209,6 @@ computations.</p>
 </code></pre></div>
 
 
-<details class="note" open>
-  <summary>Notes</summary>
-  <p>The first call for a given set of parameters will compute the result
-and cache it. Subsequent calls with the same parameters will return
-the cached result, which is typically much faster.</p>
-</details>
-
     </div>
 
 </div><h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
@@ -2223,15 +2254,162 @@ reduced blocks.</p>
 gives the transpose:</p>
 <div class="arithmatex">\[R(\sigma \circ \pi) = R(\sigma)\, R(\pi), \qquad R(\pi^{-1}) = R(\pi)^\top\]</div>
 <p>Together these make a sequence of axis permutations collapsible into a single matrix,
-which is the practical reason for caching R-symbols to avoid recomputing them per
-permutation step:</p>
+which is the practical reason for caching R-symbols with <code>fetch_rsymbol</code> to avoid
+recomputing them per permutation step:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">r</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">r</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
 </code></pre></div>
 <h3 id="caching">Caching<a class="headerlink" href="#caching" title="Permanent link">&para;</a></h3>
-<p>The first call for a given <code>(spec, permutation)</code> pair stores the result in
-<code>.yuzuha/rsymbol.db</code>. Subsequent calls return the cached value immediately.</p>
-<h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
+<p><code>compute_rsymbol</code> computes the R-symbol afresh on every call; only the canonical bases it
+builds along the way are cached. <code>fetch_rsymbol</code> takes the same arguments and returns the
+same value, but stores the result in <code>.yuzuha/rsymbol.db</code> on the first call for a given
+<code>(spec, permutation)</code> pair and reads it back on later calls:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+</code></pre></div>
+<p>The Rust crate exposes both functions under the same names.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="yuzuha.fetch_rsymbol" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">fetch_rsymbol</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-builtin"><code>builtin</code></small>
+  </span>
+
+<a href="#yuzuha.fetch_rsymbol" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">fetch_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">CGSpec</span><span class="p">,</span> <span class="n">permutation</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">CGSpec</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Compute R-symbol for tensor edge permutation, with caching.</p>
+<p>Returns the same value as <code>compute_rsymbol</code>. The first call for a given
+<code>(spec, permutation)</code> computes the result and stores it in
+<code>rsymbol.db</code>; later calls read it back. A cache that cannot be read or
+written is bypassed, so cache failures never raise.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>spec</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            CGSpec (yuzuha.yuzuha.CGSpec)" href="../../core/cgspec/#yuzuha.CGSpec">CGSpec</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The CGSpec to permute.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>permutation</code>
+            </td>
+            <td>
+                  <code><span title="list">list</span>[<span title="int">int</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Permutation of external edge indices. Must be a valid permutation
+(each index from 0 to num_external-1 appears exactly once).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <a class="autorefs autorefs-internal" title="            CGSpec (yuzuha.yuzuha.CGSpec)" href="../../core/cgspec/#yuzuha.CGSpec">CGSpec</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>(r_array, spec_permuted)</code> as returned by <code>compute_rsymbol</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the permutation is invalid.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If computation fails.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">j_half</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">4</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">r_array</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="go">(2, 2)</span>
+</code></pre></div>
+
+
+    </div>
+
+</div><h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../xsymbol/">X-Symbol</a>: Contraction recoupling coefficients</li>
 <li><a href="../canonical-basis/">Canonical Basis</a>: The basis from which R-symbols are derived</li>

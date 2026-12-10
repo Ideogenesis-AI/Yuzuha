@@ -2096,7 +2096,7 @@ What must not happen is a torn read or a corrupted store. Acceptable strategies 
 </ul>
 <hr />
 <h2 id="persistence">Persistence<a class="headerlink" href="#persistence" title="Permanent link">&para;</a></h2>
-<p><strong>Recommendation</strong>: Caches should be <strong>persistent</strong> across Python sessions (i.e. stored
+<p><strong>Recommendation</strong>: Caches should be <strong>persistent</strong> across sessions (i.e. stored
 on disk, not in memory only). This is a recommendation, not a hard requirement.</p>
 <p>If a persistent cache is implemented:</p>
 <ul>
@@ -2124,9 +2124,11 @@ interfere with production data or with each other.</p>
 <p>In the SU(2) reference implementation, this is provided by <code>TestCacheContext</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">with</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">TestCacheContext</span><span class="p">():</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="c1"># All cache operations use a unique temporary directory</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Temporary cache cleaned up on exit</span>
 </code></pre></div>
+<p>The Rust crate provides the same isolation as <code>yuzuha::TestCacheGuard</code>, which redirects
+the current thread's caches until it is dropped.</p>
 <hr />
 <h2 id="cache-management-api">Cache Management API<a class="headerlink" href="#cache-management-api" title="Permanent link">&para;</a></h2>
 <p>If a persistent cache is implemented, the following utility functions are <strong>recommended</strong>
@@ -2149,7 +2151,11 @@ interfere with production data or with each other.</p>
 </tr>
 <tr>
 <td><code>clear_all_caches()</code></td>
-<td>Delete cached symbol entries (keep files and schema)</td>
+<td>Delete every cached entry (keep files and schema)</td>
+</tr>
+<tr>
+<td><code>clear_symbol_caches()</code></td>
+<td>Delete cached X- and R-symbol entries only</td>
 </tr>
 <tr>
 <td><code>get_cache_stats() → dict</code></td>
@@ -2183,14 +2189,14 @@ interfere with production data or with each other.</p>
 </tr>
 <tr>
 <td>X-symbol</td>
-<td>SQLite (Python)</td>
+<td>SQLite (Rust)</td>
 <td><code>xsymbol.db</code></td>
 <td>(spec_a, spec_b, contraction)</td>
 <td><code>(ndarray, spec_c)</code></td>
 </tr>
 <tr>
 <td>R-symbol</td>
-<td>SQLite (Python)</td>
+<td>SQLite (Rust)</td>
 <td><code>rsymbol.db</code></td>
 <td>(spec, permutation)</td>
 <td><code>(ndarray, spec_permuted)</code></td>
@@ -2198,7 +2204,10 @@ interfere with production data or with each other.</p>
 </tbody>
 </table>
 <p>All three caches share a single directory, and the reference implementation provides every
-management function recommended in the previous section.</p>
+management function recommended in the previous section, both in the Rust crate and in the
+Python package. The cached entry points are <code>fetch_xsymbol</code> and <code>fetch_rsymbol</code>;
+<code>compute_xsymbol</code> and <code>compute_rsymbol</code> always compute afresh, so a caller can choose per
+call whether to involve the cache.</p>
 <p>The canonical basis key is narrower than the sufficient key given above, and legitimately
 so. Arrow directions are absent because a spec deviating from the canonical arrow pattern
 is served from the same stored tensor with the metric applied on retrieval, and the

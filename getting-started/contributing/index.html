@@ -2059,20 +2059,20 @@ the Python layer.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Python tests (pytest)</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Rust tests (cargo). The integration suite needs the test-utils feature,</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># which exposes TestCacheGuard for cache isolation.</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--features<span class="w"> </span>test-utils
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Rust tests (cargo)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cargo<span class="w"> </span><span class="nb">test</span>
 </code></pre></div>
 <p>The Python suite covers the full API including integration tests. The Rust suite covers
-internal algorithms like CG coefficient computation and CGSpec logic.</p>
+internal algorithms like CG coefficient computation and CGSpec logic, as well as the
+caches, which are implemented in Rust.</p>
 <h3 id="where-to-place-a-rust-test">Where to Place a Rust Test<a class="headerlink" href="#where-to-place-a-rust-test" title="Permanent link">&para;</a></h3>
 <p>Rust tests live in two places, and which one you pick is determined by what the test
 asserts, not by what it happens to call.</p>
 <p><strong>Inline <code>#[cfg(test)] mod tests</code>, at the bottom of the source file</strong>, holds unit tests of
 a single function: constructors, accessors, <code>Display</code> and operator impls, and error
 branches. Anything that touches a private item <em>must</em> go here, because <code>tests/rust/</code> can
-only reach the public API. <code>get_db_path</code>, <code>init_db</code>, <code>serialize_spins</code> and
-<code>reset_connection</code> in <code>src/builders/cache.rs</code>, and <code>build_permuted_spec</code> in
+only reach the public API. <code>resolve_cache_dir</code> in <code>src/cache/path.rs</code>, <code>encode_spec</code> and
+<code>decode_spec</code> in <code>src/cache/store.rs</code>, and <code>build_permuted_spec</code> in
 <code>src/builders/rsymbol.rs</code>, are only testable from inline modules.</p>
 <p><strong><code>tests/rust/</code></strong> holds tests of mathematical properties that span several functions:
 orthonormality of the canonical basis, unitarity of R-symbols, F-symbol and X-symbol
@@ -2092,7 +2092,7 @@ code.</p>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>rustup<span class="w"> </span>component<span class="w"> </span>add<span class="w"> </span>llvm-tools-preview
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Rust library</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>cargo<span class="w"> </span>llvm-cov<span class="w"> </span>--features<span class="w"> </span>test-utils<span class="w"> </span>--summary-only
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>cargo<span class="w"> </span>llvm-cov<span class="w"> </span>--summary-only
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Python package</span>
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>coverage<span class="w"> </span>run<span class="w"> </span>--source<span class="w"> </span>yuzuha<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>coverage<span class="w"> </span>report<span class="w"> </span>-m

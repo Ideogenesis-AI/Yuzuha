@@ -2047,7 +2047,8 @@ when they need the raw coupling tensor itself.</p>
         <p>Compute canonical basis data for a coupled gauge tree.</p>
 <p>Computes the transformation matrix from magnetic quantum number basis to
 outer multiplicity (OM) basis for a given CGSpec. The basis is cached for
-efficiency using an SQLite database.</p>
+efficiency in <code>cgbasis.db</code>; a cache that cannot be read or written is
+bypassed.</p>
 <p>The canonical basis is only defined for CGSpecs with at least 2 external edges.</p>
 
 
@@ -2133,7 +2134,7 @@ efficiency using an SQLite database.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If computation fails or cache error occurs.</p>
+                <p>If computation fails.</p>
               </div>
             </td>
           </tr>

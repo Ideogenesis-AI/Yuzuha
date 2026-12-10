@@ -1459,6 +1459,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#clear_symbol_caches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        clear_symbol_caches
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="clear_symbol_caches">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#yuzuha.clear_symbol_caches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;clear_symbol_caches
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get_cache_stats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2159,6 +2187,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#clear_symbol_caches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        clear_symbol_caches
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="clear_symbol_caches">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#yuzuha.clear_symbol_caches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;clear_symbol_caches
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get_cache_stats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2435,25 +2491,40 @@ function whose results it holds:</p>
 </tr>
 </tbody>
 </table>
-<p>All three are created on first use and are thread-safe. The CG basis cache is managed by
-the Rust layer; the two symbol caches are managed by the Python layer, so the
-cache-clearing utilities below reach the latter two only.</p>
+<p>All three are created on first use and are thread-safe. All three are managed by the Rust
+crate, so the Python functions below and their Rust counterparts in <code>yuzuha::cache</code> act on
+the same files, and the cache-clearing utilities reach every database.</p>
+<p>The canonical basis cache is consulted by <code>canonical_basis</code> and by everything built on it.
+The symbol caches are consulted only by <code>fetch_xsymbol</code> and <code>fetch_rsymbol</code>;
+<code>compute_xsymbol</code> and <code>compute_rsymbol</code> never read or write them.</p>
 <h3 id="cache-path">Cache Path<a class="headerlink" href="#cache-path" title="Permanent link">&para;</a></h3>
 <p>All three databases live in one directory, resolved in this priority order:</p>
 <ol>
 <li><strong>Thread-local override</strong>, set by <code>TestCacheContext</code> — highest priority</li>
+<li><strong>Process-wide override</strong>, set by <code>set_cache_path</code></li>
 <li><strong>Environment variable</strong> <code>YUZUHA_CACHE_PATH</code></li>
 <li><strong>Default</strong>: <code>.yuzuha/</code> in the current working directory</li>
 </ol>
-<p><code>set_cache_path</code> works by setting the environment variable, so it takes effect for the
-whole process but is still overridden inside a <code>TestCacheContext</code> block:</p>
+<p><code>set_cache_path</code> takes effect for the whole process without touching the environment, and
+<code>set_cache_path(None)</code> removes the override again. Inside a <code>TestCacheContext</code> block it
+has no visible effect:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Set via Python</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">set_cache_path</span><span class="p">(</span><span class="s1">'/path/to/cache'</span><span class="p">)</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Or via environment variable (before importing yuzuha)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Or via environment variable</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># export YUZUHA_CACHE_PATH=/path/to/cache</span>
+</code></pre></div>
+<p>The directory is resolved again on every cache access, so a change to either override or
+to the environment variable applies from the next operation onwards, even for caches that
+are already open.</p>
+<p>The same functions exist in Rust, re-exported at the crate root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">path</span><span class="p">::</span><span class="n">PathBuf</span><span class="p">;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">yuzuha</span><span class="p">::</span><span class="n">set_cache_path</span><span class="p">(</span><span class="nb">Some</span><span class="p">(</span><span class="n">PathBuf</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">"/path/to/cache"</span><span class="p">)));</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">yuzuha</span><span class="p">::</span><span class="n">cache</span><span class="p">::</span><span class="n">cache_dir</span><span class="p">(),</span><span class="w"> </span><span class="n">PathBuf</span><span class="p">::</span><span class="n">from</span><span class="p">(</span><span class="s">"/path/to/cache"</span><span class="p">));</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">yuzuha</span><span class="p">::</span><span class="n">set_cache_path</span><span class="p">(</span><span class="nb">None</span><span class="p">);</span>
 </code></pre></div>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 <h3 id="set_cache_path"><code>set_cache_path</code><a class="headerlink" href="#set_cache_path" title="Permanent link">&para;</a></h3>
@@ -2467,18 +2538,18 @@ whole process but is still overridden inside a <code>TestCacheContext</code> blo
 
 
 <a href="#yuzuha.set_cache_path" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_cache_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_cache_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PathLike</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Set the cache directory path programmatically.</p>
-<p>This function works by setting the <code>YUZUHA_CACHE_PATH</code> environment
-variable, which is the second-highest priority source consulted by
-<code>get_cache_dir</code>. If the calling thread is inside a <code>TestCacheContext</code>
-block, the context's thread-local path takes precedence (priority 1)
-and this call will have no visible effect for the duration of that
-context.</p>
+<p>The path applies to the whole process and outranks the
+<code>YUZUHA_CACHE_PATH</code> environment variable. If the calling thread is inside
+a <code>TestCacheContext</code> block, the context's thread-local path takes
+precedence and this call has no visible effect for the duration of that
+context. Open database connections follow the new directory on their
+next use.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2497,12 +2568,13 @@ context.</p>
                 <code>path</code>
             </td>
             <td>
-                  <code><span title="str">str</span> or None</code>
+                  <code>(<span title="str">str</span>, <span title="os.PathLike">PathLike</span> or None)</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Cache directory path. If None, removes the environment-variable
-override and falls back to the default <code>.yuzuha/</code> directory.</p>
+                <p>Cache directory path. If None, removes the override and falls back
+to <code>YUZUHA_CACHE_PATH</code>, or to the default <code>.yuzuha/</code> directory if
+the variable is unset.</p>
               </div>
             </td>
             <td>
@@ -2531,8 +2603,9 @@ override and falls back to the default <code>.yuzuha/</code> directory.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Reset global cache instances.</p>
-<p>This is useful for testing to ensure clean state between tests.</p>
+        <p>Close the connections of all three caches.</p>
+<p>Stored data is untouched; the next operation on each cache reopens its
+database at the then-current cache directory.</p>
 
 
     </div>
@@ -2553,15 +2626,43 @@ override and falls back to the default <code>.yuzuha/</code> directory.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Clear all symbol caches (X-symbol and R-symbol).</p>
-<p>This removes all cached entries from both databases but keeps
+        <p>Clear all caches (canonical basis, X-symbol and R-symbol).</p>
+<p>This removes all cached entries from the three databases but keeps
 the database files and schema intact.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">yuzuha.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_all_caches</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">clear_all_caches</span><span class="p">()</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">yuzuha</span><span class="o">.</span><span class="n">clear_all_caches</span><span class="p">()</span>
+</code></pre></div>
+
+
+    </div>
+
+</div><h3 id="clear_symbol_caches"><code>clear_symbol_caches</code><a class="headerlink" href="#clear_symbol_caches" title="Permanent link">&para;</a></h3>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="yuzuha.clear_symbol_caches" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">clear_symbol_caches</span>
+
+
+<a href="#yuzuha.clear_symbol_caches" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">clear_symbol_caches</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Clear the X-symbol and R-symbol caches only.</p>
+<p>The canonical basis cache is left intact, so later symbol computations
+still avoid rebuilding bases. The database files and schema are kept.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">yuzuha</span><span class="o">.</span><span class="n">clear_symbol_caches</span><span class="p">()</span>
 </code></pre></div>
 
 
@@ -2583,7 +2684,7 @@ the database files and schema intact.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Get statistics for all symbol caches.</p>
+        <p>Get statistics for all caches.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -2601,8 +2702,8 @@ the database files and schema intact.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Dictionary with keys 'xsymbol' and 'rsymbol', each containing
-cache statistics (size, db_path, db_size_bytes).</p>
+                <p>Dictionary with keys 'cgbasis', 'xsymbol' and 'rsymbol', each
+containing cache statistics (size, db_path, db_size_bytes).</p>
               </div>
             </td>
           </tr>
@@ -2612,10 +2713,9 @@ cache statistics (size, db_path, db_size_bytes).</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">yuzuha.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_cache_stats</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">stats</span> <span class="o">=</span> <span class="n">get_cache_stats</span><span class="p">()</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"X-symbol cache has </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'xsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">]</span><span class="si">}</span><span class="s2"> entries"</span><span class="p">)</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"R-symbol cache has </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'rsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">]</span><span class="si">}</span><span class="s2"> entries"</span><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">stats</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">get_cache_stats</span><span class="p">()</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"X-symbol cache has </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'xsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">]</span><span class="si">}</span><span class="s2"> entries"</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"R-symbol cache has </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'rsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">]</span><span class="si">}</span><span class="s2"> entries"</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2643,17 +2743,20 @@ cache statistics (size, db_path, db_size_bytes).</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">yuzuha.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_cache_stats</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">print_cache_stats</span><span class="p">()</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="go">X-symbol cache:</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="go">  Entries: 42</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="go">  Database: .yuzuha/xsymbol.db</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="go">  Size: 1.2 MB</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="go">R-symbol cache:</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="go">  Entries: 18</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="go">  Database: .yuzuha/rsymbol.db</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="go">  Size: 0.5 MB</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">yuzuha</span><span class="o">.</span><span class="n">print_cache_stats</span><span class="p">()</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">CG basis cache:</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="go">  Entries: 120</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="go">  Database: .yuzuha/cgbasis.db</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="go">  Size: 3.4 MB</span>
 </code></pre></div>
+    <p>X-symbol cache:
+  Entries: 42
+  Database: .yuzuha/xsymbol.db
+  Size: 1.2 MB</p>
+<p>R-symbol cache:
+  Entries: 18
+  Database: .yuzuha/rsymbol.db
+  Size: 0.5 MB</p>
 
 
     </div>
@@ -2678,13 +2781,15 @@ cache statistics (size, db_path, db_size_bytes).</p>
 
 
         <p>Context manager for isolated cache testing.</p>
-<p>Creates temporary cache directories for tests to ensure isolation.</p>
+<p>Redirects all three caches of the calling thread to a fresh temporary
+directory, exposed as <code>temp_dir</code>, and deletes it on exit. Contexts
+nest: leaving one restores the directory that was active on entry.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TestCacheContext</span><span class="p">():</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">... </span>    <span class="c1"># All cache operations use temporary directory</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">... </span>    <span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">compute_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">... </span>    <span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2719,51 +2824,82 @@ cache statistics (size, db_path, db_size_bytes).</p>
 <p><code>print_cache_stats</code> is the quick human-readable view; <code>get_cache_stats</code> returns the same
 information as a dict of <code>size</code>, <code>db_path</code>, and <code>db_size_bytes</code> per cache, for logging or
 assertions:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Print a human-readable summary</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">print_cache_stats</span><span class="p">()</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># X-symbol cache:</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">#   Entries: 42</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1">#   Database: .yuzuha/xsymbol.db</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1">#   Size: 1.2 MB</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># R-symbol cache:</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1">#   Entries: 18</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1">#   Database: .yuzuha/rsymbol.db</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1">#   Size: 0.5 MB</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># Or get the raw dict</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">stats</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">get_cache_stats</span><span class="p">()</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'xsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">])</span>        <span class="c1"># number of cached X-symbols</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'rsymbol'</span><span class="p">][</span><span class="s1">'db_path'</span><span class="p">])</span>     <span class="c1"># path to R-symbol database</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># Print a human-readable summary</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">print_cache_stats</span><span class="p">()</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># CG basis cache:</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1">#   Entries: 96</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1">#   Database: .yuzuha/cgbasis.db</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1">#   Size: 2.4 MB</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1">#</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># X-symbol cache:</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1">#   Entries: 42</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="c1">#   Database: .yuzuha/xsymbol.db</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="c1">#   Size: 1.2 MB</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="c1">#</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="c1"># R-symbol cache:</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="c1">#   Entries: 18</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="c1">#   Database: .yuzuha/rsymbol.db</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="c1">#   Size: 0.5 MB</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="c1"># Or get the raw dict</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="n">stats</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">get_cache_stats</span><span class="p">()</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'cgbasis'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">])</span>        <span class="c1"># number of cached canonical bases</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'xsymbol'</span><span class="p">][</span><span class="s1">'size'</span><span class="p">])</span>        <span class="c1"># number of cached X-symbols</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'rsymbol'</span><span class="p">][</span><span class="s1">'db_path'</span><span class="p">])</span>     <span class="c1"># path to R-symbol database</span>
+</code></pre></div>
+<p>In Rust, <code>get_cache_stats()</code> returns an <code>AllCacheStats</code> with one <code>CacheStats</code> per
+database, and its <code>Display</code> output is the summary above:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">let</span><span class="w"> </span><span class="n">stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">yuzuha</span><span class="p">::</span><span class="n">get_cache_stats</span><span class="p">()</span><span class="o">?</span><span class="p">;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="fm">println!</span><span class="p">(</span><span class="s">"{} cached X-symbols"</span><span class="p">,</span><span class="w"> </span><span class="n">stats</span><span class="p">.</span><span class="n">xsymbol</span><span class="p">.</span><span class="n">size</span><span class="p">);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="fm">println!</span><span class="p">(</span><span class="s">"{stats}"</span><span class="p">);</span>
 </code></pre></div>
 <h3 id="clearing-caches">Clearing Caches<a class="headerlink" href="#clearing-caches" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Clear the symbol caches (keeps database files, removes entries)</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">clear_all_caches</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Clear every cache (keeps database files, removes entries)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">clear_all_caches</span><span class="p">()</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Clear only the X- and R-symbol caches, keeping the canonical bases</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">yuzuha</span><span class="o">.</span><span class="n">clear_symbol_caches</span><span class="p">()</span>
 </code></pre></div>
 <h3 id="isolated-cache-for-testing">Isolated Cache for Testing<a class="headerlink" href="#isolated-cache-for-testing" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yuzuha</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestCacheContext</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">with</span> <span class="n">TestCacheContext</span><span class="p">():</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="c1"># All cache operations use an isolated temporary directory</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Temporary cache is cleaned up automatically on exit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yuzuha</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestCacheContext</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">with</span> <span class="n">TestCacheContext</span><span class="p">():</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="c1"># All cache operations use an isolated temporary directory</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Temporary cache is cleaned up automatically on exit</span>
 </code></pre></div>
+<p>The Rust equivalent is <code>TestCacheGuard</code>, which isolates the current thread until it is
+dropped:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">use</span><span class="w"> </span><span class="n">yuzuha</span><span class="p">::{</span><span class="n">fetch_xsymbol</span><span class="p">,</span><span class="w"> </span><span class="n">TestCacheGuard</span><span class="p">};</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kd">let</span><span class="w"> </span><span class="n">_guard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TestCacheGuard</span><span class="p">::</span><span class="n">new</span><span class="p">();</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kd">let</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="o">&amp;</span><span class="n">spec_a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">spec_b</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">contraction</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1">// Temporary cache is removed when _guard goes out of scope</span>
+</code></pre></div>
+<p>Because the override is thread-local, threads spawned inside the guard's scope use the
+regular cache directory. To share an isolated cache with worker threads, point
+<code>set_cache_path</code> or <code>YUZUHA_CACHE_PATH</code> at a temporary directory instead.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../database/">Database</a>: Pre-populate the canonical basis cache</li>
-<li><a href="../../symbols/xsymbol/">X-Symbol</a>: Uses the X-symbol cache transparently</li>
-<li><a href="../../symbols/rsymbol/">R-Symbol</a>: Uses the R-symbol cache transparently</li>
+<li><a href="../../symbols/xsymbol/">X-Symbol</a>: <code>fetch_xsymbol</code> uses the X-symbol cache</li>
+<li><a href="../../symbols/rsymbol/">R-Symbol</a>: <code>fetch_rsymbol</code> uses the R-symbol cache</li>
 <li><a href="../../../protocol/caching/">Yuzuha Protocol — Data Caching</a>: Formal
   specification of the caching interface</li>
 </ul>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
-<p><code>reset_caches()</code> and <code>clear_all_caches()</code> do different things. The first closes and
-discards the in-memory cache objects so that the next symbol computation opens a fresh
-connection, leaving the stored data untouched. The second deletes the entries from the
-X- and R-symbol databases while preserving the files and their schema. Neither clears
-<code>cgbasis.db</code>; to discard cached canonical bases, delete that file.</p>
+<p><code>reset_caches()</code> and <code>clear_all_caches()</code> do different things. The first closes the open
+database connections so that the next cache access opens a fresh one, leaving the stored
+data untouched. The second deletes the entries from all three databases while preserving
+the files and their schema; <code>clear_symbol_caches()</code> does the same for <code>xsymbol.db</code> and
+<code>rsymbol.db</code> only.</p>
+<p>A cache that cannot be opened, read or written never makes a computation fail:
+<code>fetch_xsymbol</code>, <code>fetch_rsymbol</code> and <code>canonical_basis</code> fall back to computing the result,
+and skip storing it. Only the management functions on this page report cache errors,
+raising <code>RuntimeError</code> in Python and returning <code>YuzuhaError</code> in Rust.</p>
 
 
 
