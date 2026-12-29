@@ -106,8 +106,9 @@ Five commitments hold across the whole surface:
   a new object
 - **Transparent caching**: Cache lookups and stores are invisible to the caller; the
   same result is returned regardless of whether the cache was hit
-- **Fail loudly**: Invalid inputs (bad permutations, incompatible contractions, triangle
-  violations) raise `ValueError` to avoid silently returning wrong results
+- **Fail loudly**: Invalid inputs raise `IndexError` for out-of-range indices and
+  `ValueError` for structural or conservation violations (bad permutations, incompatible
+  contractions, triangle violations) to avoid silently returning wrong results
 - **Thread-safe caching**: All database operations are protected by mutexes
 
 ## See Also

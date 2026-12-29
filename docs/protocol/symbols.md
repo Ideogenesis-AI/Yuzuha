@@ -130,7 +130,7 @@ applied to this concatenated edge list.
 | Condition | Exception |
 |-----------|-----------|
 | `len(contraction.axes_a) != len(contraction.axes_b)` | `ValueError` |
-| Any index out of range | `ValueError` |
+| Any index out of range | `IndexError` |
 | Representation mismatch on a pair | `ValueError` |
 | Direction mismatch on a pair (both same direction) | `ValueError` |
 | No valid output coupling | `ValueError` |
@@ -202,7 +202,7 @@ That is, `spec_permuted.edge_at(i) == spec.edge_at(p[i])`.
 | Condition | Exception |
 |-----------|-----------|
 | `len(permutation) != spec.num_external()` | `ValueError` |
-| Any index out of range `[0, n)` | `ValueError` |
+| Any index out of range `[0, n)` | `IndexError` |
 | Repeated index in permutation | `ValueError` |
 
 ### SU(2) Reference
@@ -229,4 +229,4 @@ An implementation passes the symbol conformance tests if:
 | R-symbol composition | \(R(\sigma \circ \pi) = R(\sigma) R(\pi)\) |
 | R-symbol inversion | \(R(\pi^{-1}) = R(\pi)^\top\) |
 | Bond inversion phase | X-symbol scales by \((-1)^{2j}\) on arrow flip |
-| Error raising | `ValueError` for all specified invalid inputs |
+| Error raising | `IndexError` for out-of-range indices, `ValueError` for other specified invalid inputs |

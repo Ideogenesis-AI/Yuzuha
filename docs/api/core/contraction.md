@@ -47,7 +47,8 @@ A `Contraction` is **valid** if:
 
 Condition 1 is enforced by the constructor, since it needs nothing but the two lists.
 The remaining conditions depend on the specs being contracted and are therefore checked
-by `compute_xsymbol`, which raises `ValueError` on a violation.
+by `compute_xsymbol`, which raises `IndexError` for out-of-range indices (conditions 2–3)
+and `ValueError` for spin or direction mismatches (conditions 4–5).
 
 ## See Also
 

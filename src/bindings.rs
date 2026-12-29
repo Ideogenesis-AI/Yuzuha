@@ -564,7 +564,7 @@ impl PyCGSpec {
     ///
     /// Raises
     /// ------
-    /// ValueError
+    /// IndexError
     ///     If any axis index is out of bounds.
     ///
     /// Examples
@@ -715,6 +715,8 @@ impl PyContraction {
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
 ///     If the contraction specification is invalid.
 /// RuntimeError
@@ -793,6 +795,8 @@ fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGS
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
 ///     If the contraction specification is invalid.
 /// RuntimeError
@@ -854,6 +858,8 @@ fn fetch_xsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
 ///     If the permutation is invalid.
 /// RuntimeError
@@ -901,6 +907,8 @@ fn fetch_rsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
 ///     If the permutation is invalid.
 /// RuntimeError

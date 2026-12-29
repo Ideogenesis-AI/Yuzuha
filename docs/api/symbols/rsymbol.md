@@ -108,5 +108,5 @@ The permuted spec is returned alongside the matrix for convenience, because its 
 fusion tree is re-derived from the permuted edge order and will not in general match the
 internal spins of the original.
 
-An invalid permutation raises `ValueError`: wrong length, an out-of-range index, or a
-repeated index.
+An out-of-range permutation index raises `IndexError`; wrong length or a repeated index
+raises `ValueError`.

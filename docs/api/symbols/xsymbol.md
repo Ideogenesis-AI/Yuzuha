@@ -110,5 +110,5 @@ for arrow-reversed pairs are handled automatically through the invariant metric.
 the arrows of a contracted pair of spin \(j\) therefore scales the X-symbol by
 \((-1)^{2j}\).
 
-An invalid contraction raises `ValueError`: index out of range, mismatched spins on a
-pair, or two edges of the same direction paired together.
+An out-of-range axis index raises `IndexError`; other contraction errors (mismatched
+spins on a pair, or two edges of the same direction paired together) raise `ValueError`.
