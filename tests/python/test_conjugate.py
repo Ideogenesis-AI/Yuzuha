@@ -125,7 +125,7 @@ class TestComputeConjugateDirections:
         assert conj.num_external() == spec.num_external()
 
     def test_conj_spec_is_valid(self):
-        """om_dimension() must not raise."""
+        """Conjugate spec preserves om_dimension()."""
         j_half = yuzuha.Spin(1)
         spec = yuzuha.CGSpec.from_edges(
             [
@@ -136,7 +136,7 @@ class TestComputeConjugateDirections:
             ]
         )
         _, conj = yuzuha.compute_conjugate(spec)
-        _ = conj.om_dimension()
+        assert conj.om_dimension() == spec.om_dimension()
 
 
 # ===========================================================================

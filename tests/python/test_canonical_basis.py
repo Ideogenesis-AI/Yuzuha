@@ -1049,9 +1049,10 @@ class TestCanonicalBasisHigherSpins:
         basis = yuzuha.canonical_basis(spec)
 
         # Shape should be [4, 2, 3, om_dim] for j=3/2, 1/2, 1
-        assert basis.shape[0] == 4  # dim(j=3/2)
-        assert basis.shape[1] == 2  # dim(j=1/2)
-        assert basis.shape[2] == 3  # dim(j=1)
+        assert basis.shape == (4, 2, 3, 1)
+
+        # Check normalization
+        assert np.isclose(np.linalg.norm(basis[..., 0]), 1.0, rtol=1e-10)
 
     def test_large_spin_system(self):
         """Test canonical basis with larger spin configuration."""

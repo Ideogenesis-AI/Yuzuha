@@ -46,6 +46,7 @@ Total: 30+ tests covering basic, unitarity, inversion, composition, F-symbols, a
 import numpy as np
 import pytest
 import yuzuha
+from yuzuha.cache import get_rsymbol_cache
 
 
 class TestRSymbolBasic:
@@ -223,15 +224,22 @@ class TestRSymbolCaching:
 
         permutation = [1, 0, 2, 3]
 
-        # First call
-        r1, spec1 = yuzuha.compute_rsymbol(spec, permutation)
+        with yuzuha.TestCacheContext():
+            cache = get_rsymbol_cache()
+            assert cache.size() == 0
 
-        # Second call (should use cache)
-        r2, spec2 = yuzuha.compute_rsymbol(spec, permutation)
+            # First call populates the R-symbol cache
+            r1, spec1 = yuzuha.fetch_rsymbol(spec, permutation)
+            assert cache.size() == 1
 
-        # Results should be identical
-        assert np.allclose(r1, r2)
-        assert spec1.om_dimension() == spec2.om_dimension()
+            # Second call hits the R-symbol cache
+            r2, spec2 = yuzuha.fetch_rsymbol(spec, permutation)
+            r_fresh, _ = yuzuha.compute_rsymbol(spec, permutation)
+
+            # Cached and fresh results must be bitwise identical
+            assert np.array_equal(r1, r2)
+            assert np.array_equal(r2, r_fresh)
+            assert spec1.om_dimension() == spec2.om_dimension()
 
 
 class TestRSymbolUnitarity:

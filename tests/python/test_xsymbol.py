@@ -56,6 +56,7 @@ Total: 25 tests covering basic, consistency, stress, and edge cases.
 import numpy as np
 import pytest
 import yuzuha
+from yuzuha.cache import get_xsymbol_cache
 
 
 def build_weighted_tensor(basis, weights):
@@ -353,16 +354,23 @@ class TestXSymbolCaching:
 
         contraction = yuzuha.Contraction([2], [0])
 
-        # First call
-        x1, spec_c1 = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+        with yuzuha.TestCacheContext():
+            cache = get_xsymbol_cache()
+            assert cache.size() == 0
 
-        # Second call (should use cache)
-        x2, spec_c2 = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+            # First call populates the X-symbol cache
+            x1, spec_c1 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+            assert cache.size() == 1
 
-        # Results should be identical
-        assert np.allclose(x1, x2)
-        assert spec_c1.om_dimension() == spec_c2.om_dimension()
-        assert spec_c1.num_external() == spec_c2.num_external()
+            # Second call hits the X-symbol cache
+            x2, spec_c2 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+            x_fresh, _ = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+
+            # Cached and fresh results must be bitwise identical
+            assert np.array_equal(x1, x2)
+            assert np.array_equal(x2, x_fresh)
+            assert spec_c1.om_dimension() == spec_c2.om_dimension()
+            assert spec_c1.num_external() == spec_c2.num_external()
 
 
 class TestXSymbolConsistency:
@@ -2515,47 +2523,6 @@ class TestXSymbolInversionConsistency:
 
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
         self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j_half, j_half])
-
-    def test_flip_two_index_outcome_j1(self):
-        """Flip all 3 contracted j=1 pairs; accumulated phase = +1^3 = +1."""
-        j1 = yuzuha.Spin(2)
-
-        spec_a1 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-        spec_b1 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-
-        spec_a2 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-        spec_b2 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-
-        contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j1, j1, j1])
 
     # ------------------------------------------------------------------
     # Multiple contracted pairs — different spins

@@ -291,7 +291,7 @@ class TestCGSpec:
         ]
         spec = yuzuha.CGSpec.from_edges(edges)
         assert spec.num_external() == 3
-        assert spec.om_dimension() >= 1
+        assert spec.om_dimension() == 1
 
     def test_cgspec_get_spins_and_directions(self):
         """Test get_spins() and get_directions() accessors."""

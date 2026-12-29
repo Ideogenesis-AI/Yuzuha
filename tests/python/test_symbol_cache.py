@@ -133,8 +133,11 @@ class TestXSymbolCaching:
             x1, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction1)
             x2, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction2)
 
-            # Results should be different (different contractions)
+            # Results should be different and stored as separate entries
             assert not np.allclose(x1, x2)
+            from yuzuha.cache import get_xsymbol_cache
+
+            assert get_xsymbol_cache().size() == 2
 
     def test_different_spins_different_keys(self):
         """Test that different edge spins produce different cache entries."""
@@ -229,7 +232,7 @@ class TestXSymbolCaching:
             from yuzuha.cache import get_xsymbol_cache
 
             cache = get_xsymbol_cache()
-            assert cache.size() >= 2
+            assert cache.size() == 2
 
     def test_cache_isolation_between_contexts(self):
         """Test that different TestCacheContext instances are isolated."""
@@ -418,8 +421,11 @@ class TestRSymbolCaching:
             r1, _ = yuzuha.fetch_rsymbol(spec1, permutation1)
             r2, _ = yuzuha.fetch_rsymbol(spec2, permutation2)
 
-            # Results should be different (different specs)
+            # Results should be different and stored as separate entries
             assert r1.shape != r2.shape
+            from yuzuha.cache import get_rsymbol_cache
+
+            assert get_rsymbol_cache().size() == 2
 
     def test_identity_permutation(self):
         """Test that identity permutation is cached correctly."""

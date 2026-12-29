@@ -152,7 +152,8 @@ class TestSweep:
 
     def test_single_spin_sweep_populates_the_cache(self, records):
         # j=1/2 everywhere is the smallest sweep that still builds real bases.
-        startup_database(special_spins=[1], general_spins=[1])
+        with yuzuha.TestCacheContext():
+            startup_database(special_spins=[1], general_spins=[1])
 
         summary = [m for m in messages(records) if "Successfully computed:" in m]
         assert len(summary) == 1

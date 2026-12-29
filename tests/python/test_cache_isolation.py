@@ -25,7 +25,9 @@ location.
 
 import os
 
+import numpy as np
 import yuzuha
+from yuzuha.cache import get_rsymbol_cache
 
 
 def test_cache_path_is_isolated(isolated_cache):
@@ -56,15 +58,19 @@ def test_cache_is_shared_across_calls(isolated_cache):
     )
 
     permutation = [1, 0, 2, 3]
-    r_array_1, _ = yuzuha.compute_rsymbol(spec, permutation)
+    with yuzuha.TestCacheContext():
+        cache = get_rsymbol_cache()
+        assert cache.size() == 0
 
-    # Second call with same parameters should use cache
-    r_array_2, _ = yuzuha.compute_rsymbol(spec, permutation)
+        r_array_1, _ = yuzuha.fetch_rsymbol(spec, permutation)
+        assert cache.size() == 1
 
-    # Results should be identical
-    import numpy as np
+        # Second call with same parameters hits the R-symbol cache
+        r_array_2, _ = yuzuha.fetch_rsymbol(spec, permutation)
+        r_fresh, _ = yuzuha.compute_rsymbol(spec, permutation)
 
-    assert np.allclose(r_array_1, r_array_2)
+        assert np.array_equal(r_array_1, r_array_2)
+        assert np.array_equal(r_array_2, r_fresh)
 
 
 def test_different_computations_work(isolated_cache):
@@ -82,4 +88,5 @@ def test_different_computations_work(isolated_cache):
     permutation = [0, 1, 2]
     r_array, _ = yuzuha.compute_rsymbol(spec, permutation)
 
-    assert r_array.shape[0] > 0
+    assert r_array.shape == (1, 1)
+    assert np.allclose(r_array, np.eye(1))
