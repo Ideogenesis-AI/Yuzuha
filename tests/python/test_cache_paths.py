@@ -37,6 +37,8 @@ import pytest
 import yuzuha
 from yuzuha import CGSpec, Contraction, Edge, Spin
 from yuzuha.cache import (
+    CgBasisCache,
+    RSymbolCache,
     TestCacheContext as cache_context,  # Aliased: pytest collects Test* as a test class.
     XSymbolCache,
     clear_all_caches,
@@ -241,6 +243,22 @@ class TestCacheRoundTrip:
             assert np.array_equal(cached_data, x_data)
             assert cached_spec == spec_c
 
+    def test_rsymbol_store_then_query(self):
+        with cache_context():
+            cache = get_rsymbol_cache()
+            four = spec(1, 1, 1, 1)
+            permutation = [1, 0, 2, 3]
+
+            assert cache.query(four, permutation) is None
+
+            r_data, spec_perm = yuzuha.compute_rsymbol(four, permutation)
+            cache.store(four, permutation, r_data, spec_perm)
+            hit = cache.query(four, permutation)
+            assert hit is not None
+            cached_data, cached_spec = hit
+            assert np.array_equal(cached_data, r_data)
+            assert cached_spec == spec_perm
+
     def test_cgbasis_store_then_query(self):
         with cache_context():
             cache = get_cgbasis_cache()
@@ -252,11 +270,17 @@ class TestCacheRoundTrip:
             assert np.array_equal(cache.query(spins), data)
 
     def test_cache_at_an_explicit_path(self, tmp_path):
-        cache = XSymbolCache(tmp_path / "custom.db")
-        assert cache.db_path == tmp_path / "custom.db"
-        assert cache.size() == 0
-        assert (tmp_path / "custom.db").exists()
-        cache.close()
+        for cache_cls, filename in (
+            (XSymbolCache, "custom_x.db"),
+            (RSymbolCache, "custom_r.db"),
+            (CgBasisCache, "custom_cg.db"),
+        ):
+            path = tmp_path / filename
+            cache = cache_cls(path)
+            assert cache.db_path == path
+            assert cache.size() == 0
+            assert path.exists()
+            cache.close()
 
     def test_closing_twice_is_safe(self):
         with cache_context():
