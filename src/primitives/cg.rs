@@ -28,9 +28,11 @@ use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+/// Cache key for CG coefficients `(2j1, 2m1, 2j2, 2m2, 2j3, 2m3)`.
+type CgKey = (i32, i32, i32, i32, i32, i32);
+
 /// Cache for computed CG coefficients
-static CG_CACHE: Lazy<Mutex<HashMap<(i32, i32, i32, i32, i32, i32), f64>>> =
-    Lazy::new(|| Mutex::new(HashMap::new()));
+static CG_CACHE: Lazy<Mutex<HashMap<CgKey, f64>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 /// Compute Clebsch-Gordan coefficient ⟨j₁ m₁, j₂ m₂ | j₃ m₃⟩
 ///
@@ -221,7 +223,6 @@ fn factorial_f64(n: i32) -> f64 {
 }
 
 /// Clear the CG coefficient cache (useful for testing)
-#[allow(dead_code)]
 pub fn clear_cache() {
     let mut cache = CG_CACHE.lock().unwrap();
     cache.clear();
@@ -314,7 +315,10 @@ mod tests {
         // j=1 with j=1 cannot reach j=3.
         let j3 = Spin::new(6).unwrap();
         assert_eq!(delta(1.0, 1.0, 3.0), 0.0);
-        assert_eq!(compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)), 0.0);
+        assert_eq!(
+            compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)),
+            0.0
+        );
     }
 
     #[test]

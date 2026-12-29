@@ -36,11 +36,7 @@ use ndarray::{Array, ArrayD, IxDyn};
 ///
 /// # Returns
 /// 3-index array V[i_a, i_b, i_c] with CG coefficients
-pub fn build_cg3(
-    ja: Spin,
-    jb: Spin,
-    jc: Spin,
-) -> Result<ArrayD<f64>> {
+pub fn build_cg3(ja: Spin, jb: Spin, jc: Spin) -> Result<ArrayD<f64>> {
     let dim_a = ja.dimension();
     let dim_b = jb.dimension();
     let dim_c = jc.dimension();
@@ -77,11 +73,7 @@ pub fn build_cg3(
 ///
 /// # Returns
 /// 2-index array C[i_x, i_y]
-pub fn build_connector(
-    j: Spin,
-    dir_x: Direction,
-    dir_y: Direction,
-) -> Result<ArrayD<f64>> {
+pub fn build_connector(j: Spin, dir_x: Direction, dir_y: Direction) -> Result<ArrayD<f64>> {
     let dim = j.dimension();
     let mut data = Array::zeros(IxDyn(&[dim, dim]));
 
@@ -92,11 +84,7 @@ pub fn build_connector(
 
             let value = if dir_x != dir_y {
                 // Opposite directions: identity
-                if mx.twice() == my.twice() {
-                    1.0
-                } else {
-                    0.0
-                }
+                if mx.twice() == my.twice() { 1.0 } else { 0.0 }
             } else {
                 // Same directions: metric
                 g(j, mx, my)
@@ -120,12 +108,7 @@ mod tests {
         let j_half = Spin::new(1).unwrap();
         let j_singlet = Spin::new(0).unwrap();
 
-        let vertex = build_cg3(
-            j_half,
-            j_half,
-            j_singlet,
-        )
-        .unwrap();
+        let vertex = build_cg3(j_half, j_half, j_singlet).unwrap();
 
         assert_eq!(vertex.ndim(), 3);
         assert_eq!(vertex.shape(), &[2, 2, 1]);
@@ -147,12 +130,7 @@ mod tests {
         let j1 = Spin::new(2).unwrap();
 
         // Opposite directions -> identity
-        let conn = build_connector(
-            j1,
-            Direction::Incoming,
-            Direction::Outgoing,
-        )
-        .unwrap();
+        let conn = build_connector(j1, Direction::Incoming, Direction::Outgoing).unwrap();
 
         assert_eq!(conn.ndim(), 2);
         assert_eq!(conn.shape(), &[3, 3]);
@@ -171,12 +149,7 @@ mod tests {
         let j1 = Spin::new(2).unwrap();
 
         // Same directions -> metric
-        let conn = build_connector(
-            j1,
-            Direction::Incoming,
-            Direction::Incoming,
-        )
-        .unwrap();
+        let conn = build_connector(j1, Direction::Incoming, Direction::Incoming).unwrap();
 
         assert_eq!(conn.ndim(), 2);
 

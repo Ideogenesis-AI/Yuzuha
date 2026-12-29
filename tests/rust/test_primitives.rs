@@ -50,7 +50,7 @@ fn test_cg_completeness() {
     // Sum rule: Σ_j3,m3 |⟨j1,m1; j2,m2 | j3,m3⟩|² = 1
     // For FIXED m1 and m2, sum over all j3, m3
     let j_half = Spin::new(1).unwrap();
-    let m1 = MagneticNumber::new_unchecked(1);  // 1/2
+    let m1 = MagneticNumber::new_unchecked(1); // 1/2
     let m2 = MagneticNumber::new_unchecked(-1); // -1/2
 
     let mut sum = 0.0;
@@ -152,43 +152,43 @@ fn test_cg_special_values() {
 fn test_spin_half_tensor_spin_half_complete() {
     // Complete test of j=1/2 ⊗ j=1/2 → j=0,1
     // This system has all analytically known coefficients
-    
+
     let j_half = Spin::new(1).unwrap(); // j=1/2 (twice=1)
-    let j0 = Spin::new(0).unwrap();     // j=0 (twice=0)
-    let j1 = Spin::new(2).unwrap();     // j=1 (twice=2)
-    
-    let m_up = MagneticNumber::new_unchecked(1);    // m=+1/2
+    let j0 = Spin::new(0).unwrap(); // j=0 (twice=0)
+    let j1 = Spin::new(2).unwrap(); // j=1 (twice=2)
+
+    let m_up = MagneticNumber::new_unchecked(1); // m=+1/2
     let m_down = MagneticNumber::new_unchecked(-1); // m=-1/2
-    let m0 = MagneticNumber::new_unchecked(0);      // m=0
-    
+    let m0 = MagneticNumber::new_unchecked(0); // m=0
+
     // ====== Singlet state (j=0, m=0) ======
     // |0,0⟩ = (|↑↓⟩ - |↓↑⟩)/√2
-    
+
     // ⟨1/2,1/2; 1/2,-1/2 | 0,0⟩ = 1/√2
     let cg = clebsch_gordan(j_half, m_up, j_half, m_down, j0, m0);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1/2,-1/2; 1/2,1/2 | 0,0⟩ = -1/√2
     let cg = clebsch_gordan(j_half, m_down, j_half, m_up, j0, m0);
     assert_relative_eq!(cg, -1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ====== Triplet states (j=1) ======
-    
+
     // |1,1⟩ = |↑↑⟩
     // ⟨1/2,1/2; 1/2,1/2 | 1,1⟩ = 1
     let m_up_2 = MagneticNumber::new_unchecked(2); // m=1
     let cg = clebsch_gordan(j_half, m_up, j_half, m_up, j1, m_up_2);
     assert_relative_eq!(cg, 1.0, epsilon = 1e-10);
-    
+
     // |1,0⟩ = (|↑↓⟩ + |↓↑⟩)/√2
     // ⟨1/2,1/2; 1/2,-1/2 | 1,0⟩ = 1/√2
     let cg = clebsch_gordan(j_half, m_up, j_half, m_down, j1, m0);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1/2,-1/2; 1/2,1/2 | 1,0⟩ = 1/√2
     let cg = clebsch_gordan(j_half, m_down, j_half, m_up, j1, m0);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // |1,-1⟩ = |↓↓⟩
     // ⟨1/2,-1/2; 1/2,-1/2 | 1,-1⟩ = 1
     let m_down_2 = MagneticNumber::new_unchecked(-2); // m=-1
@@ -200,37 +200,37 @@ fn test_spin_half_tensor_spin_half_complete() {
 fn test_spin_half_tensor_spin_one() {
     // Test j=1/2 ⊗ j=1 → j=1/2, 3/2
     // Many analytic results available
-    
-    let j_half = Spin::new(1).unwrap();   // j=1/2
-    let j1 = Spin::new(2).unwrap();       // j=1
+
+    let j_half = Spin::new(1).unwrap(); // j=1/2
+    let j1 = Spin::new(2).unwrap(); // j=1
     let j_half_out = Spin::new(1).unwrap(); // j=1/2
-    let j_3half = Spin::new(3).unwrap();  // j=3/2
-    
+    let j_3half = Spin::new(3).unwrap(); // j=3/2
+
     // Test highest weight: ⟨1/2,1/2; 1,1 | 3/2,3/2⟩ = 1
-    let m_half = MagneticNumber::new_unchecked(1);   // 1/2
-    let m_1 = MagneticNumber::new_unchecked(2);      // 1
-    let m_3half = MagneticNumber::new_unchecked(3);  // 3/2
-    
+    let m_half = MagneticNumber::new_unchecked(1); // 1/2
+    let m_1 = MagneticNumber::new_unchecked(2); // 1
+    let m_3half = MagneticNumber::new_unchecked(3); // 3/2
+
     let cg = clebsch_gordan(j_half, m_half, j1, m_1, j_3half, m_3half);
     assert_relative_eq!(cg, 1.0, epsilon = 1e-10);
-    
+
     // Test: ⟨1/2,1/2; 1,0 | 3/2,1/2⟩ = √(2/3)
     let m0 = MagneticNumber::new_unchecked(0);
     let m_half_out = MagneticNumber::new_unchecked(1);
-    
+
     let cg = clebsch_gordan(j_half, m_half, j1, m0, j_3half, m_half_out);
     assert_relative_eq!(cg, (2.0 / 3.0_f64).sqrt(), epsilon = 1e-10);
-    
+
     // Test: ⟨1/2,-1/2; 1,1 | 3/2,1/2⟩ = √(1/3)
     let m_minus_half = MagneticNumber::new_unchecked(-1);
-    
+
     let cg = clebsch_gordan(j_half, m_minus_half, j1, m_1, j_3half, m_half_out);
     assert_relative_eq!(cg, (1.0 / 3.0_f64).sqrt(), epsilon = 1e-10);
-    
+
     // Test: ⟨1/2,1/2; 1,0 | 1/2,1/2⟩ = √(1/3)
     let cg = clebsch_gordan(j_half, m_half, j1, m0, j_half_out, m_half_out);
     assert_relative_eq!(cg, (1.0 / 3.0_f64).sqrt(), epsilon = 1e-10);
-    
+
     // Test: ⟨1/2,-1/2; 1,1 | 1/2,1/2⟩ = -√(2/3)
     let cg = clebsch_gordan(j_half, m_minus_half, j1, m_1, j_half_out, m_half_out);
     assert_relative_eq!(cg, -(2.0 / 3.0_f64).sqrt(), epsilon = 1e-10);
@@ -240,74 +240,74 @@ fn test_spin_half_tensor_spin_one() {
 fn test_spin_one_tensor_spin_one() {
     // Test j=1 ⊗ j=1 → j=0,1,2
     // Important system with known analytic results
-    
-    let j1 = Spin::new(2).unwrap();  // j=1
-    let j0 = Spin::new(0).unwrap();  // j=0
-    let j2 = Spin::new(4).unwrap();  // j=2
-    
-    let m1 = MagneticNumber::new_unchecked(2);    // m=1
-    let m0 = MagneticNumber::new_unchecked(0);    // m=0
+
+    let j1 = Spin::new(2).unwrap(); // j=1
+    let j0 = Spin::new(0).unwrap(); // j=0
+    let j2 = Spin::new(4).unwrap(); // j=2
+
+    let m1 = MagneticNumber::new_unchecked(2); // m=1
+    let m0 = MagneticNumber::new_unchecked(0); // m=0
     let m_neg1 = MagneticNumber::new_unchecked(-2); // m=-1
-    
+
     // ====== j=2 (quintet) ======
-    
+
     // Highest weight: ⟨1,1; 1,1 | 2,2⟩ = 1
     let m2 = MagneticNumber::new_unchecked(4); // m=2
     let cg = clebsch_gordan(j1, m1, j1, m1, j2, m2);
     assert_relative_eq!(cg, 1.0, epsilon = 1e-10);
-    
+
     // ⟨1,1; 1,0 | 2,1⟩ = 1/√2
     let cg = clebsch_gordan(j1, m1, j1, m0, j2, m1);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,0; 1,1 | 2,1⟩ = 1/√2
     let cg = clebsch_gordan(j1, m0, j1, m1, j2, m1);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,1; 1,-1 | 2,0⟩ = 1/√6
     let cg = clebsch_gordan(j1, m1, j1, m_neg1, j2, m0);
     assert_relative_eq!(cg, 1.0 / 6.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,0; 1,0 | 2,0⟩ = √(2/3)
     let cg = clebsch_gordan(j1, m0, j1, m0, j2, m0);
     assert_relative_eq!(cg, (2.0 / 3.0_f64).sqrt(), epsilon = 1e-10);
-    
+
     // ====== j=1 (triplet) ======
-    
+
     // ⟨1,1; 1,0 | 1,1⟩ = 1/√2
     let cg = clebsch_gordan(j1, m1, j1, m0, j1, m1);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,0; 1,1 | 1,1⟩ = -1/√2
     let cg = clebsch_gordan(j1, m0, j1, m1, j1, m1);
     assert_relative_eq!(cg, -1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,1; 1,-1 | 1,0⟩ = 1/√2
     let cg = clebsch_gordan(j1, m1, j1, m_neg1, j1, m0);
     assert_relative_eq!(cg, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,-1; 1,1 | 1,0⟩ = -1/√2
     let cg = clebsch_gordan(j1, m_neg1, j1, m1, j1, m0);
     assert_relative_eq!(cg, -1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // ⟨1,0; 1,0 | 1,0⟩ = 0 (vanishes!)
     let cg = clebsch_gordan(j1, m0, j1, m0, j1, m0);
     assert_relative_eq!(cg, 0.0, epsilon = 1e-10);
-    
+
     // ====== j=0 (singlet) ======
     // Note: The exact signs depend on phase conventions (Condon-Shortley)
     // What matters is that they're consistent and orthonormal
-    
+
     // Test that all three contributions to the singlet have equal magnitude
     let cg_1 = clebsch_gordan(j1, m1, j1, m_neg1, j0, m0);
     let cg_2 = clebsch_gordan(j1, m0, j1, m0, j0, m0);
     let cg_3 = clebsch_gordan(j1, m_neg1, j1, m1, j0, m0);
-    
+
     // All should have magnitude 1/√3
     assert_relative_eq!(cg_1.abs(), 1.0 / 3.0_f64.sqrt(), epsilon = 1e-10);
     assert_relative_eq!(cg_2.abs(), 1.0 / 3.0_f64.sqrt(), epsilon = 1e-10);
     assert_relative_eq!(cg_3.abs(), 1.0 / 3.0_f64.sqrt(), epsilon = 1e-10);
-    
+
     // Verify they form a properly normalized singlet
     // |0,0⟩ = Σ CG * |m1,m2⟩ should be normalized
     let norm_sq = cg_1 * cg_1 + cg_2 * cg_2 + cg_3 * cg_3;
@@ -318,7 +318,7 @@ fn test_spin_one_tensor_spin_one() {
 fn test_cg_highest_lowest_weight_states() {
     // For any j1 ⊗ j2, the highest weight state should have CG = 1
     // ⟨j1,j1; j2,j2 | j1+j2,j1+j2⟩ = 1
-    
+
     // Test with various spins
     let test_cases = vec![
         (1, 1), // 1/2 ⊗ 1/2
@@ -327,24 +327,24 @@ fn test_cg_highest_lowest_weight_states() {
         (2, 4), // 1 ⊗ 2
         (3, 3), // 3/2 ⊗ 3/2
     ];
-    
+
     for (twice_j1, twice_j2) in test_cases {
         let j1 = Spin::new(twice_j1).unwrap();
         let j2 = Spin::new(twice_j2).unwrap();
         let j_max = Spin::new(twice_j1 + twice_j2).unwrap();
-        
+
         let m1 = MagneticNumber::new_unchecked(twice_j1);
         let m2 = MagneticNumber::new_unchecked(twice_j2);
         let m_max = MagneticNumber::new_unchecked(twice_j1 + twice_j2);
-        
+
         let cg = clebsch_gordan(j1, m1, j2, m2, j_max, m_max);
         assert_relative_eq!(cg, 1.0, epsilon = 1e-10);
-        
+
         // Similarly for lowest weight states
         let m1_low = MagneticNumber::new_unchecked(-twice_j1);
         let m2_low = MagneticNumber::new_unchecked(-twice_j2);
         let m_min = MagneticNumber::new_unchecked(-(twice_j1 + twice_j2));
-        
+
         let cg_low = clebsch_gordan(j1, m1_low, j2, m2_low, j_max, m_min);
         assert_relative_eq!(cg_low, 1.0, epsilon = 1e-10);
     }
@@ -353,19 +353,19 @@ fn test_cg_highest_lowest_weight_states() {
 #[test]
 fn test_cg_symmetry_exchange() {
     // Symmetry under exchange: ⟨j1,m1; j2,m2 | j3,m3⟩ = (-1)^(j1+j2-j3) ⟨j2,m2; j1,m1 | j3,m3⟩
-    
+
     let j_half = Spin::new(1).unwrap();
     let j1 = Spin::new(2).unwrap();
-    
+
     let m_up = MagneticNumber::new_unchecked(1);
     let m_down = MagneticNumber::new_unchecked(-1);
     let m0 = MagneticNumber::new_unchecked(0);
-    
+
     // For j=1/2 ⊗ j=1/2 → j=0: phase = (-1)^(1/2+1/2-0) = (-1)^1 = -1
     let cg1 = clebsch_gordan(j_half, m_up, j_half, m_down, Spin::new(0).unwrap(), m0);
     let cg2 = clebsch_gordan(j_half, m_down, j_half, m_up, Spin::new(0).unwrap(), m0);
     assert_relative_eq!(cg1, -cg2, epsilon = 1e-10);
-    
+
     // For j=1/2 ⊗ j=1/2 → j=1: phase = (-1)^(1/2+1/2-1) = (-1)^0 = +1
     let cg1 = clebsch_gordan(j_half, m_up, j_half, m_down, j1, m0);
     let cg2 = clebsch_gordan(j_half, m_down, j_half, m_up, j1, m0);
@@ -376,26 +376,26 @@ fn test_cg_symmetry_exchange() {
 fn test_cg_orthogonality_different_j() {
     // Test that CG coefficients for different final j are orthogonal
     // Σ_{m1,m2} ⟨j1,m1; j2,m2 | j3,m3⟩ ⟨j1,m1; j2,m2 | j3',m3⟩ = δ_{j3,j3'}
-    
+
     let j_half = Spin::new(1).unwrap();
     let j0 = Spin::new(0).unwrap();
     let j1 = Spin::new(2).unwrap();
-    
+
     let m0 = MagneticNumber::new_unchecked(0);
-    
+
     // Sum over all valid (m1, m2) pairs that give m3 = 0
     let mut sum = 0.0;
     for m1_val in [-1, 1] {
         let m2_val = -m1_val; // To get m3 = 0
         let m1 = MagneticNumber::new_unchecked(m1_val);
         let m2 = MagneticNumber::new_unchecked(m2_val);
-        
+
         let cg_j0 = clebsch_gordan(j_half, m1, j_half, m2, j0, m0);
         let cg_j1 = clebsch_gordan(j_half, m1, j_half, m2, j1, m0);
-        
+
         sum += cg_j0 * cg_j1;
     }
-    
+
     // Should be zero (orthogonal)
     assert_relative_eq!(sum, 0.0, epsilon = 1e-10);
 }
@@ -404,20 +404,20 @@ fn test_cg_orthogonality_different_j() {
 fn test_cg_completeness_relation() {
     // Completeness: for fixed m1, m2, sum over all allowed j3, m3 gives 1
     // Σ_{j3,m3} |⟨j1,m1; j2,m2 | j3,m3⟩|² = 1
-    
+
     let j_half = Spin::new(1).unwrap();
-    
+
     // Test for all combinations of (m1, m2)
     let m_values = [-1, 1];
-    
+
     for &m1_val in &m_values {
         for &m2_val in &m_values {
             let m1 = MagneticNumber::new_unchecked(m1_val);
             let m2 = MagneticNumber::new_unchecked(m2_val);
             let m3_val = m1_val + m2_val; // Conservation
-            
+
             let mut sum = 0.0;
-            
+
             // j=1/2 ⊗ j=1/2 → j=0 or j=1
             for twice_j3 in [0, 2] {
                 // Check if m3 is valid for this j3
@@ -427,14 +427,14 @@ fn test_cg_completeness_relation() {
                 if m3_val % 2 != twice_j3 % 2 {
                     continue;
                 }
-                
+
                 let j3 = Spin::new(twice_j3).unwrap();
                 let m3 = MagneticNumber::new_unchecked(m3_val);
-                
+
                 let cg = clebsch_gordan(j_half, m1, j_half, m2, j3, m3);
                 sum += cg * cg;
             }
-            
+
             assert_relative_eq!(sum, 1.0, epsilon = 1e-10);
         }
     }
@@ -474,7 +474,8 @@ fn test_metric_reversal_phase_is_minus_one_to_the_twice_j() {
 
             let product = g(j, m, m_neg) * g(j, m_neg, m);
             assert_eq!(
-                product, expected,
+                product,
+                expected,
                 "g product for J={}, M={} should be {}",
                 twice_j,
                 m.twice(),

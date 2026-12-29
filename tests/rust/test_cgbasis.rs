@@ -41,8 +41,8 @@
 //! dictates the chosen spins.
 
 use approx::assert_relative_eq;
-use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::builders::TestCacheGuard;
+use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::core::{CGSpec, Direction, Edge, Spin};
 
 use crate::common::{assert_canonical_basis_orthonormal, j};
@@ -62,7 +62,13 @@ fn canonical(doubled: &[i32]) -> Vec<Edge> {
     doubled
         .iter()
         .enumerate()
-        .map(|(i, &d)| if i == last { Edge::outgoing(j(d)) } else { Edge::incoming(j(d)) })
+        .map(|(i, &d)| {
+            if i == last {
+                Edge::outgoing(j(d))
+            } else {
+                Edge::incoming(j(d))
+            }
+        })
         .collect()
 }
 

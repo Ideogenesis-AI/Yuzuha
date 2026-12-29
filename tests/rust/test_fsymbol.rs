@@ -18,31 +18,30 @@
 //! Tests for F-symbol consistency
 //!
 //! Verifies that canonical basis transformations match known F-symbol values.
-//! 
+//!
 //! F-symbols relate different coupling schemes. For 4 spin-1/2 edges:
 //! - Canonical: ((e0 ⊗ e1) ⊗ e2) ⊗ e3  [left associative]
 //! - Binary:    (e0 ⊗ e1) ⊗ (e2 ⊗ e3)  [binary tree]
-//! 
+//!
 //! The F-symbol is the transformation matrix between these bases.
 
 use approx::assert_relative_eq;
 use ndarray::{Array2, Axis};
+use yuzuha::builders::TestCacheGuard;
 use yuzuha::builders::atomic::build_cg3;
 use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::builders::rsymbol::compute_rsymbol;
-use yuzuha::builders::TestCacheGuard;
 use yuzuha::core::{CGSpec, Edge, Spin};
 
 use crate::common::invert_edge_direction_axis;
 
-
 #[test]
 fn test_xsymbol_fsymbol_consistency() {
     let _guard = TestCacheGuard::new();
-    
+
     // Four spin-1/2 edges
     let j_half = Spin::new(1).unwrap();
-    
+
     // Build canonical basis: 3 incoming + 1 outgoing
     let edges = vec![
         Edge::incoming(j_half),
@@ -53,35 +52,31 @@ fn test_xsymbol_fsymbol_consistency() {
     let spec = CGSpec::from_edges(edges).unwrap();
     let canonical_basis = build_canonical_basis_data(&spec).unwrap();
     let om_dim = spec.om_dimension();
-    
+
     // Build alternative (binary tree) basis
     // Couple (e0 ⊗ e1) and (e2 ⊗ e3) separately, then contract
-    
+
     // Possible intermediate spins for j=1/2 ⊗ j=1/2: j=0 or j=1
     let j0 = Spin::new(0).unwrap();
     let j1 = Spin::new(2).unwrap();
     let intermediate_spins = vec![j0, j1];
-    
+
     let mut binary_basis = Vec::new();
-    
+
     for &j_01 in &intermediate_spins {
         // Build CG3 for e0 ⊗ e1 → j_01
         let cg3_left = build_cg3(j_half, j_half, j_01).unwrap();
-        
+
         // Build CG3 for e2 ⊗ e3 → j_01 (must be same intermediate spin)
         let cg3_right = build_cg3(j_half, j_half, j_01).unwrap();
-        
+
         // Invert left CG3 output from outgoing to incoming
         let cg3_left_inverted = invert_edge_direction_axis(&cg3_left, 2, j_01, false);
-        
+
         // Contract: last axis of left (j_01, now incoming) with last axis of right (j_01, outgoing)
-        let mut result = ndarray_einsum::tensordot(
-            &cg3_left_inverted,
-            &cg3_right,
-            &[Axis(2)],
-            &[Axis(2)],
-        );
-        
+        let mut result =
+            ndarray_einsum::tensordot(&cg3_left_inverted, &cg3_right, &[Axis(2)], &[Axis(2)]);
+
         // Invert e3 from incoming to outgoing to match canonical basis direction
         result = invert_edge_direction_axis(&result, 3, j_half, true);
 
@@ -101,24 +96,24 @@ fn test_xsymbol_fsymbol_consistency() {
         let frob_norm_sq: f64 = slice.mapv(|x| x * x).sum();
         assert_relative_eq!(frob_norm_sq.sqrt(), 1.0, epsilon = 1e-10);
     }
-    for binary_idx in 0..binary_basis.len() {
-        let frob_norm_sq: f64 = binary_basis[binary_idx].mapv(|x| x * x).sum();
+    for tensor in &binary_basis {
+        let frob_norm_sq: f64 = tensor.mapv(|x| x * x).sum();
         assert_relative_eq!(frob_norm_sq.sqrt(), 1.0, epsilon = 1e-10);
     }
 
     // Now compute F-symbol: contract both bases over all external edges
-    // F[alpha, (j_01, j_23)] = sum over external indices of 
+    // F[alpha, (j_01, j_23)] = sum over external indices of
     //   canonical_basis[..., alpha] * binary_basis[(j_01, j_23)][...]
-    
+
     let binary_dim = binary_basis.len();
     let mut f_matrix = Array2::zeros((om_dim, binary_dim));
-    
+
     for alpha_idx in 0..om_dim {
         let canonical_slice = canonical_basis.slice(ndarray::s![.., .., .., .., alpha_idx]);
-        
+
         for binary_idx in 0..binary_dim {
             let binary_tensor = &binary_basis[binary_idx];
-            
+
             // Contract over all 4 external edges
             let overlap = ndarray_einsum::tensordot(
                 &canonical_slice,
@@ -126,12 +121,12 @@ fn test_xsymbol_fsymbol_consistency() {
                 &[Axis(0), Axis(1), Axis(2), Axis(3)],
                 &[Axis(0), Axis(1), Axis(2), Axis(3)],
             );
-            
+
             // Result should be a scalar (0-d array)
             f_matrix[[alpha_idx, binary_idx]] = overlap[[]];
         }
     }
-    
+
     // Verify F-symbol properties:
     // The F-matrix relates two different fusion bases:
     // - Canonical: ((e0 ⊗ e1) ⊗ e2) ⊗ e3 (left-associative)
@@ -142,7 +137,7 @@ fn test_xsymbol_fsymbol_consistency() {
     // 2. Different intermediate spin dimensions lead to different normalizations
     //    (e.g., j=0 has dim 1, j=1 has dim 3)
     let f_dagger_f = f_matrix.t().dot(&f_matrix);
-    
+
     for i in 0..binary_dim {
         for j in 0..binary_dim {
             if i != j {
@@ -159,10 +154,7 @@ fn test_xsymbol_fsymbol_consistency() {
     // F[alpha, j_01]: canonical basis (j_01, j_012) indexed by alpha, binary basis by j_01
     // Standard values: [[1/2, sqrt(3)/2], [sqrt(3)/2, -1/2]]
     let sqrt3 = 3.0_f64.sqrt();
-    let expected = [
-        [0.5, sqrt3 / 2.0],
-        [sqrt3 / 2.0, -0.5],
-    ];
+    let expected = [[0.5, sqrt3 / 2.0], [sqrt3 / 2.0, -0.5]];
     for alpha_idx in 0..om_dim {
         for binary_idx in 0..binary_dim {
             assert_relative_eq!(
@@ -177,7 +169,7 @@ fn test_xsymbol_fsymbol_consistency() {
 #[test]
 fn test_rsymbol_fsymbol_consistency() {
     // Test that R-symbol for permutation matches the known F-symbol
-    // 
+    //
     // Key insight: The F-symbol for 4 spin-1/2 edges involves transforming
     // between two coupling schemes:
     // - Canonical: ((e0 ⊗ e1) ⊗ e2) ⊗ e3 (left-associative)
@@ -185,13 +177,13 @@ fn test_rsymbol_fsymbol_consistency() {
     //
     // The axis swap is equivalent to permutation [0, 2, 1, 3], so the
     // R-symbol for this permutation should match the F-symbol exactly.
-    
+
     // compute_rsymbol builds a canonical basis, so this test is a cache user
     // and needs its own database like every other one.
     let _guard = TestCacheGuard::new();
 
     let j_half = Spin::new(1).unwrap();
-    
+
     // Create spec with 4 spin-1/2 edges (all incoming)
     let edges = vec![
         Edge::incoming(j_half),
@@ -200,36 +192,29 @@ fn test_rsymbol_fsymbol_consistency() {
         Edge::incoming(j_half),
     ];
     let spec = CGSpec::from_edges(edges).unwrap();
-    
+
     // Compute R-symbol for permutation that swaps e1 and e2
     // Original: [e0, e1, e2, e3]
     // Permuted: [e0, e2, e1, e3]
     let permutation = vec![0, 2, 1, 3];
     let r_symbol = compute_rsymbol(&spec, &permutation).unwrap();
-    
+
     // Verify R-symbol is unitary
     assert!(r_symbol.is_unitary(1e-10), "R-symbol should be unitary");
-    
+
     // Verify R-symbol matches the expected F-symbol values for 4 spin-1/2 recoupling
     // F[alpha, j_01]: canonical basis (j_01, j_012) indexed by alpha, binary basis by j_01
     // Standard values: [[1/2, sqrt(3)/2], [sqrt(3)/2, -1/2]]
     let sqrt3 = 3.0_f64.sqrt();
-    let expected_f = [
-        [0.5, sqrt3 / 2.0],
-        [sqrt3 / 2.0, -0.5],
-    ];
-    
+    let expected_f = [[0.5, sqrt3 / 2.0], [sqrt3 / 2.0, -0.5]];
+
     let (dim_alpha, dim_binary) = r_symbol.dimensions();
     assert_eq!(dim_alpha, 2);
     assert_eq!(dim_binary, 2);
-    
-    for i in 0..dim_alpha {
-        for j in 0..dim_binary {
-            assert_relative_eq!(
-                r_symbol.get(i, j).unwrap(),
-                expected_f[i][j],
-                epsilon = 1e-10
-            );
+
+    for (i, row) in expected_f.iter().enumerate() {
+        for (j, &expected) in row.iter().enumerate() {
+            assert_relative_eq!(r_symbol.get(i, j).unwrap(), expected, epsilon = 1e-10);
         }
     }
 }

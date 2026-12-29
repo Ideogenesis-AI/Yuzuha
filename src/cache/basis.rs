@@ -22,12 +22,12 @@
 //! arrow pattern and other patterns are derived from it on retrieval.
 
 use super::store::{
-    cache_error, deserialize_array, encode_spins, impl_cache_management, serialize_array, DbHandle,
+    DbHandle, cache_error, deserialize_array, encode_spins, impl_cache_management, serialize_array,
 };
 use crate::core::Spin;
 use crate::error::Result;
 use ndarray::{ArrayD, IxDyn};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 use std::path::PathBuf;
 
 const TABLE: &str = "cgbasis";
@@ -54,7 +54,9 @@ impl CgBasisCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
     pub fn open(path: impl Into<PathBuf>) -> Self {
-        CgBasisCache { db: DbHandle::at(path.into(), TABLE, SCHEMA) }
+        CgBasisCache {
+            db: DbHandle::at(path.into(), TABLE, SCHEMA),
+        }
     }
 
     /// Look up the canonical basis for `spins`.
@@ -155,10 +157,15 @@ mod tests {
         let blocker = unique_dir("yuzuha_blocker");
         std::fs::write(&blocker, b"not a directory").unwrap();
 
-        let err = CgBasisCache::open(blocker.join("cgbasis.db")).size().unwrap_err();
+        let err = CgBasisCache::open(blocker.join("cgbasis.db"))
+            .size()
+            .unwrap_err();
         match err {
             YuzuhaError::CacheError(msg) => {
-                assert!(msg.contains("Failed to create cache directory"), "got: {msg}")
+                assert!(
+                    msg.contains("Failed to create cache directory"),
+                    "got: {msg}"
+                )
             }
             other => panic!("expected CacheError, got {other:?}"),
         }

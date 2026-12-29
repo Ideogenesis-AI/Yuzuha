@@ -21,7 +21,7 @@
 //! [`compute_xsymbol`] and [`compute_rsymbol`], reading them from the
 //! persistent caches when available and storing them otherwise.
 
-use crate::builders::{compute_rsymbol, compute_xsymbol, RSymbol, XSymbol};
+use crate::builders::{RSymbol, XSymbol, compute_rsymbol, compute_xsymbol};
 use crate::cache::{rsymbol_cache, xsymbol_cache};
 use crate::core::{CGSpec, Contraction};
 use crate::error::Result;

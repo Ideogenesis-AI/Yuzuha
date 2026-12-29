@@ -66,7 +66,7 @@ pub fn enumerate_alpha(j_list: &[Spin]) -> Vec<Vec<Spin>> {
             // Reached the last edge - check if final coupling produces j=0
             let j_last = j_list[n - 1];
             let allowed_final = allowed_triangle(j_prev, j_last);
-            
+
             // Only accept this alpha if it can couple to produce j=0
             if allowed_final.contains(&j_target) {
                 alphas.push(prefix.clone());
@@ -141,7 +141,6 @@ pub fn om_dimension(j_list: &[Spin]) -> usize {
     enumerate_alpha(j_list).len()
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,10 +155,15 @@ mod tests {
         let j1 = Spin::new(2).unwrap();
         let alphas = enumerate_alpha(&[j_half, j_half, j_half, j_half, j1]);
 
-        assert!(alphas.len() > 1, "need several alphas to observe the ordering");
+        assert!(
+            alphas.len() > 1,
+            "need several alphas to observe the ordering"
+        );
 
-        let doubled: Vec<Vec<i32>> =
-            alphas.iter().map(|a| a.iter().map(|s| s.twice()).collect()).collect();
+        let doubled: Vec<Vec<i32>> = alphas
+            .iter()
+            .map(|a| a.iter().map(|s| s.twice()).collect())
+            .collect();
         let mut sorted = doubled.clone();
         sorted.sort();
         assert_eq!(doubled, sorted, "alphas must be sorted by doubled spin");
@@ -230,7 +234,7 @@ mod tests {
         // But we need to count carefully...
 
         // Actually, let's verify the count
-        assert!(alphas.len() > 0);
+        assert!(!alphas.is_empty());
 
         // Each alpha should have length 2 (n-2 = 4-2 = 2)
         for alpha in &alphas {
@@ -269,5 +273,4 @@ mod tests {
         // 3 edges with j_total=0 constraint: dimension 1
         assert_eq!(om_dimension(&[j1, j1, j1]), 1);
     }
-
 }

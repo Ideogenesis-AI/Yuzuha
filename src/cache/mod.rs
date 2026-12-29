@@ -36,11 +36,11 @@ mod stats;
 mod store;
 mod symbols;
 
-pub use basis::{cgbasis_cache, query_canonical_basis, store_canonical_basis, CgBasisCache};
+pub use basis::{CgBasisCache, cgbasis_cache, query_canonical_basis, store_canonical_basis};
 pub use guard::TestCacheGuard;
-pub use path::{cache_dir, set_cache_path, CACHE_PATH_ENV, DEFAULT_CACHE_DIR};
-pub use stats::{format_size, AllCacheStats, CacheStats};
-pub use symbols::{rsymbol_cache, xsymbol_cache, RSymbolCache, XSymbolCache};
+pub use path::{CACHE_PATH_ENV, DEFAULT_CACHE_DIR, cache_dir, set_cache_path};
+pub use stats::{AllCacheStats, CacheStats, format_size};
+pub use symbols::{RSymbolCache, XSymbolCache, rsymbol_cache, xsymbol_cache};
 
 use crate::error::Result;
 

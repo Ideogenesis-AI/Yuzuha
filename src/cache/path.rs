@@ -98,15 +98,25 @@ mod tests {
         let env = "/tmp/from-env".to_string();
 
         assert_eq!(
-            resolve_cache_dir(Some(thread.clone()), Some(global.clone()), Some(env.clone())),
+            resolve_cache_dir(
+                Some(thread.clone()),
+                Some(global.clone()),
+                Some(env.clone())
+            ),
             thread
         );
         assert_eq!(
             resolve_cache_dir(None, Some(global.clone()), Some(env.clone())),
             global
         );
-        assert_eq!(resolve_cache_dir(None, None, Some(env)), PathBuf::from("/tmp/from-env"));
-        assert_eq!(resolve_cache_dir(None, None, None), PathBuf::from(".yuzuha"));
+        assert_eq!(
+            resolve_cache_dir(None, None, Some(env)),
+            PathBuf::from("/tmp/from-env")
+        );
+        assert_eq!(
+            resolve_cache_dir(None, None, None),
+            PathBuf::from(".yuzuha")
+        );
     }
 
     #[test]

@@ -64,12 +64,12 @@ impl RSymbol {
     /// Check if R-symbol is unitary (R†R = I and RR† = I)
     pub fn is_unitary(&self, epsilon: f64) -> bool {
         let (m, n) = self.dimensions();
-        
+
         // For a unitary matrix, we need m == n
         if m != n {
             return false;
         }
-        
+
         // Check R†R = I
         let r_dagger_r = self.data.t().dot(&self.data);
         for i in 0..m {
@@ -80,7 +80,7 @@ impl RSymbol {
                 }
             }
         }
-        
+
         true
     }
 }
@@ -200,8 +200,7 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
         }
         if seen[idx] {
             return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
-                "Permutation index {} appears more than once",
-                idx
+                "Permutation index {idx} appears more than once"
             )));
         }
         seen[idx] = true;
@@ -213,7 +212,7 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
 /// Build the permuted CGSpec by reordering edges according to permutation
 fn build_permuted_spec(spec: &CGSpec, permutation: &[usize]) -> Result<CGSpec> {
     let mut permuted_edges = Vec::with_capacity(spec.edges.len());
-    
+
     for &idx in permutation {
         permuted_edges.push(spec.edges[idx].clone());
     }
@@ -310,7 +309,7 @@ mod tests {
     #[test]
     fn test_rsymbol_identity_permutation() {
         let _guard = TestCacheGuard::new();
-        
+
         // Identity permutation should give identity matrix
         let j_half = Spin::new(1).unwrap();
         let spec = CGSpec::from_edges(vec![
@@ -341,7 +340,7 @@ mod tests {
     #[test]
     fn test_rsymbol_swap_first_two() {
         let _guard = TestCacheGuard::new();
-        
+
         // Swap first two edges
         let j_half = Spin::new(1).unwrap();
         let spec = CGSpec::from_edges(vec![
@@ -375,7 +374,7 @@ mod tests {
     #[test]
     fn test_rsymbol_three_edges() {
         let _guard = TestCacheGuard::new();
-        
+
         // Test with 3 edges (simpler case)
         let j1 = Spin::new(2).unwrap(); // j=1
         let spec = CGSpec::from_edges(vec![
@@ -427,7 +426,7 @@ mod tests {
     fn test_build_permuted_spec() {
         let j_half = Spin::new(1).unwrap();
         let j1 = Spin::new(2).unwrap();
-        
+
         let spec = CGSpec::from_edges(vec![
             Edge::incoming(j_half),
             Edge::incoming(j1),
@@ -447,7 +446,7 @@ mod tests {
     #[test]
     fn test_rsymbol_dimensions() {
         let _guard = TestCacheGuard::new();
-        
+
         let j_half = Spin::new(1).unwrap();
         let spec = CGSpec::from_edges(vec![
             Edge::incoming(j_half),

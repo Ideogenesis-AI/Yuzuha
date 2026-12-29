@@ -82,7 +82,11 @@ impl TestCacheGuard {
         let previous = replace_thread_cache_dir(Some(temp_dir.clone()));
         reset_caches();
 
-        TestCacheGuard { temp_dir, previous, _not_send: PhantomData }
+        TestCacheGuard {
+            temp_dir,
+            previous,
+            _not_send: PhantomData,
+        }
     }
 
     /// The temporary directory holding this guard's databases.
