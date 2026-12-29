@@ -215,11 +215,11 @@ fn factorial_f64(n: i32) -> f64 {
         return 1.0;
     }
 
-    let mut result = 1.0;
+    let mut product = 1.0;
     for i in 1..=n {
-        result *= i as f64;
+        product *= i as f64;
     }
-    result
+    product
 }
 
 #[cfg(test)]

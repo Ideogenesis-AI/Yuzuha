@@ -269,7 +269,7 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
     out_shape.extend_from_slice(&a_shape[..a_ndim - 1]);
     out_shape.extend_from_slice(&b_shape[1..]);
 
-    let mut result = Array::zeros(IxDyn(&out_shape));
+    let mut contracted = Array::zeros(IxDyn(&out_shape));
 
     // Ensure contiguous standard (C-order) slices once outside the loops.
     let a_std = a.as_standard_layout();
@@ -280,7 +280,7 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
     let b_slice = b_std
         .as_slice()
         .expect("standard-layout array is contiguous in memory");
-    let out_slice = result
+    let out_slice = contracted
         .as_slice_mut()
         .expect("newly allocated C-order array is contiguous in memory");
 
@@ -305,13 +305,13 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
                 sum += a_val * b_val;
             }
 
-            // Store in result
+            // Store contracted entry
             let out_flat_idx = a_outer_idx * b_inner_size + b_inner_idx;
             out_slice[out_flat_idx] = sum;
         }
     }
 
-    Ok(result)
+    Ok(contracted)
 }
 
 #[cfg(test)]
@@ -395,8 +395,8 @@ mod tests {
 
         // The matching case produces the concatenated outer shape.
         let b_ok = Array::zeros(IxDyn(&[3, 5]));
-        let result = contract_last_with_first(&a, &b_ok).unwrap();
-        assert_eq!(result.shape(), &[2, 5]);
+        let contracted = contract_last_with_first(&a, &b_ok).unwrap();
+        assert_eq!(contracted.shape(), &[2, 5]);
     }
 
     #[test]
@@ -417,7 +417,7 @@ mod tests {
 
             // build_single_om_tensor returns the raw tensor; the caller normalizes.
             // CG coefficients are orthonormal: contracting over the first 2 axes gives identity.
-            let result = ndarray_einsum::tensordot(
+            let gram = ndarray_einsum::tensordot(
                 &tensor,
                 &tensor,
                 &[Axis(0), Axis(1)],
@@ -428,7 +428,7 @@ mod tests {
             for i in 0..3 {
                 for j in 0..3 {
                     let expected = if i == j { expected_diag } else { 0.0 };
-                    assert_relative_eq!(result[[i, j]], expected, epsilon = 1e-10);
+                    assert_relative_eq!(gram[[i, j]], expected, epsilon = 1e-10);
                 }
             }
         }
@@ -457,7 +457,7 @@ mod tests {
 
             // build_single_om_tensor returns the raw tensor; the caller normalizes.
             // CG coefficients are orthonormal: contracting over the first 3 axes gives identity.
-            let result = ndarray_einsum::tensordot(
+            let gram = ndarray_einsum::tensordot(
                 &tensor,
                 &tensor,
                 &[Axis(0), Axis(1), Axis(2)],
@@ -468,7 +468,7 @@ mod tests {
             for i in 0..2 {
                 for j in 0..2 {
                     let expected = if i == j { expected_diag } else { 0.0 };
-                    assert_relative_eq!(result[[i, j]], expected, epsilon = 1e-10);
+                    assert_relative_eq!(gram[[i, j]], expected, epsilon = 1e-10);
                 }
             }
         }
@@ -484,17 +484,17 @@ mod tests {
         let edges_1 = vec![Edge::incoming(j1)];
         let spec_1 = CGSpec::from_edges(edges_1).unwrap();
         let alpha_1 = &spec_1.alphas[0];
-        let result = build_single_om_tensor(&spec_1, alpha_1);
-        assert!(result.is_err(), "n=1 should return error");
+        let outcome_1 = build_single_om_tensor(&spec_1, alpha_1);
+        assert!(outcome_1.is_err(), "n=1 should return error");
 
         // Mismatched spins for n=2 are invalid
         let j_half = Spin::new(1).unwrap();
         let edges_mismatch = vec![Edge::incoming(j1), Edge::outgoing(j_half)];
         let spec_mismatch = CGSpec::from_edges(edges_mismatch).unwrap();
         let alpha_mismatch = &spec_mismatch.alphas[0];
-        let result = build_single_om_tensor(&spec_mismatch, alpha_mismatch);
+        let outcome_mismatch = build_single_om_tensor(&spec_mismatch, alpha_mismatch);
         assert!(
-            result.is_err(),
+            outcome_mismatch.is_err(),
             "n=2 with mismatched spins should return error"
         );
     }

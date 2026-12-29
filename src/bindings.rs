@@ -774,8 +774,8 @@ fn compute_xsymbol<'py>(
         spec_b.inner.clone(),
         contraction.inner.clone(),
     );
-    let result = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
+    let xsymbol = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute X-symbol for tensor network contraction, with caching.
@@ -838,8 +838,8 @@ fn fetch_xsymbol<'py>(
         spec_b.inner.clone(),
         contraction.inner.clone(),
     );
-    let result = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
+    let xsymbol = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation, with caching.
@@ -886,8 +886,8 @@ fn fetch_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation.
@@ -942,8 +942,8 @@ fn compute_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute canonical basis data for a coupled gauge tree.
@@ -991,8 +991,8 @@ fn compute_rsymbol<'py>(
 #[pyfunction]
 fn canonical_basis<'py>(py: Python<'py>, spec: &PyCGSpec) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_build_canonical_basis_data(&s))?;
-    Ok(PyArrayDyn::from_owned_array(py, result))
+    let basis = py.detach(move || rust_build_canonical_basis_data(&s))?;
+    Ok(PyArrayDyn::from_owned_array(py, basis))
 }
 
 /// Return the Frobenius-Schur phase ``(-1)^{2j}`` for a single spin.

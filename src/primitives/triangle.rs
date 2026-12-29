@@ -67,14 +67,14 @@ pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
     let min_j = (j1_val - j2_val).abs();
     let max_j = j1_val + j2_val;
 
-    let mut result = Vec::new();
+    let mut spins = Vec::new();
     let mut j = min_j;
     while j <= max_j {
-        result.push(Spin::new(j).expect("j >= |2*j1 - 2*j2| >= 0"));
+        spins.push(Spin::new(j).expect("j >= |2*j1 - 2*j2| >= 0"));
         j += 2;
     }
 
-    result
+    spins
 }
 
 /// Get the minimum allowed spin from coupling j₁ and j₂
