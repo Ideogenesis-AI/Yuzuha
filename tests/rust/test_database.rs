@@ -23,7 +23,7 @@
 
 use std::sync::Arc;
 use std::thread;
-use yuzuha::builders::build_canonical_basis_data;
+use yuzuha::builders::{TestCacheGuard, build_canonical_basis_data};
 
 use crate::common::{CacheEnvGuard, create_spec};
 
@@ -92,12 +92,11 @@ fn test_concurrent_cache_writes() {
         .map(|h| h.join().expect("Thread panicked"))
         .collect();
 
-    // Verify each result by recomputing in the main thread
-    // This ensures cached values match freshly computed values
+    // Verify each result against an independent fresh computation in an
+    // isolated cache so a corrupted SQLite write cannot pass self-comparison.
+    let _fresh_guard = TestCacheGuard::new();
     for (i, cached_result) in results.iter().enumerate() {
         let spec = &specs[i];
-
-        // Recompute without cache (will actually read from cache again, but that's fine)
         let fresh_result =
             build_canonical_basis_data(spec).expect("Failed to recompute canonical basis");
 
@@ -232,37 +231,45 @@ fn test_concurrent_mixed_operations() {
         handle.join().expect("Thread panicked");
     }
 
-    // Verify all data is still accessible and correct
-    // Read the data twice to ensure consistency
-    let read_result1 =
+    // Read every cached spec from the shared database first, then compare
+    // against fresh computations inside an isolated cache.
+    let cached_read =
         build_canonical_basis_data(&read_spec).expect("Read spec should still be cached");
-    let read_result2 =
-        build_canonical_basis_data(&read_spec).expect("Read spec should still be cached");
+    let cached_writes: Vec<_> = write_specs
+        .iter()
+        .map(|spec| build_canonical_basis_data(spec).expect("Write spec should be cached"))
+        .collect();
 
-    // Verify the read spec data is consistent
-    assert_eq!(read_result1.shape(), read_result2.shape());
-    let slice1 = read_result1.as_slice().unwrap();
-    let slice2 = read_result2.as_slice().unwrap();
-    for (i, (&val1, &val2)) in slice1.iter().zip(slice2.iter()).enumerate() {
+    let _fresh_guard = TestCacheGuard::new();
+
+    let fresh_read = build_canonical_basis_data(&read_spec).expect("Failed to recompute read spec");
+    assert_eq!(cached_read.shape(), fresh_read.shape());
+    for (i, (&cached_val, &fresh_val)) in cached_read
+        .as_slice()
+        .unwrap()
+        .iter()
+        .zip(fresh_read.as_slice().unwrap().iter())
+        .enumerate()
+    {
         assert!(
-            (val1 - val2).abs() < 1e-12,
-            "Read spec value mismatch at index {i}: {val1} vs {val2}"
+            (cached_val - fresh_val).abs() < 1e-12,
+            "Read spec value mismatch at index {i}: {cached_val} vs {fresh_val}"
         );
     }
 
-    // Verify all written specs are cached with correct values
-    for spec in write_specs.iter() {
-        let result1 = build_canonical_basis_data(spec).expect("Write spec should be cached");
-        let result2 = build_canonical_basis_data(spec).expect("Write spec should be cached");
-
-        // Verify consistency
-        assert_eq!(result1.shape(), result2.shape());
-        let slice1 = result1.as_slice().unwrap();
-        let slice2 = result2.as_slice().unwrap();
-        for (i, (&val1, &val2)) in slice1.iter().zip(slice2.iter()).enumerate() {
+    for (spec, cached_write) in write_specs.iter().zip(cached_writes.iter()) {
+        let fresh_write = build_canonical_basis_data(spec).expect("Failed to recompute write spec");
+        assert_eq!(cached_write.shape(), fresh_write.shape());
+        for (i, (&cached_val, &fresh_val)) in cached_write
+            .as_slice()
+            .unwrap()
+            .iter()
+            .zip(fresh_write.as_slice().unwrap().iter())
+            .enumerate()
+        {
             assert!(
-                (val1 - val2).abs() < 1e-12,
-                "Write spec value mismatch at index {i}: {val1} vs {val2}"
+                (cached_val - fresh_val).abs() < 1e-12,
+                "Write spec value mismatch at index {i}: {cached_val} vs {fresh_val}"
             );
         }
     }

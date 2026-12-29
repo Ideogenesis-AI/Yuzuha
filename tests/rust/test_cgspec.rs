@@ -27,7 +27,6 @@ use yuzuha::core::{CGSpec, Edge};
 
 use crate::common::j;
 
-#[cfg(test)]
 mod test_fourth_order {
     use super::*;
 
@@ -134,15 +133,14 @@ mod test_fourth_order {
             assert_eq!(alpha.len(), 2);
         }
 
-        // Should have some valid configurations
-        assert!(spec.om_dimension() >= 1);
+        // [1/2, 1, 3/2, 2]: paths (1/2, 2) and (3/2, 2)
+        assert_eq!(spec.om_dimension(), 2);
     }
 
     #[test]
     fn test_four_identical_high_spin() {
         // Four j=2 spins → total j=0
-        // j2 ⊗ j2 = {j0,j1,j2,j3,j4}
-        // Many paths possible
+        // j2 ⊗ j2 = {j0, j1, j2, j3, j4} (5 paths)
         let edges = vec![
             Edge::incoming(j(4)),
             Edge::incoming(j(4)),
@@ -152,8 +150,7 @@ mod test_fourth_order {
 
         let spec = CGSpec::from_edges(edges).unwrap();
 
-        // Should have high multiplicity
-        assert!(spec.om_dimension() >= 5);
+        assert_eq!(spec.om_dimension(), 5);
 
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
@@ -161,7 +158,6 @@ mod test_fourth_order {
     }
 }
 
-#[cfg(test)]
 mod test_fifth_order {
     use super::*;
 
@@ -286,14 +282,12 @@ mod test_fifth_order {
     }
 }
 
-#[cfg(test)]
 mod test_sixth_order {
     use super::*;
 
     #[test]
     fn test_six_half_spins() {
-        // Six j=1/2 spins → total j=0
-        // EVEN number of half-integer spins CAN give j=0
+        // Six j=1/2 spins → total j=0 (Catalan number C_3 = 5)
         let edges = vec![
             Edge::incoming(j(1)),
             Edge::incoming(j(1)),
@@ -311,14 +305,12 @@ mod test_sixth_order {
             assert_eq!(alpha.len(), 4);
         }
 
-        // Should have multiple configurations
-        assert!(spec.om_dimension() >= 2);
+        assert_eq!(spec.om_dimension(), 5);
     }
 
     #[test]
     fn test_six_spin_one() {
-        // Six j=1 spins → total j=0
-        // EVEN number of integer spins CAN give j=0
+        // Six j=1 spins → total j=0 (Riordan number R_6 = 15)
         let edges = vec![
             Edge::incoming(j(2)),
             Edge::incoming(j(2)),
@@ -336,8 +328,7 @@ mod test_sixth_order {
             assert_eq!(alpha.len(), 4);
         }
 
-        // Should have high OM dimension
-        assert!(spec.om_dimension() >= 5);
+        assert_eq!(spec.om_dimension(), 15);
     }
 
     #[test]
@@ -430,12 +421,10 @@ mod test_sixth_order {
             assert_eq!(alpha.len(), 4);
         }
 
-        // Very high OM dimension
-        assert!(spec.om_dimension() >= 10);
+        assert_eq!(spec.om_dimension(), 65);
     }
 }
 
-#[cfg(test)]
 mod test_special_cases {
     use super::*;
 
@@ -458,26 +447,6 @@ mod test_special_cases {
     }
 
     #[test]
-    fn test_symmetric_configuration() {
-        // [j=1, j=1, j=1, j=1] → total j=0
-        let edges = vec![
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-        ];
-
-        let spec = CGSpec::from_edges(edges).unwrap();
-
-        // Should have some valid configurations
-        assert!(spec.om_dimension() >= 1);
-
-        for alpha in &spec.alphas {
-            assert_eq!(alpha.len(), 2);
-        }
-    }
-
-    #[test]
     fn test_two_spin_twos() {
         // [j=2, j=2] → total j=0
         // j2⊗j2 = {j0,j1,j2,j3,j4}
@@ -491,7 +460,6 @@ mod test_special_cases {
     }
 }
 
-#[cfg(test)]
 mod test_manually_verified {
     use super::*;
 
@@ -517,27 +485,6 @@ mod test_manually_verified {
     }
 
     #[test]
-    fn test_four_half_spins_manual() {
-        // Four j=1/2 spins → total j=0
-        // Detailed calculation as in test_four_half_spins
-        // OM dim = 2
-        let edges = vec![
-            Edge::incoming(j(1)),
-            Edge::incoming(j(1)),
-            Edge::incoming(j(1)),
-            Edge::incoming(j(1)),
-        ];
-
-        let spec = CGSpec::from_edges(edges).unwrap();
-
-        assert_eq!(spec.om_dimension(), 2);
-        assert_eq!(spec.alphas.len(), 2);
-
-        assert_eq!(spec.alphas[0], vec![j(0), j(1)]); // [j=0, j=1/2]
-        assert_eq!(spec.alphas[1], vec![j(2), j(1)]); // [j=1, j=1/2]
-    }
-
-    #[test]
     fn test_four_spins_two_pairs() {
         // [j=1, j=1, j=2, j=2] → total j=0
         // j1⊗j1 = {j0,j1,j2}
@@ -560,29 +507,6 @@ mod test_manually_verified {
 
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
-        }
-    }
-
-    #[test]
-    fn test_six_all_ones_to_zero() {
-        // Six j=1 spins → total j=0
-        // Complex but should have significant OM dimension
-        let edges = vec![
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-            Edge::incoming(j(2)),
-        ];
-
-        let spec = CGSpec::from_edges(edges).unwrap();
-
-        // Should have multiple configurations
-        assert!(spec.om_dimension() >= 5);
-
-        for alpha in &spec.alphas {
-            assert_eq!(alpha.len(), 4);
         }
     }
 }
