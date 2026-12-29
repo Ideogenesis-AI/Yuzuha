@@ -70,6 +70,38 @@ class TestInvalidInput:
         with pytest.raises(ValueError, match="Cannot build canonical basis"):
             canonical_basis(single)
 
+    def test_contraction_mismatched_lengths(self):
+        with pytest.raises(ValueError, match="same length"):
+            Contraction([0, 1], [0])
+
+    def test_contraction_spin_mismatch(self):
+        spec_a = spec(1, 1, 2)
+        spec_b = spec(2, 1, 1)
+        bad = Contraction([0], [0])
+        with pytest.raises(ValueError, match="Incompatible edge spins"):
+            yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+        with pytest.raises(ValueError, match="Incompatible edge spins"):
+            yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
+    def test_contraction_same_direction(self):
+        spec_a = spec(1, 1, 2)
+        spec_b = spec(2, 1, 1)
+        # Edge 0 of spec_a and edge 1 of spec_b are both incoming j=1/2.
+        bad = Contraction([0], [1])
+        with pytest.raises(ValueError, match="same direction"):
+            yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+        with pytest.raises(ValueError, match="same direction"):
+            yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
+    def test_contraction_duplicate_axes(self):
+        spec_a = spec(1, 1, 2)
+        spec_b = spec(2, 1, 1)
+        for bad in (Contraction([2, 2], [0, 0]), Contraction([0, 1], [2, 2])):
+            with pytest.raises(ValueError, match="Duplicate axis"):
+                yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+            with pytest.raises(ValueError, match="Duplicate axis"):
+                yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
 
 class TestInvalidIndices:
     """Out-of-range edge indices raise IndexError; invalid permutations raise ValueError."""

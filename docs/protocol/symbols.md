@@ -133,6 +133,7 @@ applied to this concatenated edge list.
 | Any index out of range | `IndexError` |
 | Representation mismatch on a pair | `ValueError` |
 | Direction mismatch on a pair (both same direction) | `ValueError` |
+| Duplicate axis in `axes_a` or `axes_b` | `ValueError` |
 | No valid output coupling | `ValueError` |
 
 ### SU(2) Reference

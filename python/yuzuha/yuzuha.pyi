@@ -447,6 +447,11 @@ class Contraction:
     axes_b : list[int]
         Edge indices from the second CGSpec to contract.
 
+    Raises
+    ------
+    ValueError
+        If `axes_a` and `axes_b` do not have the same length.
+
     Examples
     --------
     >>> import yuzuha
@@ -516,7 +521,8 @@ def compute_xsymbol(
     IndexError
         If any contraction axis index is out of bounds.
     ValueError
-        If the contraction is invalid (incompatible spins or directions).
+        If the contraction is invalid (incompatible spins, same-direction
+        edges, or duplicate axes).
     RuntimeError
         If computation fails.
     """
@@ -591,7 +597,8 @@ def fetch_xsymbol(
     IndexError
         If any contraction axis index is out of bounds.
     ValueError
-        If the contraction is invalid (incompatible spins or directions).
+        If the contraction is invalid (incompatible spins, same-direction
+        edges, or duplicate axes).
     RuntimeError
         If computation fails.
 

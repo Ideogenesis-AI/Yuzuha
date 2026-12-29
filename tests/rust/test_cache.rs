@@ -142,8 +142,15 @@ fn test_distinct_keys() {
     fetch_xsymbol(&a_flipped, &b, &c).unwrap();
     assert_eq!(xsymbol_cache().size().unwrap(), 2);
 
-    // So are the contraction axes.
-    let a4 = create_spec(vec![1, 1, 2, 2]);
+    // So are the contraction axes. Both axes 2 and 3 of a4 are outgoing j=1,
+    // matching incoming j=1 at axis 0 of b4.
+    let a4 = CGSpec::from_edges(vec![
+        Edge::incoming(j(1)),
+        Edge::incoming(j(1)),
+        Edge::outgoing(j(2)),
+        Edge::outgoing(j(2)),
+    ])
+    .unwrap();
     let b4 = CGSpec::from_edges(vec![
         Edge::incoming(j(2)),
         Edge::incoming(j(2)),

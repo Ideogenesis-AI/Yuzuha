@@ -176,7 +176,7 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
 }
 
 /// Validate that the permutation is valid for the given CGSpec
-fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
+pub(crate) fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
     let n = spec.num_external();
 
     // Check length

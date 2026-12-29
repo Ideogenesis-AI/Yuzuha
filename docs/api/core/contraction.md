@@ -44,11 +44,12 @@ A `Contraction` is **valid** if:
    \(k\) in spec B
 5. For every pair \((i, k)\): the direction of edge \(i\) in spec A is opposite to the
    direction of edge \(k\) in spec B (one incoming, one outgoing)
+6. Each axis appears at most once in `axes_a` and at most once in `axes_b`
 
-Condition 1 is enforced by the constructor, since it needs nothing but the two lists.
-The remaining conditions depend on the specs being contracted and are therefore checked
-by `compute_xsymbol`, which raises `IndexError` for out-of-range indices (conditions 2–3)
-and `ValueError` for spin or direction mismatches (conditions 4–5).
+Condition 1 is enforced by the constructor, raising `ValueError`. The remaining
+conditions are checked by `compute_xsymbol` and `fetch_xsymbol`, which raise `IndexError`
+for out-of-range axes (conditions 2–3) and `ValueError` for spin, direction, or
+duplicate-axis violations (conditions 4–6).
 
 ## See Also
 

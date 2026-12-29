@@ -128,8 +128,9 @@ extension is slow and writes profile data on every run.
 When adding code, check the uncovered lines instead of the percentage. A few lines are
 genuinely unreachable and are expected to stay uncovered: the `?` arms on the infallible
 `build_cg3` in `src/builders/builders.rs`, and the `InvalidMagneticNumber`,
-`TriangleViolation` and `InvalidContraction` conversion arms in `src/bindings.rs`, which
-nothing in the crate ever constructs on a path reachable from Python.
+`TriangleViolation`, and `EdgeNotFound`/`DimensionMismatch` conversion arms in
+`src/bindings.rs`, which nothing in the crate ever constructs on a path reachable from
+Python.
 
 ## Code Style
 

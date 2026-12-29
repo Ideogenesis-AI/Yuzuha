@@ -601,15 +601,47 @@ impl Contraction {
 
     /// Validate that the contraction is compatible with two CG specs
     pub fn validate(&self, spec_a: &CGSpec, spec_b: &CGSpec) -> Result<()> {
-        for (&idx_a, &idx_b) in self.axes_a.iter().zip(self.axes_b.iter()) {
-            let spin_a = spec_a.edge_spin_at(idx_a)?;
-            let spin_b = spec_b.edge_spin_at(idx_b)?;
+        if self.axes_a.len() != self.axes_b.len() {
+            return Err(YuzuhaError::InvalidContraction(format!(
+                "Contraction axes must have same length: got {} and {}",
+                self.axes_a.len(),
+                self.axes_b.len()
+            )));
+        }
 
-            if spin_a != spin_b {
+        for (pos, (&axis_a, &axis_b)) in self.axes_a.iter().zip(self.axes_b.iter()).enumerate() {
+            let edge_a = spec_a
+                .edges
+                .get(axis_a)
+                .ok_or(YuzuhaError::IndexOutOfBounds(axis_a, spec_a.edges.len()))?;
+            let edge_b = spec_b
+                .edges
+                .get(axis_b)
+                .ok_or(YuzuhaError::IndexOutOfBounds(axis_b, spec_b.edges.len()))?;
+
+            if self.axes_a[..pos].contains(&axis_a) {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Duplicate axis {axis_a} in axes_a"
+                )));
+            }
+            if self.axes_b[..pos].contains(&axis_b) {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Duplicate axis {axis_b} in axes_b"
+                )));
+            }
+
+            if edge_a.j != edge_b.j {
                 return Err(YuzuhaError::IncompatibleEdges(
-                    spin_a.twice(),
-                    spin_b.twice(),
+                    edge_a.j.twice(),
+                    edge_b.j.twice(),
                 ));
+            }
+
+            if edge_a.dir == edge_b.dir {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Contracted edges at axes ({axis_a}, {axis_b}) have the same direction ({})",
+                    edge_a.dir
+                )));
             }
         }
         Ok(())
@@ -1088,5 +1120,31 @@ mod tests {
             .validate(&spec_a, &spec_b)
             .unwrap_err();
         assert!(matches!(err, YuzuhaError::IndexOutOfBounds(9, 3)));
+
+        // Contracting two edges with the same direction is rejected.
+        let err = Contraction::new(&[0], &[1])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        // Duplicate axes in axes_a or axes_b are rejected.
+        let err = Contraction::new(&[2, 2], &[0, 0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        let err = Contraction::new(&[0, 1], &[2, 2])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        // Mismatched lengths constructed directly via pub fields are rejected.
+        let err = Contraction {
+            axes_a: vec![2, 0],
+            axes_b: vec![0],
+        }
+        .validate(&spec_a, &spec_b)
+        .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
     }
 }

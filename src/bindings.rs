@@ -62,11 +62,16 @@ impl From<YuzuhaError> for PyErr {
             YuzuhaError::InvalidContraction(msg) => {
                 PyValueError::new_err(format!("Invalid contraction: {msg}"))
             }
+            YuzuhaError::IncompatibleEdges(j1, j2) => PyValueError::new_err(format!(
+                "Incompatible edge spins for contraction: J1={j1}, J2={j2}"
+            )),
             YuzuhaError::IndexOutOfBounds(idx, len) => PyIndexError::new_err(format!(
                 "Edge index {idx} out of bounds (number of edges: {len})"
             )),
             YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
-            _ => PyRuntimeError::new_err(format!("Yuzuha error: {err}")),
+            YuzuhaError::EdgeNotFound(_) | YuzuhaError::DimensionMismatch { .. } => {
+                PyRuntimeError::new_err(format!("Yuzuha error: {err}"))
+            }
         }
     }
 }
@@ -639,11 +644,23 @@ impl PyContraction {
     /// -------
     /// Contraction
     ///     A new Contraction specification.
+    ///
+    /// Raises
+    /// ------
+    /// ValueError
+    ///     If `axes_a` and `axes_b` do not have the same length.
     #[new]
-    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> Self {
-        PyContraction {
-            inner: RustContraction::new(&axes_a, &axes_b),
+    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> PyResult<Self> {
+        if axes_a.len() != axes_b.len() {
+            return Err(PyValueError::new_err(format!(
+                "Contraction axes must have same length: got {} and {}",
+                axes_a.len(),
+                axes_b.len()
+            )));
         }
+        Ok(PyContraction {
+            inner: RustContraction::new(&axes_a, &axes_b),
+        })
     }
 
     /// Get the axes from the first tensor.
