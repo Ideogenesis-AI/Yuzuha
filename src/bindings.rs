@@ -23,7 +23,7 @@
 use std::path::PathBuf;
 
 use numpy::{PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3};
-use pyo3::exceptions::{PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -62,6 +62,9 @@ impl From<YuzuhaError> for PyErr {
             YuzuhaError::InvalidContraction(msg) => {
                 PyValueError::new_err(format!("Invalid contraction: {msg}"))
             }
+            YuzuhaError::IndexOutOfBounds(idx, len) => PyIndexError::new_err(format!(
+                "Edge index {idx} out of bounds (number of edges: {len})"
+            )),
             YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
             _ => PyRuntimeError::new_err(format!("Yuzuha error: {err}")),
         }

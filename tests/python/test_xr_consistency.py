@@ -82,10 +82,10 @@ Test organisation
 import numpy as np
 import yuzuha
 
-
 # ---------------------------------------------------------------------------
 # Shared helper
 # ---------------------------------------------------------------------------
+
 
 def run_xr_wire_right_test(spec_a, k, j, tol=1e-10):
     """Assert X(spec_A, wire_B, Contraction([k], [0]))[:, 0, :] * sqrt(2j+1) == R(spec_A, sigma).
@@ -113,13 +113,15 @@ def run_xr_wire_right_test(spec_a, k, j, tol=1e-10):
     """
     n = spec_a.num_external()
     dim_a = spec_a.om_dimension()
-    assert dim_a > 0, f"spec_A OM dim = 0 (invalid spec)"
+    assert dim_a > 0, "spec_A OM dim = 0 (invalid spec)"
 
     # 2-edge identity wire: [in(j), out(j)], OM dim = 1
-    spec_b = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j),
-        yuzuha.Edge.outgoing(j),
-    ])
+    spec_b = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j),
+            yuzuha.Edge.outgoing(j),
+        ]
+    )
     assert spec_b.om_dimension() == 1, "Wire must have OM dim 1"
 
     contraction = yuzuha.Contraction([k], [0])
@@ -130,13 +132,12 @@ def run_xr_wire_right_test(spec_a, k, j, tol=1e-10):
 
     dim_c = spec_c.om_dimension()
     assert dim_c == dim_a, (
-        f"Output OM dim {dim_c} != input OM dim {dim_a}; "
-        "the wire must preserve the OM space"
+        f"Output OM dim {dim_c} != input OM dim {dim_a}; the wire must preserve the OM space"
     )
 
     # Squeeze out the singleton beta-axis and rescale by sqrt(2j+1)
-    wire_dim = j.dimension()   # 2j+1
-    x_slice = x_array[:, 0, :] * np.sqrt(wire_dim)   # shape [dim_A, dim_C]
+    wire_dim = j.dimension()  # 2j+1
+    x_slice = x_array[:, 0, :] * np.sqrt(wire_dim)  # shape [dim_A, dim_C]
 
     # Permutation: move edge k to the last position
     sigma = list(range(n))
@@ -180,19 +181,21 @@ def run_xr_wire_right_transposed_test(spec_a, k, j, tol=1e-10):
     assert dim_a > 0, "spec_A OM dim = 0 (invalid spec)"
 
     # Wire: [out(j), in(j)]; we contract A[k] = in(j) with B[0] = out(j)
-    spec_b = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.outgoing(j),
-        yuzuha.Edge.incoming(j),
-    ])
+    spec_b = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.outgoing(j),
+            yuzuha.Edge.incoming(j),
+        ]
+    )
     assert spec_b.om_dimension() == 1
 
     contraction = yuzuha.Contraction([k], [0])
 
-    x_array, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+    x_array, _ = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
     assert x_array.shape[1] == 1
 
-    wire_dim = j.dimension()   # 2j+1
-    x_slice = x_array[:, 0, :] * np.sqrt(wire_dim)   # [dim_A, dim_C]
+    wire_dim = j.dimension()  # 2j+1
+    x_slice = x_array[:, 0, :] * np.sqrt(wire_dim)  # [dim_A, dim_C]
 
     sigma = list(range(n))
     sigma.pop(k)
@@ -232,10 +235,12 @@ def run_xr_wire_left_test(spec_b, k, j, tol=1e-10):
     dim_b = spec_b.om_dimension()
     assert dim_b > 0, "spec_B OM dim = 0 (invalid spec)"
 
-    spec_a = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j),
-        yuzuha.Edge.outgoing(j),
-    ])
+    spec_a = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j),
+            yuzuha.Edge.outgoing(j),
+        ]
+    )
     assert spec_a.om_dimension() == 1
 
     contraction = yuzuha.Contraction([1], [k])
@@ -248,12 +253,12 @@ def run_xr_wire_left_test(spec_b, k, j, tol=1e-10):
     assert dim_c == dim_b
 
     # Squeeze out the singleton alpha-axis and rescale by sqrt(2j+1)
-    wire_dim = j.dimension()   # 2j+1
-    x_slice = x_array[0, :, :] * np.sqrt(wire_dim)   # [dim_B, dim_C]
+    wire_dim = j.dimension()  # 2j+1
+    x_slice = x_array[0, :, :] * np.sqrt(wire_dim)  # [dim_B, dim_C]
 
     # Permutation: B[k] moves to position 0; the other edges shift right by 1
     # tau[0] = k; tau[1..k] = 0..k-1; tau[k+1..N-1] = k+1..N-1
-    tau = [k] + list(range(0, k)) + list(range(k + 1, n))
+    tau = [k, *range(k), *range(k + 1, n)]
 
     r_array, _ = yuzuha.compute_rsymbol(spec_b, tau)
 
@@ -267,6 +272,7 @@ def run_xr_wire_left_test(spec_b, k, j, tol=1e-10):
 # ---------------------------------------------------------------------------
 # TestXRWireOnRight: wire = spec_B, contract out-edge of spec_A with B[0]
 # ---------------------------------------------------------------------------
+
 
 class TestXRWireOnRight:
     """X-symbol with wire on the right equals R-symbol for the induced permutation.
@@ -285,45 +291,53 @@ class TestXRWireOnRight:
     def test_j_half_k0(self):
         """j=1/2, 4-edge: out at position 0; sigma = [1, 2, 3, 0] (cyclic shift)."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j),   # k = 0
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j),  # k = 0
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j)
 
     def test_j_half_k1(self):
         """j=1/2, 4-edge: out at position 1; sigma = [0, 2, 3, 1]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),   # k = 1
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),  # k = 1
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=1, j=j)
 
     def test_j_half_k2(self):
         """j=1/2, 4-edge: out at position 2; sigma = [0, 1, 3, 2] (transpose)."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),   # k = 2
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),  # k = 2
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=2, j=j)
 
     def test_j_half_k3_canonical(self):
         """j=1/2, 4-edge canonical spec: out at position 3; sigma = identity."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),   # k = 3 (last)
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),  # k = 3 (last)
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=3, j=j)
 
     # ------------------------------------------------------------------
@@ -335,24 +349,28 @@ class TestXRWireOnRight:
         # [in(1), in(1/2), out(1/2)] is NOT moving the j=1/2 out edge.
         # Use a valid 3-edge spec: [in(1), in(1/2), out(1/2)] with k=0 out(1)
         # -> requires edge 0 to be out(j). Use j=1 for the contracted edge.
-        j = yuzuha.Spin(2)      # j = 1
-        j_half = yuzuha.Spin(1) # j = 1/2
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j),    # k = 0, spin j=1
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        j = yuzuha.Spin(2)  # j = 1
+        j_half = yuzuha.Spin(1)  # j = 1/2
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j),  # k = 0, spin j=1
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j)
 
     def test_j_half_3edge_k2_canonical(self):
         """j=1, 3-edge canonical [in(1/2), in(1/2), out(1)]: k=2, sigma = identity."""
-        j = yuzuha.Spin(2)      # j = 1
+        j = yuzuha.Spin(2)  # j = 1
         j_half = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j),    # k = 2 (last)
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j),  # k = 2 (last)
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=2, j=j)
 
     # ------------------------------------------------------------------
@@ -362,40 +380,47 @@ class TestXRWireOnRight:
     def test_j_half_transposed_k0(self):
         """j=1/2, 4-edge canonical: transposed wire, in-edge k=0 with B[0]; sigma = [1,2,3,0]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),   # k = 0, in(j) -> contract with B[0]
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),  # k = 0, in(j) -> contract with B[0]
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_transposed_test(spec_a, k=0, j=j)
 
     def test_j_half_transposed_k1(self):
         """j=1/2, 4-edge canonical: transposed wire, in-edge k=1 with B[0]; sigma = [0,2,3,1]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 1
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 1
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_transposed_test(spec_a, k=1, j=j)
 
     def test_j_half_transposed_k2(self):
         """j=1/2, 4-edge canonical: transposed wire, in-edge k=2 with B[0]; sigma = [0,1,3,2]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 2
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 2
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_transposed_test(spec_a, k=2, j=j)
 
 
 # ---------------------------------------------------------------------------
 # TestXRWireOnLeft: wire = spec_A, contract A[1] with B[k]
 # ---------------------------------------------------------------------------
+
 
 class TestXRWireOnLeft:
     """X-symbol with wire on the left equals R-symbol for the induced permutation.
@@ -414,34 +439,40 @@ class TestXRWireOnLeft:
     def test_j_half_k0(self):
         """Wire ⊗ B, k=0: B's edge 0 stays at 0; tau = identity."""
         j = yuzuha.Spin(1)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),   # k = 0
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),  # k = 0
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=0, j=j)
 
     def test_j_half_k1(self):
         """Wire ⊗ B, k=1: B's edge 1 moves to position 0; tau = [1,0,2,3]."""
         j = yuzuha.Spin(1)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 1
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 1
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=1, j=j)
 
     def test_j_half_k2(self):
         """Wire ⊗ B, k=2: B's edge 2 moves to position 0; tau = [2,0,1,3]."""
         j = yuzuha.Spin(1)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 2
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 2
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=2, j=j)
 
     # ------------------------------------------------------------------
@@ -451,12 +482,14 @@ class TestXRWireOnLeft:
     def test_j_half_noncanonicaL_b_k1(self):
         """Wire ⊗ B (non-canonical), k=1: tau = [1,0,2,3]."""
         j = yuzuha.Spin(1)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 1
-            yuzuha.Edge.outgoing(j),   # out in middle
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 1
+                yuzuha.Edge.outgoing(j),  # out in middle
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=1, j=j)
 
     def test_j_half_5edge_b_k0(self):
@@ -464,32 +497,37 @@ class TestXRWireOnLeft:
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
         # Valid 5-edge spec: [in(1/2), in(1/2), in(1/2), in(1/2), out(1)]
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),  # k = 0
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),  # k = 0
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=0, j=j_half)
 
     def test_j_half_5edge_b_k2(self):
         """Wire ⊗ 5-edge B, k=2: tau = [2,0,1,3,4]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),  # k = 2
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),  # k = 2
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         run_xr_wire_left_test(spec_b, k=2, j=j_half)
 
 
 # ---------------------------------------------------------------------------
 # TestXRLargerSpins: higher spin values
 # ---------------------------------------------------------------------------
+
 
 class TestXRLargerSpins:
     """Verify the X = R identity for j = 1, 3/2, and 2."""
@@ -499,34 +537,40 @@ class TestXRLargerSpins:
     def test_j1_4edge_k0(self):
         """j=1, 4-edge: out at position 0; sigma = [1,2,3,0]."""
         j = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j)
 
     def test_j1_4edge_k1(self):
         """j=1, 4-edge: out at position 1; sigma = [0,2,3,1]."""
         j = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=1, j=j)
 
     def test_j1_4edge_k3_canonical(self):
         """j=1, 4-edge canonical: sigma = identity."""
         j = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=3, j=j)
 
     # j = 3/2 ----------------------------------------------------------------
@@ -534,23 +578,27 @@ class TestXRLargerSpins:
     def test_j3_half_4edge_k0(self):
         """j=3/2, 4-edge: out at position 0; sigma = [1,2,3,0]."""
         j = yuzuha.Spin(3)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j)
 
     def test_j3_half_4edge_k2(self):
         """j=3/2, 4-edge: out at position 2; sigma = [0,1,3,2]."""
         j = yuzuha.Spin(3)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=2, j=j)
 
     # j = 2 ------------------------------------------------------------------
@@ -558,29 +606,34 @@ class TestXRLargerSpins:
     def test_j2_4edge_k1(self):
         """j=2, 4-edge: out at position 1; sigma = [0,2,3,1]."""
         j = yuzuha.Spin(4)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=1, j=j)
 
     def test_j2_4edge_k3_canonical(self):
         """j=2, 4-edge canonical: sigma = identity."""
         j = yuzuha.Spin(4)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=3, j=j)
 
 
 # ---------------------------------------------------------------------------
 # TestXRIdentityPermutation: k = N-1 gives sigma = identity => X-slice = I
 # ---------------------------------------------------------------------------
+
 
 class TestXRIdentityPermutation:
     """When the contracted edge is already at the last position (k = N-1),
@@ -594,17 +647,17 @@ class TestXRIdentityPermutation:
 
     def _check_identity(self, spec_a, j):
         n = spec_a.num_external()
-        k = n - 1   # last position
+        k = n - 1  # last position
         run_xr_wire_right_test(spec_a, k=k, j=j)
         # Additionally verify that the rescaled slice is numerically the identity matrix
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
-        x_array, _ = yuzuha.compute_xsymbol(
-            spec_a, spec_b, yuzuha.Contraction([k], [0])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
         )
-        wire_dim = j.dimension()   # 2j+1
+        x_array, _ = yuzuha.compute_xsymbol(spec_a, spec_b, yuzuha.Contraction([k], [0]))
+        wire_dim = j.dimension()  # 2j+1
         x_slice = x_array[:, 0, :] * np.sqrt(wire_dim)
         dim = spec_a.om_dimension()
         identity = np.eye(dim)
@@ -616,53 +669,62 @@ class TestXRIdentityPermutation:
     def test_j_half_4edge_canonical(self):
         """j=1/2, canonical 4-edge [in,in,in,out]: sigma = identity."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         self._check_identity(spec_a, j)
 
     def test_j1_4edge_canonical(self):
         """j=1, canonical 4-edge: sigma = identity."""
         j = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         self._check_identity(spec_a, j)
 
     def test_j3_half_4edge_canonical(self):
         """j=3/2, canonical 4-edge: sigma = identity."""
         j = yuzuha.Spin(3)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         self._check_identity(spec_a, j)
 
     def test_j_half_5edge(self):
         """j=1/2 and j=1, 5-edge canonical: sigma = identity."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._check_identity(spec_a, j1)
 
 
 # ---------------------------------------------------------------------------
 # TestXRNontrivialOM: 5-edge and 6-edge tensors (OM dim > 2)
 # ---------------------------------------------------------------------------
+
 
 class TestXRNontrivialOM:
     """Verify X = R for tensors with larger OM dimensions.
@@ -677,71 +739,82 @@ class TestXRNontrivialOM:
         """5-edge [in(1/2)×4, out(1)]: move out-j1 edge from k=0 to last."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j1),     # k = 0
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j1),  # k = 0
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j1)
 
     def test_5edge_j_half_x4_out_j1_k4_canonical(self):
         """5-edge canonical [in(1/2)×4, out(1)]: k=4 (last); sigma = identity."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),     # k = 4 (last)
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),  # k = 4 (last)
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=4, j=j1)
 
     def test_5edge_j_half_x4_out_j1_k2(self):
         """5-edge [in,in,out(1),in,in]: move out-j1 from k=2 to last."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),     # k = 2
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),  # k = 2
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=2, j=j1)
 
     def test_6edge_j_half_x6_transposed_k0(self):
         """6-edge [in(1/2)×5, out(1/2)]: transposed wire, contract in-edge k=0 with B[0]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),   # k = 0, in(j) -> contract with B[0]
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),  # k = 0, in(j) -> contract with B[0]
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_transposed_test(spec_a, k=0, j=j)
 
     def test_6edge_j_half_x6_transposed_k3(self):
         """6-edge [in(1/2)×5, out(1/2)]: transposed wire, contract in-edge k=3 with B[0]."""
         j = yuzuha.Spin(1)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),   # k = 3
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),  # k = 3
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         run_xr_wire_right_transposed_test(spec_a, k=3, j=j)
 
 
 # ---------------------------------------------------------------------------
 # TestXRStress: randomised stress tests
 # ---------------------------------------------------------------------------
+
 
 class TestXRStress:
     """Randomised stress tests that verify X[:, 0, :] == R for many configs."""
@@ -790,36 +863,42 @@ class TestXRStress:
         """j=1/2, 4-edge canonical: transposed wire, contract in-edges k=0,1,2 with B[0]."""
         j = yuzuha.Spin(1)
         # Canonical spec: [in, in, in, out]. Contract in-edges (k=0,1,2) with B[0].
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
-        for k in range(3):   # k=0,1,2 are all in(j)
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
+        for k in range(3):  # k=0,1,2 are all in(j)
             run_xr_wire_right_transposed_test(spec_a, k=k, j=j)
 
     def test_stress_wire_left_j_half_all_k(self):
         """j=1/2, canonical 4-edge spec_B: wire-on-left for all in-edges k=0..2."""
         j = yuzuha.Spin(1)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
-        for k in range(3):   # only in-edges of spec_B
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
+        for k in range(3):  # only in-edges of spec_B
             run_xr_wire_left_test(spec_b, k=k, j=j)
 
     def test_stress_wire_left_j1_all_k(self):
         """j=1, 4-edge spec_B: wire-on-left for in-edges k=0..2."""
         j = yuzuha.Spin(2)
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.incoming(j),
-            yuzuha.Edge.outgoing(j),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.incoming(j),
+                yuzuha.Edge.outgoing(j),
+            ]
+        )
         for k in range(3):
             run_xr_wire_left_test(spec_b, k=k, j=j)
 
@@ -829,21 +908,25 @@ class TestXRStress:
         j1 = yuzuha.Spin(2)
 
         # Spec: [out(j1), in(1/2), in(1/2), in(1/2), in(1/2)] — out at k=0
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j1),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         run_xr_wire_right_test(spec_a, k=0, j=j1)
 
         # Spec: [in(1/2), in(1/2), out(j1), in(1/2), in(1/2)] — out at k=2
-        spec_a2 = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec_a2 = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         run_xr_wire_right_test(spec_a2, k=2, j=j1)

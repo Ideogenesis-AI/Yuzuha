@@ -25,15 +25,15 @@ across all of them. This module is the Python face of that implementation.
 
 import os
 from pathlib import Path
-from typing import Optional, Union
+from typing import Self
 
+from . import yuzuha as _ext
 from .yuzuha import (
     CgBasisCache,
     RSymbolCache,
     XSymbolCache,
     _TestCacheGuard,
 )
-from . import yuzuha as _ext
 
 __all__ = [
     "CgBasisCache",
@@ -76,7 +76,7 @@ def get_cache_dir() -> Path:
     return _ext.get_cache_dir()
 
 
-def set_cache_path(path: Optional[Union[str, os.PathLike]]) -> None:
+def set_cache_path(path: str | os.PathLike[str] | None) -> None:
     """
     Set the cache directory path programmatically.
 
@@ -236,16 +236,16 @@ class TestCacheContext:
     ...     x_array, spec_c = fetch_xsymbol(spec_a, spec_b, contraction)
     """
 
-    def __init__(self):
-        self.temp_dir: Optional[Path] = None
-        self._guard: Optional[_TestCacheGuard] = None
+    def __init__(self) -> None:
+        self.temp_dir: Path | None = None
+        self._guard: _TestCacheGuard | None = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self._guard = _TestCacheGuard()
         self.temp_dir = self._guard.dir
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         if self._guard is not None:
             self._guard.close()
             self._guard = None

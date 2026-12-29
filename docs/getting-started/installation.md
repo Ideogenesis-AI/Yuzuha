@@ -49,8 +49,8 @@ cd Yuzuha
 # Build and install in development mode (editable install)
 maturin develop --release
 
-# Or install with test dependencies
-pip install -e ".[dev]"
+# Or install with test dependencies (pip >= 25.1; with uv: uv sync --group dev)
+pip install -e . --group dev
 maturin develop --release
 ```
 

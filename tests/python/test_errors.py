@@ -31,7 +31,6 @@ neither type is part of the Python surface, so no call can reach those arms.
 import sqlite3
 
 import pytest
-
 import yuzuha
 from yuzuha import CGSpec, Contraction, Direction, Edge, Spin, canonical_basis
 
@@ -73,19 +72,32 @@ class TestInvalidInput:
 
 
 class TestInvalidIndices:
-    """Out-of-range indices reach the catch-all arm as RuntimeError."""
+    """Out-of-range edge indices raise IndexError; invalid permutations raise ValueError."""
 
     def test_inverted_axis_out_of_bounds(self):
         s = spec(1, 1, 2)
-        with pytest.raises(RuntimeError, match="out of bounds"):
+        with pytest.raises(IndexError, match="out of bounds"):
             s.with_inverted_axes([3])
+
+    def test_contraction_axis_out_of_bounds(self):
+        s = spec(1, 1, 2)
+        bad = Contraction([9], [0])
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.compute_xsymbol(s, s, bad)
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.fetch_xsymbol(s, s, bad)
 
     def test_permutation_is_validated(self):
         s = spec(1, 1, 1, 1)
-        # Wrong length, repeated index, and out-of-range index are all rejected.
-        for bad in ([0, 1, 2], [0, 0, 1, 2], [0, 1, 2, 9]):
-            with pytest.raises(ValueError):
+        # Wrong length and repeated indices raise ValueError.
+        for bad in ([0, 1, 2], [0, 0, 1, 2]):
+            with pytest.raises(ValueError, match="Permutation"):
                 yuzuha.compute_rsymbol(s, bad)
+        # Out-of-range indices raise IndexError.
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.compute_rsymbol(s, [0, 1, 2, 9])
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.fetch_rsymbol(s, [0, 1, 2, 9])
 
 
 class TestCacheErrors:
@@ -126,7 +138,8 @@ class TestStringRepresentations:
 
     def test_edge(self):
         text = repr(Edge.incoming(Spin(2)))
-        assert "Edge" in text and "1" in text
+        assert "Edge" in text
+        assert "1" in text
 
     def test_cgspec(self):
         text = repr(spec(1, 1, 2))
@@ -153,7 +166,8 @@ class TestCacheFallback:
         with yuzuha.TestCacheContext():
             assert (canonical_basis(spec(1, 1, 2)) == basis).all()
             expected, expected_spec = yuzuha.compute_xsymbol(a, b, c)
-            assert (x == expected).all() and spec_c == expected_spec
+            assert (x == expected).all()
+            assert spec_c == expected_spec
             assert (yuzuha.compute_rsymbol(spec(1, 1, 1, 1), [1, 0, 2, 3])[0] == r).all()
 
     @pytest.mark.parametrize("db_name", ["cgbasis.db", "xsymbol.db", "rsymbol.db"])
@@ -172,6 +186,7 @@ class TestCacheFallback:
 
     def test_corrupted_entry_is_recomputed(self):
         with yuzuha.TestCacheContext() as ctx:
+            assert ctx.temp_dir is not None
             a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
             x, _ = yuzuha.fetch_xsymbol(a, b, c)
 

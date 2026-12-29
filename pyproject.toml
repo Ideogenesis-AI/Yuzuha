@@ -34,11 +34,15 @@ dependencies = [
     "numpy>=2.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest>=7.0",
     "pytest-benchmark>=4.0",
     "coverage>=7.0",
+]
+lint = [
+    "ruff~=0.17.8",
+    "mypy>=1.8",
 ]
 docs = [
     "mkdocs-material>=9.0",
@@ -60,3 +64,33 @@ testpaths = ["tests/python"]
 python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["docs/**/*.md"]
+
+[tool.ruff.lint]
+extend-select = ["E501", "I", "UP", "B", "PIE", "PYI", "PT", "BLE", "C4", "SIM", "RUF"]
+# Allow Unicode math symbols (∈, ×, →) in physics docstrings/comments (RUF002/RUF003)
+# and docstrings in .pyi stubs for mkdocstrings (PYI021).
+ignore = ["RUF002", "RUF003", "PYI021"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+# `__all__` in the package modules is grouped logically instead of
+# alphabetically (RUF022).
+"python/yuzuha/__init__.py" = ["RUF022"]
+"python/yuzuha/cache.py" = ["RUF022"]
+"python/yuzuha/symbols.py" = ["RUF022"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["python/yuzuha", "tests/python", "docs/hooks.py"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+show_error_codes = true
