@@ -22,8 +22,8 @@ Tests the canonical_basis function for various spin configurations,
 edge directions, and validates normalization properties.
 """
 
-import pytest
 import numpy as np
+import pytest
 import yuzuha
 
 
@@ -434,7 +434,7 @@ class TestCanonicalBasisOrthogonality:
         """Assert that B^T @ B = I for the canonical basis of *spec*."""
         basis = yuzuha.canonical_basis(spec)
         om_dim = spec.om_dimension()
-        physical_dim = np.prod(basis.shape[:-1])
+        physical_dim = int(np.prod(basis.shape[:-1]))
         basis_matrix = basis.reshape(physical_dim, om_dim)
         gram = basis_matrix.T @ basis_matrix
         assert np.allclose(gram, np.eye(om_dim), rtol=tol, atol=tol), (

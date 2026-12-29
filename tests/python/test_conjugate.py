@@ -31,9 +31,7 @@ fs_phase_for_spin(spin: Spin) -> float
 import itertools
 
 import numpy as np
-import pytest
 import yuzuha
-
 
 # ===========================================================================
 #  Test fs_phase_for_spin
@@ -79,7 +77,7 @@ class TestComputeConjugateDirections:
             ]
         )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.dir != conj_e.dir, "Expected flipped direction"
 
     def test_all_directions_flipped_4edge(self):
@@ -94,7 +92,7 @@ class TestComputeConjugateDirections:
             ]
         )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.dir != conj_e.dir
 
     def test_spins_preserved(self):
@@ -110,7 +108,7 @@ class TestComputeConjugateDirections:
             ]
         )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.j.twice() == conj_e.j.twice()
 
     def test_num_external_preserved(self):
@@ -371,7 +369,7 @@ class TestComputeConjugatePhase:
         )
         phase1, conj1 = yuzuha.compute_conjugate(spec)
         phase2, conj2 = yuzuha.compute_conjugate(conj1)
-        for orig, final in zip(spec.edges, conj2.edges):
+        for orig, final in zip(spec.edges, conj2.edges, strict=True):
             assert orig.dir == final.dir, "Double conjugate should restore original directions"
         assert phase1 * phase2 == 1.0, "Double-conjugate phases must cancel to +1"
 
@@ -410,7 +408,7 @@ class TestConjugateOrthogonality:
 
         assert spec_conj.om_dimension() == om_dim
 
-        physical_dim = np.prod(basis.shape[:-1])
+        physical_dim = int(np.prod(basis.shape[:-1]))
         basis_matrix = basis.reshape(physical_dim, om_dim)
         basis_conj_matrix = basis_conj.reshape(physical_dim, om_dim)
 
@@ -915,7 +913,7 @@ class TestConjugateOrthogonalityStress:
 
         assert spec_conj.om_dimension() == om_dim
 
-        physical_dim = np.prod(basis.shape[:-1])
+        physical_dim = int(np.prod(basis.shape[:-1]))
         basis_matrix = basis.reshape(physical_dim, om_dim)
         basis_conj_matrix = basis_conj.reshape(physical_dim, om_dim)
 

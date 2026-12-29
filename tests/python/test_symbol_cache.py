@@ -130,8 +130,8 @@ class TestXSymbolCaching:
             contraction1 = yuzuha.Contraction([2], [0])
             contraction2 = yuzuha.Contraction([3], [0])
 
-            x1, spec_c1 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction1)
-            x2, spec_c2 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction2)
+            x1, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction1)
+            x2, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction2)
 
             # Results should be different (different contractions)
             assert not np.allclose(x1, x2)
@@ -178,8 +178,8 @@ class TestXSymbolCaching:
 
             contraction = yuzuha.Contraction([2], [0])
 
-            x1, spec_c1 = yuzuha.fetch_xsymbol(spec_a1, spec_b1, contraction)
-            x2, spec_c2 = yuzuha.fetch_xsymbol(spec_a2, spec_b2, contraction)
+            yuzuha.fetch_xsymbol(spec_a1, spec_b1, contraction)
+            yuzuha.fetch_xsymbol(spec_a2, spec_b2, contraction)
 
             # Verify both are cached separately
             from yuzuha.cache import get_xsymbol_cache
@@ -221,8 +221,8 @@ class TestXSymbolCaching:
 
             contraction = yuzuha.Contraction([2], [0])
 
-            x1, spec_c1 = yuzuha.fetch_xsymbol(spec_a1, spec_b, contraction)
-            x2, spec_c2 = yuzuha.fetch_xsymbol(spec_a2, spec_b, contraction)
+            yuzuha.fetch_xsymbol(spec_a1, spec_b, contraction)
+            yuzuha.fetch_xsymbol(spec_a2, spec_b, contraction)
 
             # Results may be different (different topologies)
             # At minimum, they should be separately cached
@@ -378,8 +378,8 @@ class TestRSymbolCaching:
             permutation1 = [1, 0, 2, 3]  # Swap first two
             permutation2 = [2, 1, 0, 3]  # Different permutation
 
-            r1, _ = yuzuha.fetch_rsymbol(spec, permutation1)
-            r2, _ = yuzuha.fetch_rsymbol(spec, permutation2)
+            yuzuha.fetch_rsymbol(spec, permutation1)
+            yuzuha.fetch_rsymbol(spec, permutation2)
 
             # Verify both are cached separately
             from yuzuha.cache import get_rsymbol_cache
@@ -644,6 +644,7 @@ class TestCacheUtilities:
 
             # Check that database was created in test context location
             temp_dir = ctx.temp_dir
+            assert temp_dir is not None
             assert (temp_dir / "xsymbol.db").exists()
 
 
@@ -782,10 +783,14 @@ class TestContextIsolatesAllCaches:
         from yuzuha.cache import get_cgbasis_cache
 
         with yuzuha.TestCacheContext() as ctx:
+            assert ctx.temp_dir is not None
             yuzuha.fetch_xsymbol(*_xsymbol_inputs())
             assert get_cgbasis_cache().db_path == ctx.temp_dir / "cgbasis.db"
             assert get_cgbasis_cache().size() > 0
-            assert {p.name for p in ctx.temp_dir.iterdir()} >= {"cgbasis.db", "xsymbol.db"}
+            assert {p.name for p in ctx.temp_dir.iterdir()} >= {
+                "cgbasis.db",
+                "xsymbol.db",
+            }
 
         with yuzuha.TestCacheContext():
             assert get_cgbasis_cache().size() == 0
@@ -821,6 +826,7 @@ class TestOnDiskCompatibility:
 
     def test_reads_an_xsymbol_entry_written_by_sqlite3(self):
         with yuzuha.TestCacheContext() as ctx:
+            assert ctx.temp_dir is not None
             spec_a, spec_b, contraction = _xsymbol_inputs()
             x, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
             sentinel = np.full_like(x, 42.0)
@@ -847,6 +853,7 @@ class TestOnDiskCompatibility:
 
     def test_reads_an_rsymbol_entry_written_by_sqlite3(self):
         with yuzuha.TestCacheContext() as ctx:
+            assert ctx.temp_dir is not None
             spec, permutation = _rsymbol_inputs()
             r, spec_permuted = yuzuha.compute_rsymbol(spec, permutation)
             sentinel = np.full_like(r, 42.0)
@@ -871,6 +878,7 @@ class TestOnDiskCompatibility:
 
     def test_entries_written_by_rust_decode_with_struct_and_numpy(self):
         with yuzuha.TestCacheContext() as ctx:
+            assert ctx.temp_dir is not None
             spec_a, spec_b, contraction = _xsymbol_inputs()
             x, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
 

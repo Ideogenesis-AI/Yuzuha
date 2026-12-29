@@ -43,8 +43,8 @@ Key Properties
 Total: 30+ tests covering basic, unitarity, inversion, composition, F-symbols, and stress tests.
 """
 
-import pytest
 import numpy as np
+import pytest
 import yuzuha
 
 
@@ -113,7 +113,7 @@ class TestRSymbolBasic:
         )
 
         permutation = [1, 2, 0]  # Cyclic permutation
-        r_array, spec_permuted = yuzuha.compute_rsymbol(spec, permutation)
+        r_array, _ = yuzuha.compute_rsymbol(spec, permutation)
 
         dim = spec.om_dimension()
         assert r_array.shape == (dim, dim)
@@ -131,7 +131,7 @@ class TestRSymbolBasic:
         )
 
         # Wrong length
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Permutation length"):
             yuzuha.compute_rsymbol(spec, [0, 1])
 
         # Out of range
@@ -139,7 +139,7 @@ class TestRSymbolBasic:
             yuzuha.compute_rsymbol(spec, [0, 1, 5])
 
         # Duplicate index
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="appears more than once"):
             yuzuha.compute_rsymbol(spec, [0, 0, 2])
 
 

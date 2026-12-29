@@ -24,9 +24,10 @@ any pre-existing cache database.
 """
 
 import os
-import tempfile
 import shutil
+import tempfile
 from pathlib import Path
+
 import pytest
 
 
@@ -82,5 +83,5 @@ def isolated_cache():
     try:
         shutil.rmtree(temp_dir)
         print(f"\n✓ Cleaned up test cache: {temp_dir}")
-    except Exception as e:
+    except OSError as e:
         print(f"\n⚠ Warning: Could not clean up test cache {temp_dir}: {e}")

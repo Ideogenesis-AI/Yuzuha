@@ -26,7 +26,6 @@ and `general_spins` ranges; the control flow being exercised is the same.
 import logging
 
 import pytest
-
 import yuzuha
 from yuzuha.database import (
     DEFAULT_GENERAL_SPINS,

@@ -82,7 +82,6 @@ Test organisation
 import numpy as np
 import yuzuha
 
-
 # ---------------------------------------------------------------------------
 # Shared helper
 # ---------------------------------------------------------------------------
@@ -114,7 +113,7 @@ def run_xr_wire_right_test(spec_a, k, j, tol=1e-10):
     """
     n = spec_a.num_external()
     dim_a = spec_a.om_dimension()
-    assert dim_a > 0, f"spec_A OM dim = 0 (invalid spec)"
+    assert dim_a > 0, "spec_A OM dim = 0 (invalid spec)"
 
     # 2-edge identity wire: [in(j), out(j)], OM dim = 1
     spec_b = yuzuha.CGSpec.from_edges(
@@ -192,7 +191,7 @@ def run_xr_wire_right_transposed_test(spec_a, k, j, tol=1e-10):
 
     contraction = yuzuha.Contraction([k], [0])
 
-    x_array, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+    x_array, _ = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
     assert x_array.shape[1] == 1
 
     wire_dim = j.dimension()  # 2j+1
@@ -259,7 +258,7 @@ def run_xr_wire_left_test(spec_b, k, j, tol=1e-10):
 
     # Permutation: B[k] moves to position 0; the other edges shift right by 1
     # tau[0] = k; tau[1..k] = 0..k-1; tau[k+1..N-1] = k+1..N-1
-    tau = [k] + list(range(0, k)) + list(range(k + 1, n))
+    tau = [k, *range(k), *range(k + 1, n)]
 
     r_array, _ = yuzuha.compute_rsymbol(spec_b, tau)
 

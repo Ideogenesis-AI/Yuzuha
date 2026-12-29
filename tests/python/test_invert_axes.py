@@ -32,7 +32,6 @@ Fixtures:
 import pytest
 import yuzuha
 
-
 # ---------------------------------------------------------------------------
 #  Fixtures
 # ---------------------------------------------------------------------------
@@ -83,7 +82,7 @@ class TestMetadataPreserved:
 
     def test_spins_preserved_3edge(self, spec3):
         result = spec3.with_inverted_axes([0, 1, 2])
-        for orig, new in zip(spec3.edges, result.edges):
+        for orig, new in zip(spec3.edges, result.edges, strict=True):
             assert orig.j.twice() == new.j.twice()
 
     def test_num_external_preserved_4edge(self, spec4):
@@ -97,7 +96,7 @@ class TestMetadataPreserved:
 
     def test_spins_preserved_4edge(self, spec4):
         result = spec4.with_inverted_axes([0, 1, 2, 3])
-        for orig, new in zip(spec4.edges, result.edges):
+        for orig, new in zip(spec4.edges, result.edges, strict=True):
             assert orig.j.twice() == new.j.twice()
 
 
@@ -132,7 +131,7 @@ class TestDirectionFlipping:
 
     def test_empty_axes_leaves_directions_unchanged(self, spec4):
         result = spec4.with_inverted_axes([])
-        for orig, new in zip(spec4.edges, result.edges):
+        for orig, new in zip(spec4.edges, result.edges, strict=True):
             assert orig.dir == new.dir
 
 
@@ -169,13 +168,13 @@ class TestDoubleInvert:
     def test_double_invert_subset(self, spec4):
         once = spec4.with_inverted_axes([0, 2])
         twice = once.with_inverted_axes([0, 2])
-        for orig, restored in zip(spec4.edges, twice.edges):
+        for orig, restored in zip(spec4.edges, twice.edges, strict=True):
             assert orig.dir == restored.dir
 
     def test_double_invert_all(self, spec4):
         once = spec4.with_inverted_axes([0, 1, 2, 3])
         twice = once.with_inverted_axes([0, 1, 2, 3])
-        for orig, restored in zip(spec4.edges, twice.edges):
+        for orig, restored in zip(spec4.edges, twice.edges, strict=True):
             assert orig.dir == restored.dir
 
 

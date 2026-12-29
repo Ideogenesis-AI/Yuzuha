@@ -34,10 +34,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 import yuzuha
-from yuzuha import Contraction, Edge, Spin, CGSpec
+from yuzuha import CGSpec, Contraction, Edge, Spin
 from yuzuha.cache import (
+    TestCacheContext as cache_context,  # Aliased: pytest collects Test* as a test class.
     XSymbolCache,
     clear_all_caches,
     get_cache_dir,
@@ -49,10 +49,6 @@ from yuzuha.cache import (
     reset_caches,
     set_cache_path,
 )
-
-# Aliased on import: pytest would otherwise try to collect the context manager
-# as a test class, because it matches the configured Test* pattern.
-from yuzuha.cache import TestCacheContext as cache_context
 
 
 @pytest.fixture
@@ -198,7 +194,11 @@ class TestStatsReporting:
         # The open connection keeps working on the unlinked inode, so stats
         # must report a zero size in this scenario.
         with cache_context():
-            for cache in (get_cgbasis_cache(), get_xsymbol_cache(), get_rsymbol_cache()):
+            for cache in (
+                get_cgbasis_cache(),
+                get_xsymbol_cache(),
+                get_rsymbol_cache(),
+            ):
                 assert cache.size() == 0
                 cache.db_path.unlink()
                 assert cache.stats()["db_size_bytes"] == 0

@@ -53,8 +53,8 @@ All tests ensure valid spin configurations:
 Total: 25 tests covering basic, consistency, stress, and edge cases.
 """
 
-import pytest
 import numpy as np
+import pytest
 import yuzuha
 
 
@@ -129,12 +129,13 @@ def run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10)
 
     # Method 2: Via X-symbol
     x_array, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
-    dim_alpha, dim_beta, dim_gamma = x_array.shape
+    dim_alpha, dim_beta, _ = x_array.shape
 
     assert dim_alpha == dim_a, f"X-symbol alpha dimension mismatch: {dim_alpha} != {dim_a}"
     assert dim_beta == dim_b, f"X-symbol beta dimension mismatch: {dim_beta} != {dim_b}"
 
-    # Compute w_c via X-symbol: w_c[gamma] = sum_{alpha,beta} w_a[alpha] * w_b[beta] * X[alpha,beta,gamma]
+    # Compute w_c via X-symbol:
+    # w_c[gamma] = sum_{alpha,beta} w_a[alpha] * w_b[beta] * X[alpha,beta,gamma]
     w_c = np.einsum("a,b,abg->g", w_a, w_b, x_array)
 
     # Build basis_c and CG tensor C'
@@ -143,7 +144,8 @@ def run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10)
 
     # Check shapes match
     assert cg_tensor_c.shape == cg_tensor_c_prime.shape, (
-        f"Tensor shapes don't match: direct={cg_tensor_c.shape}, via X-symbol={cg_tensor_c_prime.shape}"
+        f"Tensor shapes don't match: direct={cg_tensor_c.shape}, "
+        f"via X-symbol={cg_tensor_c_prime.shape}"
     )
 
     # Check values match
@@ -1096,14 +1098,13 @@ class TestXSymbolStress:
                             yuzuha.Edge.outgoing(j2),
                         ]
                     )
-
-                    contraction = yuzuha.Contraction([2], [0])
-                    run_consistency_test(spec_a, spec_b, contraction, [2], [0])
-                    success_count += 1
-                    break
-
-                except Exception:
+                except ValueError:
                     continue
+
+                contraction = yuzuha.Contraction([2], [0])
+                run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+                success_count += 1
+                break
 
         assert success_count >= num_tests * 0.8, (
             f"Only {success_count}/{num_tests} random tests succeeded"
@@ -1121,7 +1122,7 @@ class TestXSymbolStress:
 
             for _ in range(50):  # Max attempts
                 # Generate 4 spins for tensor A
-                spins_a = [yuzuha.Spin(rng.choice(spin_values)) for _ in range(4)]
+                spins_a = [yuzuha.Spin(int(rng.choice(spin_values))) for _ in range(4)]
 
                 # Check even number of half-integers
                 if not self._is_valid_spin_config(spins_a):
@@ -1144,9 +1145,9 @@ class TestXSymbolStress:
                     # Generate compatible tensor B
                     # Contract last edge of A with first edge of B
                     # B should have j4 incoming, then two outgoing
-                    spins_b = [yuzuha.Spin(rng.choice(spin_values)) for _ in range(2)]
+                    spins_b = [yuzuha.Spin(int(rng.choice(spin_values))) for _ in range(2)]
 
-                    if not self._is_valid_spin_config([spins_a[3]] + spins_b):
+                    if not self._is_valid_spin_config([spins_a[3], *spins_b]):
                         continue
 
                     spec_b = yuzuha.CGSpec.from_edges(
@@ -1156,14 +1157,13 @@ class TestXSymbolStress:
                             yuzuha.Edge.outgoing(spins_b[1]),
                         ]
                     )
-
-                    contraction = yuzuha.Contraction([3], [0])
-                    run_consistency_test(spec_a, spec_b, contraction, [3], [0])
-                    success_count += 1
-                    break
-
-                except Exception:
+                except ValueError:
                     continue
+
+                contraction = yuzuha.Contraction([3], [0])
+                run_consistency_test(spec_a, spec_b, contraction, [3], [0])
+                success_count += 1
+                break
 
         assert success_count >= num_tests * 0.7, (
             f"Only {success_count}/{num_tests} random 4-edge tests succeeded"
@@ -1182,7 +1182,7 @@ class TestXSymbolStress:
 
             for _ in range(50):
                 # Generate tensor A with 4 edges (2 in, 2 out)
-                spins_a = [yuzuha.Spin(rng.choice(spin_values)) for _ in range(4)]
+                spins_a = [yuzuha.Spin(int(rng.choice(spin_values))) for _ in range(4)]
 
                 if not self._is_valid_spin_config(spins_a):
                     continue
@@ -1198,7 +1198,7 @@ class TestXSymbolStress:
                     )
 
                     # Generate tensor B with matching contracted edges
-                    spins_b = [yuzuha.Spin(rng.choice(spin_values)) for _ in range(2)]
+                    spins_b = [yuzuha.Spin(int(rng.choice(spin_values))) for _ in range(2)]
                     all_spins = spins_a[2:4] + spins_b
 
                     if not self._is_valid_spin_config(all_spins):
@@ -1212,14 +1212,13 @@ class TestXSymbolStress:
                             yuzuha.Edge.outgoing(spins_b[1]),
                         ]
                     )
-
-                    contraction = yuzuha.Contraction([2, 3], [0, 1])
-                    run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
-                    success_count += 1
-                    break
-
-                except Exception:
+                except ValueError:
                     continue
+
+                contraction = yuzuha.Contraction([2, 3], [0, 1])
+                run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
+                success_count += 1
+                break
 
         assert success_count >= num_tests * 0.7, (
             f"Only {success_count}/{num_tests} random multiple contraction tests succeeded"
@@ -1255,7 +1254,7 @@ class TestXSymbolStress:
 
                     try:
                         # Try to build the spec
-                        spec = yuzuha.CGSpec.from_edges(
+                        yuzuha.CGSpec.from_edges(
                             [
                                 yuzuha.Edge.incoming(j1),
                                 yuzuha.Edge.incoming(j2),
@@ -1265,7 +1264,7 @@ class TestXSymbolStress:
 
                         # If successful, add to valid configs
                         valid_configs.append((j1, j2, j3))
-                    except Exception:
+                    except ValueError:
                         continue
 
         # Test a subset of valid configurations
@@ -1714,7 +1713,14 @@ class TestXSymbolInversionConsistency:
     """
 
     def _xsymbol_consistency(
-        self, spec_a1, spec_b1, spec_a2, spec_b2, contraction, contracted_spins, tol=1e-10
+        self,
+        spec_a1,
+        spec_b1,
+        spec_a2,
+        spec_b2,
+        contraction,
+        contracted_spins,
+        tol=1e-10,
     ):
         """Assert X(spec_a2, spec_b2, C) = phase * X(spec_a1, spec_b1, C).
 

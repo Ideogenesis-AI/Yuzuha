@@ -52,9 +52,9 @@ class TestDirection:
 
     def test_from_sign_invalid(self):
         """from_sign with a value other than ±1 raises ValueError."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid direction sign"):
             yuzuha.Direction.from_sign(0)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid direction sign"):
             yuzuha.Direction.from_sign(2)
 
     def test_is_incoming_outgoing(self):
@@ -118,7 +118,7 @@ class TestDirection:
         """Direction instances are immutable: attribute assignment raises AttributeError."""
         d = yuzuha.Direction.incoming()
         with pytest.raises(AttributeError):
-            d.new_attr = 42
+            d.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestSpin:
@@ -152,7 +152,7 @@ class TestSpin:
 
     def test_spin_invalid(self):
         """Test that negative spins raise ValueError."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid spin value"):
             yuzuha.Spin(-1)
 
     def test_spin_repr(self):
@@ -193,13 +193,18 @@ class TestSpin:
         assert not (yuzuha.Spin(1) < yuzuha.Spin(1))
 
         spins = [yuzuha.Spin(3), yuzuha.Spin(1), yuzuha.Spin(0), yuzuha.Spin(2)]
-        assert sorted(spins) == [yuzuha.Spin(0), yuzuha.Spin(1), yuzuha.Spin(2), yuzuha.Spin(3)]
+        assert sorted(spins) == [
+            yuzuha.Spin(0),
+            yuzuha.Spin(1),
+            yuzuha.Spin(2),
+            yuzuha.Spin(3),
+        ]
 
     def test_spin_frozen(self):
         """Spin instances are immutable: attribute assignment raises AttributeError."""
         j = yuzuha.Spin(1)
         with pytest.raises(AttributeError):
-            j.new_attr = 42
+            j.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestEdge:
@@ -269,7 +274,7 @@ class TestEdge:
         """Edge instances are immutable: attribute assignment raises AttributeError."""
         edge = yuzuha.Edge.incoming(yuzuha.Spin(1))
         with pytest.raises(AttributeError):
-            edge.new_attr = 42
+            edge.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestCGSpec:
@@ -393,7 +398,7 @@ class TestCGSpec:
             ]
         )
         with pytest.raises(AttributeError):
-            spec.new_attr = 42
+            spec.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestContraction:
@@ -438,4 +443,4 @@ class TestContraction:
         """Contraction instances are immutable: attribute assignment raises AttributeError."""
         c = yuzuha.Contraction([2], [0])
         with pytest.raises(AttributeError):
-            c.new_attr = 42
+            c.new_attr = 42  # type: ignore[attr-defined]

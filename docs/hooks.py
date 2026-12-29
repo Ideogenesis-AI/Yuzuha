@@ -9,10 +9,9 @@ To enable debug logging for bullet list conversions, set the environment variabl
 Logs are written to: .logging/hooks.log
 """
 
-import re
 import os
+import re
 from datetime import datetime
-
 
 # Global counter for tracking hook invocations
 _bullet_fix_counter = 0
@@ -37,8 +36,6 @@ def on_post_page(output, page, config):
     This runs after the page HTML is generated and converts any markdown-style
     bullet lists (- item) that appear in parameter tables to proper <ul>/<li> tags.
     """
-    global _bullet_fix_counter
-
     # Initialize log for this build session
     if _debug_logging and _bullet_fix_counter == 0:
         print(f"[YUZUHA_HOOKS_DEBUG] Logging enabled - writing to {_log_file_path}")
@@ -57,7 +54,7 @@ def on_post_page(output, page, config):
             _log(f"\n{'-' * 80}")
             _log(f"Match #{_bullet_fix_counter} - Page: {page.file.src_path}")
             _log(f"{'-' * 80}")
-            _log(f"Original content (first 300 chars):")
+            _log("Original content (first 300 chars):")
             _log(content[:300].replace("\n", "\\n"))
             if len(content) > 300:
                 _log(f"... (total length: {len(content)} chars)")
@@ -71,7 +68,7 @@ def on_post_page(output, page, config):
         new_lines = []
         in_list = False
         list_items = []
-        preamble_lines = []
+        preamble_lines: list[str] = []
 
         for line in lines:
             line_text = re.sub(r"<[^>]+>", "", line)
@@ -120,7 +117,7 @@ def on_post_page(output, page, config):
         result = "\n".join(new_lines)
 
         if _debug_logging:
-            _log(f"\nConverted to HTML (first 300 chars):")
+            _log("\nConverted to HTML (first 300 chars):")
             _log(result[:300].replace("\n", "\\n"))
             if len(result) > 300:
                 _log(f"... (total length: {len(result)} chars)")

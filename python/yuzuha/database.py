@@ -24,7 +24,7 @@ this module reports its progress through the `logging` module.
 """
 
 import logging
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from .yuzuha import Spin, _startup_database
 
@@ -41,10 +41,10 @@ def _describe(spins) -> str:
 
 
 def startup_database(
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     log_level: int = logging.INFO,
-    special_spins: Optional[Sequence[int]] = None,
-    general_spins: Optional[Sequence[int]] = None,
+    special_spins: Sequence[int] | None = None,
+    general_spins: Sequence[int] | None = None,
 ) -> None:
     """
     Pre-compute and cache CG bases for commonly used spin configurations.
@@ -112,7 +112,8 @@ def startup_database(
             if order == 3:
                 logger.info("Computing 3rd order bases...")
                 logger.info(
-                    f"  Configuration: one spin ∈ {{{special_range}}}, two spins ∈ {{{general_range}}}"
+                    f"  Configuration: one spin ∈ {{{special_range}}}, "
+                    f"two spins ∈ {{{general_range}}}"
                 )
             else:
                 logger.info("\nComputing 4th order bases...")
