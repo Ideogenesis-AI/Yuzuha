@@ -18,9 +18,9 @@
 """
 Pre-computation of the CG basis database.
 
-`startup_database` sweeps a grid of spin configurations and warms the cache.
-Its default grid takes a long time, so these tests pass narrow `special_spins`
-and `general_spins` ranges; the control flow being exercised is the same.
+``startup_database`` sweeps a grid of spin configurations and warms the cache.
+Its default grid takes a long time, so these tests pass narrow ``special_spins``
+and ``general_spins`` ranges; the control flow being exercised is the same.
 """
 
 import logging

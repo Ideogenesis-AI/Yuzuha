@@ -655,7 +655,7 @@ impl PyContraction {
     /// Raises
     /// ------
     /// ValueError
-    ///     If `axes_a` and `axes_b` do not have the same length.
+    ///     If ``axes_a`` and ``axes_b`` do not have the same length.
     #[new]
     fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> PyResult<Self> {
         if axes_a.len() != axes_b.len() {
@@ -965,10 +965,9 @@ fn compute_rsymbol<'py>(
 /// Returns
 /// -------
 /// numpy.ndarray
-///     The canonical basis transformation matrix. Shape depends on the CGSpec:
-///     - For n external edges with spins j_i, shape is [d_1, d_2, ..., d_n, om_dim]
-///       where d_i = 2*j_i + 1 is the dimension of the i-th edge, and om_dim
-///       is the outer multiplicity dimension.
+///     Real array of shape ``(d_0, d_1, ..., d_{n-1}, om_dim)`` and dtype
+///     ``float64``, where ``d_i = 2*j_i + 1`` is the dimension of the i-th
+///     edge and ``om_dim`` is the outer multiplicity dimension.
 ///
 /// Raises
 /// ------

@@ -18,13 +18,13 @@
 """
 Translation of Rust errors into Python exceptions.
 
-Every `YuzuhaError` variant the Rust core can produce is mapped to a Python
-exception by `impl From<YuzuhaError> for PyErr` in `src/bindings.rs`. These
-tests pin that mapping: invalid *input* becomes `ValueError`, while failures of
-the surrounding machinery become `RuntimeError`.
+Every ``YuzuhaError`` variant the Rust core can produce is mapped to a Python
+exception by ``impl From<YuzuhaError> for PyErr`` in ``src/bindings.rs``. These
+tests pin that mapping: invalid *input* becomes ``ValueError``, while failures of
+the surrounding machinery become ``RuntimeError``.
 
-Two variants are deliberately absent. `InvalidMagneticNumber` can only come from
-`MagneticNumber::new`, and `TriangleViolation` is never constructed at all;
+Two variants are deliberately absent. ``InvalidMagneticNumber`` can only come from
+``MagneticNumber::new``, and ``TriangleViolation`` is never constructed at all;
 neither type is part of the Python surface, so no call can reach those arms.
 """
 

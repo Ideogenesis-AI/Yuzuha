@@ -450,7 +450,7 @@ class Contraction:
     Raises
     ------
     ValueError
-        If `axes_a` and `axes_b` do not have the same length.
+        If ``axes_a`` and ``axes_b`` do not have the same length.
 
     Examples
     --------

@@ -18,15 +18,15 @@
 """
 Cache location and lifecycle management.
 
-`get_cache_dir` consults four sources in priority order: the thread-local
-override installed by `TestCacheContext`, the process-wide override set by
-`set_cache_path`, the `YUZUHA_CACHE_PATH` environment variable, and finally
-`.yuzuha/` in the working directory. The global caches must notice when that
+``get_cache_dir`` consults four sources in priority order: the thread-local
+override installed by ``TestCacheContext``, the process-wide override set by
+``set_cache_path``, the ``YUZUHA_CACHE_PATH`` environment variable, and finally
+``.yuzuha/`` in the working directory. The global caches must notice when that
 answer changes and reconnect.
 
-The session-wide `isolated_cache` fixture in `conftest.py` sets
-`YUZUHA_CACHE_PATH`, so tests that need a different priority level clear it
-explicitly with `monkeypatch`.
+The session-wide ``isolated_cache`` fixture in ``conftest.py`` sets
+``YUZUHA_CACHE_PATH``, so tests that need a different priority level clear it
+explicitly with ``monkeypatch``.
 """
 
 import sys

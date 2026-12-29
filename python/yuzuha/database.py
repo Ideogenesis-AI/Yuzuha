@@ -20,7 +20,7 @@ Database utilities for CG basis caching.
 
 This module provides functions to pre-build and cache commonly used
 CG bases to improve runtime performance. The sweep itself runs in Rust;
-this module reports its progress through the `logging` module.
+this module reports its progress through the ``logging`` module.
 """
 
 import logging
