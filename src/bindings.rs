@@ -22,7 +22,9 @@
 
 use std::path::PathBuf;
 
-use numpy::{PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3};
+use numpy::{
+    PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArrayDyn,
+};
 use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -62,11 +64,16 @@ impl From<YuzuhaError> for PyErr {
             YuzuhaError::InvalidContraction(msg) => {
                 PyValueError::new_err(format!("Invalid contraction: {msg}"))
             }
+            YuzuhaError::IncompatibleEdges(j1, j2) => PyValueError::new_err(format!(
+                "Incompatible edge spins for contraction: J1={j1}, J2={j2}"
+            )),
             YuzuhaError::IndexOutOfBounds(idx, len) => PyIndexError::new_err(format!(
-                "Edge index {idx} out of bounds (number of edges: {len})"
+                "Edge axis {idx} out of bounds (number of edges: {len})"
             )),
             YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
-            _ => PyRuntimeError::new_err(format!("Yuzuha error: {err}")),
+            YuzuhaError::EdgeNotFound(_) | YuzuhaError::DimensionMismatch { .. } => {
+                PyRuntimeError::new_err(format!("Yuzuha error: {err}"))
+            }
         }
     }
 }
@@ -317,7 +324,7 @@ impl PyDirection {
     }
 }
 
-/// Python wrapper for Edge (tensor index)
+/// Python wrapper for Edge (spin with direction)
 ///
 /// Represents a tensor edge with a spin quantum number and direction.
 ///
@@ -446,8 +453,13 @@ impl PyEdge {
 /// Examples
 /// --------
 /// >>> import yuzuha
-/// >>> j = yuzuha.Spin(1)
-/// >>> edges = [yuzuha.Edge.incoming(j), yuzuha.Edge.incoming(j), yuzuha.Edge.outgoing(j)]
+/// >>> j_half = yuzuha.Spin(1)
+/// >>> j1 = yuzuha.Spin(2)
+/// >>> edges = [
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
 /// >>> spec = yuzuha.CGSpec.from_edges(edges)
 /// >>> print(spec.num_external())
 /// 3
@@ -555,7 +567,7 @@ impl PyCGSpec {
     /// Parameters
     /// ----------
     /// axes : list[int]
-    ///     Indices of edges whose direction should be flipped.
+    ///     Axes of edges whose direction should be flipped.
     ///
     /// Returns
     /// -------
@@ -564,8 +576,8 @@ impl PyCGSpec {
     ///
     /// Raises
     /// ------
-    /// ValueError
-    ///     If any axis index is out of bounds.
+    /// IndexError
+    ///     If any axis is out of bounds.
     ///
     /// Examples
     /// --------
@@ -631,19 +643,31 @@ impl PyContraction {
     /// Parameters
     /// ----------
     /// axes_a : list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     /// axes_b : list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     ///
     /// Returns
     /// -------
     /// Contraction
     ///     A new Contraction specification.
+    ///
+    /// Raises
+    /// ------
+    /// ValueError
+    ///     If ``axes_a`` and ``axes_b`` do not have the same length.
     #[new]
-    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> Self {
-        PyContraction {
-            inner: RustContraction::new(&axes_a, &axes_b),
+    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> PyResult<Self> {
+        if axes_a.len() != axes_b.len() {
+            return Err(PyValueError::new_err(format!(
+                "Contraction axes must have same length: got {} and {}",
+                axes_a.len(),
+                axes_b.len()
+            )));
         }
+        Ok(PyContraction {
+            inner: RustContraction::new(&axes_a, &axes_b),
+        })
     }
 
     /// Get the axes from the first tensor.
@@ -651,7 +675,7 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     #[getter]
     fn axes_a(&self) -> Vec<usize> {
         self.inner.axes_a.clone()
@@ -662,7 +686,7 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     #[getter]
     fn axes_b(&self) -> Vec<usize> {
         self.inner.axes_b.clone()
@@ -715,10 +739,11 @@ impl PyContraction {
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -750,24 +775,8 @@ fn compute_xsymbol<'py>(
         spec_b.inner.clone(),
         contraction.inner.clone(),
     );
-    let result = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
-}
-
-fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
-    (
-        PyArray3::from_owned_array(py, x.data),
-        PyCGSpec { inner: x.spec_c },
-    )
-}
-
-fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
-    (
-        PyArray2::from_owned_array(py, r.data),
-        PyCGSpec {
-            inner: r.spec_permuted,
-        },
-    )
+    let xsymbol = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute X-symbol for tensor network contraction, with caching.
@@ -793,10 +802,11 @@ fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGS
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -828,8 +838,8 @@ fn fetch_xsymbol<'py>(
         spec_b.inner.clone(),
         contraction.inner.clone(),
     );
-    let result = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
+    let xsymbol = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation, with caching.
@@ -844,8 +854,8 @@ fn fetch_xsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -854,10 +864,10 @@ fn fetch_xsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -874,8 +884,8 @@ fn fetch_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation.
@@ -889,8 +899,8 @@ fn fetch_rsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -901,10 +911,10 @@ fn fetch_rsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -928,8 +938,8 @@ fn compute_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute canonical basis data for a coupled gauge tree.
@@ -949,17 +959,14 @@ fn compute_rsymbol<'py>(
 /// Returns
 /// -------
 /// numpy.ndarray
-///     The canonical basis transformation matrix. Shape depends on the CGSpec:
-///     - For n external edges with spins j_i, shape is [d_1, d_2, ..., d_n, om_dim]
-///       where d_i = 2*j_i + 1 is the dimension of the i-th edge, and om_dim
-///       is the outer multiplicity dimension.
+///     Real array of shape ``(d_0, d_1, ..., d_{n-1}, om_dim)`` and dtype
+///     ``float64``, where ``d_i = 2*j_i + 1`` is the dimension of the i-th
+///     edge and ``om_dim`` is the outer multiplicity dimension.
 ///
 /// Raises
 /// ------
 /// ValueError
 ///     If the CGSpec has fewer than 2 external edges.
-/// RuntimeError
-///     If computation fails.
 ///
 /// Examples
 /// --------
@@ -968,16 +975,17 @@ fn compute_rsymbol<'py>(
 /// >>> spec = yuzuha.CGSpec.from_edges([
 /// ...     yuzuha.Edge.incoming(j_half),
 /// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.incoming(j_half)
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
 /// ... ])
 /// >>> basis = yuzuha.canonical_basis(spec)
 /// >>> print(basis.shape)
-/// (2, 2, 2, 2)
+/// (2, 2, 2, 2, 2)
 #[pyfunction]
 fn canonical_basis<'py>(py: Python<'py>, spec: &PyCGSpec) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_build_canonical_basis_data(&s))?;
-    Ok(PyArrayDyn::from_owned_array(py, result))
+    let basis = py.detach(move || rust_build_canonical_basis_data(&s))?;
+    Ok(PyArrayDyn::from_owned_array(py, basis))
 }
 
 /// Return the Frobenius-Schur phase ``(-1)^{2j}`` for a single spin.
@@ -1084,14 +1092,6 @@ fn clear_symbol_caches() -> PyResult<()> {
     Ok(cache::clear_symbol_caches()?)
 }
 
-fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
-    let dict = PyDict::new(py);
-    dict.set_item("size", stats.size)?;
-    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
-    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
-    Ok(dict)
-}
-
 /// Return statistics for all three caches.
 ///
 /// The keys are ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each mapping to
@@ -1128,8 +1128,8 @@ impl<T> std::ops::Deref for Handle<T> {
     }
 }
 
-/// Add the methods shared by the three cache classes, which wrap a ``Handle``,
-/// to a class's single ``#[pymethods]`` block.
+/// Add the methods shared by the three cache classes, which wrap a `Handle`,
+/// to a class's single `#[pymethods]` block.
 macro_rules! cache_class_methods {
     (impl $ty:ident { $($item:tt)* }) => {
         #[pymethods]
@@ -1201,7 +1201,7 @@ impl PyCgBasisCache {
     }
 
     /// Store a canonical basis for the given external spins.
-    fn store(&self, spins: Vec<PyRef<PySpin>>, data: numpy::PyReadonlyArrayDyn<f64>) -> PyResult<()> {
+    fn store(&self, spins: Vec<PyRef<PySpin>>, data: PyReadonlyArrayDyn<f64>) -> PyResult<()> {
         let spins: Vec<RustSpin> = spins.iter().map(|s| s.inner).collect();
         Ok(self.inner.store(&spins, &data.as_array().to_owned())?)
     }
@@ -1356,6 +1356,147 @@ impl PyTestCacheGuard {
 // Database pre-computation
 // ---------------------------------------------------------------------------
 
+/// Run the canonical basis pre-computation, reporting events to ``callback``.
+///
+/// Backs ``yuzuha.startup_database``. Each event is a tuple whose first
+/// element names its kind: ``('phase', order, total)``,
+/// ``('progress', order, index, total, spins, shape)``,
+/// ``('skipped', order, spins, message)``, ``('failed', order, spins, message)``
+/// or ``('done', attempted, succeeded, failed)``. Returns
+/// ``(attempted, succeeded, failed)``. If the callback raises, later events
+/// are not delivered and the exception propagates after the sweep.
+#[pyfunction(name = "_startup_database")]
+fn startup_database_raw(
+    py: Python<'_>,
+    special_spins: Vec<i32>,
+    general_spins: Vec<i32>,
+    callback: Bound<'_, PyAny>,
+) -> PyResult<(usize, usize, usize)> {
+    let config = StartupConfig::from_doubled(&special_spins, &general_spins)?;
+    let callback = callback.unbind();
+    let (report, callback_error) = py.detach(|| {
+        let mut callback_error: Option<PyErr> = None;
+        let report = database::startup_database(&config, |event| {
+            if callback_error.is_none() {
+                callback_error = Python::attach(|py| {
+                    let py_event = startup_event_to_py(py, event)?;
+                    callback.bind(py).call1((py_event,))?;
+                    Ok(())
+                })
+                .err();
+            }
+        });
+        (report, callback_error)
+    });
+    match callback_error {
+        Some(err) => Err(err),
+        None => Ok((report.attempted, report.succeeded, report.failed)),
+    }
+}
+
+/// Yuzuha: SU(2) X-symbols for Tensor Networks
+///
+/// A library for computing SU(2) X-symbols (recoupling coefficients) for
+/// arbitrary tensor network contractions using left-associative fusion trees.
+///
+/// Features
+/// --------
+/// - Compute X-symbols for arbitrary tensor network contractions
+/// - Compute R-symbols for tensor edge permutations
+/// - Persistent SQLite caching of canonical bases, X-symbols and R-symbols
+/// - Thread-safe database connection management
+/// - Real-valued Condon-Shortley convention for CG coefficients
+///
+/// Configuration
+/// -------------
+/// Set the cache directory with set_cache_path or the YUZUHA_CACHE_PATH
+/// environment variable. All cache databases will be stored in this directory:
+/// - cgbasis.db (canonical basis cache)
+/// - xsymbol.db (X-symbol cache)
+/// - rsymbol.db (R-symbol cache)
+/// Default directory: .yuzuha/
+///
+/// Examples
+/// --------
+/// >>> import yuzuha
+/// >>> # Create spins
+/// >>> j_half = yuzuha.Spin(1)  # j=1/2
+/// >>> j1 = yuzuha.Spin(2)      # j=1
+/// >>>
+/// >>> # Create edges
+/// >>> edges_a = [
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
+/// >>> edges_b = [
+/// ...     yuzuha.Edge.incoming(j1),
+/// ...     yuzuha.Edge.outgoing(j_half),
+/// ...     yuzuha.Edge.outgoing(j_half),
+/// ... ]
+/// >>> spec_a = yuzuha.CGSpec.from_edges(edges_a)
+/// >>> spec_b = yuzuha.CGSpec.from_edges(edges_b)
+/// >>>
+/// >>> # Compute X-symbol, with caching
+/// >>> contraction = yuzuha.Contraction([2], [0])
+/// >>> x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+#[pymodule]
+fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PyDirection>()?;
+    m.add_class::<PySpin>()?;
+    m.add_class::<PyEdge>()?;
+    m.add_class::<PyCGSpec>()?;
+    m.add_class::<PyContraction>()?;
+    m.add_class::<PyCgBasisCache>()?;
+    m.add_class::<PyXSymbolCache>()?;
+    m.add_class::<PyRSymbolCache>()?;
+    m.add_class::<PyTestCacheGuard>()?;
+    m.add_function(wrap_pyfunction!(compute_xsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_rsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(fetch_xsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(fetch_rsymbol, m)?)?;
+    m.add_function(wrap_pyfunction!(canonical_basis, m)?)?;
+    m.add_function(wrap_pyfunction!(fs_phase_for_spin, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_conjugate, m)?)?;
+    m.add_function(wrap_pyfunction!(set_cache_path, m)?)?;
+    m.add_function(wrap_pyfunction!(get_cache_dir, m)?)?;
+    m.add_function(wrap_pyfunction!(reset_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(clear_all_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(clear_symbol_caches, m)?)?;
+    m.add_function(wrap_pyfunction!(get_cache_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(format_cache_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(startup_database_raw, m)?)?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Private helpers
+// ---------------------------------------------------------------------------
+
+fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
+    (
+        PyArray3::from_owned_array(py, x.data),
+        PyCGSpec { inner: x.spec_c },
+    )
+}
+
+fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
+    (
+        PyArray2::from_owned_array(py, r.data),
+        PyCGSpec {
+            inner: r.spec_permuted,
+        },
+    )
+}
+
+fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("size", stats.size)?;
+    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
+    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
+    Ok(dict)
+}
+
 fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
     PyErr::from(err.clone()).value(py).to_string()
 }
@@ -1410,103 +1551,4 @@ fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<B
             ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
         }
     }
-}
-
-/// Run the canonical basis pre-computation, reporting events to ``callback``.
-///
-/// Backs ``yuzuha.startup_database``. Each event is a tuple whose first
-/// element names its kind: ``('phase', order, total)``,
-/// ``('progress', order, index, total, spins, shape)``,
-/// ``('skipped', order, spins, message)``, ``('failed', order, spins, message)``
-/// or ``('done', attempted, succeeded, failed)``. Returns
-/// ``(attempted, succeeded, failed)``. If the callback raises, later events
-/// are not delivered and the exception propagates after the sweep.
-#[pyfunction(name = "_startup_database")]
-fn startup_database_raw(
-    py: Python<'_>,
-    special_spins: Vec<i32>,
-    general_spins: Vec<i32>,
-    callback: Bound<'_, PyAny>,
-) -> PyResult<(usize, usize, usize)> {
-    let config = StartupConfig::from_doubled(&special_spins, &general_spins)?;
-    let mut callback_error: Option<PyErr> = None;
-    let report = database::startup_database(&config, |event| {
-        if callback_error.is_none() {
-            let delivered = startup_event_to_py(py, event).and_then(|e| callback.call1((e,)));
-            callback_error = delivered.err();
-        }
-    });
-    match callback_error {
-        Some(err) => Err(err),
-        None => Ok((report.attempted, report.succeeded, report.failed)),
-    }
-}
-
-/// Yuzuha: SU(2) X-symbols for Tensor Networks
-///
-/// A library for computing SU(2) X-symbols (recoupling coefficients) for
-/// arbitrary tensor network contractions using left-associative fusion trees.
-///
-/// Features
-/// --------
-/// - Compute X-symbols for arbitrary tensor network contractions
-/// - Compute R-symbols for tensor edge permutations
-/// - Persistent SQLite caching of canonical bases, X-symbols and R-symbols
-/// - Thread-safe database connection management
-/// - Real-valued Condon-Shortley convention for CG coefficients
-///
-/// Configuration
-/// -------------
-/// Set the cache directory with set_cache_path or the YUZUHA_CACHE_PATH
-/// environment variable. All cache databases will be stored in this directory:
-/// - cgbasis.db (canonical basis cache)
-/// - xsymbol.db (X-symbol cache)
-/// - rsymbol.db (R-symbol cache)
-/// Default directory: .yuzuha/
-///
-/// Examples
-/// --------
-/// >>> import yuzuha
-/// >>> # Create spins
-/// >>> j_half = yuzuha.Spin(1)  # j=1/2
-/// >>> j1 = yuzuha.Spin(2)      # j=1
-/// >>>
-/// >>> # Create edges
-/// >>> edges_a = [
-/// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.outgoing(j1)
-/// ... ]
-/// >>> spec_a = yuzuha.CGSpec.from_edges(edges_a)
-/// >>>
-/// >>> # Compute X-symbol, with caching
-/// >>> contraction = yuzuha.Contraction([2], [0])
-/// >>> x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
-#[pymodule]
-fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<PyDirection>()?;
-    m.add_class::<PySpin>()?;
-    m.add_class::<PyEdge>()?;
-    m.add_class::<PyCGSpec>()?;
-    m.add_class::<PyContraction>()?;
-    m.add_class::<PyCgBasisCache>()?;
-    m.add_class::<PyXSymbolCache>()?;
-    m.add_class::<PyRSymbolCache>()?;
-    m.add_class::<PyTestCacheGuard>()?;
-    m.add_function(wrap_pyfunction!(compute_xsymbol, m)?)?;
-    m.add_function(wrap_pyfunction!(compute_rsymbol, m)?)?;
-    m.add_function(wrap_pyfunction!(fetch_xsymbol, m)?)?;
-    m.add_function(wrap_pyfunction!(fetch_rsymbol, m)?)?;
-    m.add_function(wrap_pyfunction!(canonical_basis, m)?)?;
-    m.add_function(wrap_pyfunction!(fs_phase_for_spin, m)?)?;
-    m.add_function(wrap_pyfunction!(compute_conjugate, m)?)?;
-    m.add_function(wrap_pyfunction!(set_cache_path, m)?)?;
-    m.add_function(wrap_pyfunction!(get_cache_dir, m)?)?;
-    m.add_function(wrap_pyfunction!(reset_caches, m)?)?;
-    m.add_function(wrap_pyfunction!(clear_all_caches, m)?)?;
-    m.add_function(wrap_pyfunction!(clear_symbol_caches, m)?)?;
-    m.add_function(wrap_pyfunction!(get_cache_stats, m)?)?;
-    m.add_function(wrap_pyfunction!(format_cache_stats, m)?)?;
-    m.add_function(wrap_pyfunction!(startup_database_raw, m)?)?;
-    Ok(())
 }

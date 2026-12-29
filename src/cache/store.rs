@@ -49,6 +49,7 @@ pub(crate) struct DbHandle {
     conn: Mutex<Option<(PathBuf, Connection)>>,
 }
 
+/// Wrap a SQLite error in [`YuzuhaError::CacheError`] with a short context label.
 pub(crate) fn cache_error(context: &str) -> impl Fn(rusqlite::Error) -> YuzuhaError + '_ {
     move |e| YuzuhaError::CacheError(format!("{context}: {e}"))
 }
@@ -86,26 +87,6 @@ impl DbHandle {
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
-        // A panic while holding the lock cannot leave the connection half
-        // updated, so a poisoned lock is still safe to use.
-        self.conn
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
-    fn open(&self, path: &PathBuf) -> Result<Connection> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
-            })?;
-        }
-        let conn = Connection::open(path).map_err(cache_error("Failed to open database"))?;
-        conn.execute(self.schema, [])
-            .map_err(cache_error("Failed to create table"))?;
-        Ok(conn)
-    }
-
     /// Run `f` on the connection, opening it first if needed.
     ///
     /// The connection is reopened whenever the resolved path differs from the
@@ -118,7 +99,14 @@ impl DbHandle {
             .is_none_or(|(open_path, _)| *open_path != path)
         {
             *guard = None;
-            let conn = self.open(&path)?;
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| {
+                    YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
+                })?;
+            }
+            let conn = Connection::open(&path).map_err(cache_error("Failed to open database"))?;
+            conn.execute(self.schema, [])
+                .map_err(cache_error("Failed to create table"))?;
             *guard = Some((path, conn));
         }
         let (_, conn) = guard.as_ref().expect("connection was just opened");
@@ -163,6 +151,14 @@ impl DbHandle {
     pub(crate) fn close(&self) {
         *self.lock() = None;
     }
+
+    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
+        // A panic while holding the lock cannot leave the connection half
+        // updated, so a poisoned lock is still safe to use.
+        self.conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 }
 
 /// Management methods shared by the cache types, which all wrap a `db: DbHandle`.
@@ -175,16 +171,28 @@ macro_rules! impl_cache_management {
             }
 
             /// Delete all cached entries, keeping the file and schema.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or cleared.
             pub fn clear(&self) -> $crate::error::Result<()> {
                 self.db.clear()
             }
 
             /// Number of cached entries.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn size(&self) -> $crate::error::Result<usize> {
                 self.db.size()
             }
 
             /// Entry count, database path and file size.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn stats(&self) -> $crate::error::Result<$crate::cache::CacheStats> {
                 self.db.stats()
             }
@@ -237,14 +245,14 @@ pub(crate) fn encode_spec(spec: &CGSpec) -> (Vec<u8>, Vec<u8>) {
     (spins, dirs)
 }
 
-/// Indices as consecutive little-endian `u32`.
-pub(crate) fn encode_indices(indices: &[usize]) -> Result<Vec<u8>> {
-    let mut bytes = Vec::with_capacity(4 * indices.len());
-    for &i in indices {
-        let i = u32::try_from(i).map_err(|_| {
-            YuzuhaError::CacheError(format!("Index {i} does not fit the cache key"))
+/// Axes as consecutive little-endian `u32`.
+pub(crate) fn encode_axes(axes: &[usize]) -> Result<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(4 * axes.len());
+    for &axis in axes {
+        let axis = u32::try_from(axis).map_err(|_| {
+            YuzuhaError::CacheError(format!("Axis {axis} does not fit the cache key"))
         })?;
-        bytes.extend_from_slice(&i.to_le_bytes());
+        bytes.extend_from_slice(&axis.to_le_bytes());
     }
     Ok(bytes)
 }
@@ -322,7 +330,7 @@ mod tests {
         assert_eq!(spins, [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
         assert_eq!(dirs, [1, 1, 0xff]);
         // struct.pack('2I', 2, 0)
-        assert_eq!(encode_indices(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(encode_axes(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
     }
 
     #[test]

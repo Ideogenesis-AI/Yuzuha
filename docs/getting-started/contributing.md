@@ -22,7 +22,7 @@ useful with the following, which separates a convention mismatch from a genuine 
 The usual GitHub flow applies:
 
 1. Fork the repository on GitHub
-2. Create a branch for your change
+2. Create a branch from `develop` for your change
 3. Make your changes, adding tests where appropriate
 4. Run the test suite and ensure it passes
 5. Open a pull request with a clear description of your changes
@@ -85,12 +85,15 @@ only reach the public API. `resolve_cache_dir` in `src/cache/path.rs`, `encode_s
 **`tests/rust/`** holds tests of mathematical properties that span several functions:
 orthonormality of the canonical basis, unitarity of R-symbols, F-symbol and X-symbol
 consistency between equivalent contraction paths, Clebsch-Gordan values checked against
-published tables, and concurrency behaviour. These tests exercise the crate the way a
+published tables, and concurrency behavior. These tests exercise the crate the way a
 downstream user would, through `yuzuha::` imports only.
 
 Shared fixtures for the integration suite belong in `tests/rust/common.rs`. New
 integration files must be registered in `tests/rust.rs`, which is the single entry point
-Cargo compiles.
+Cargo compiles. Tests must never write to the default `.yuzuha/` cache: Rust tests that
+reach a cache hold a `TestCacheGuard`, while the Python suite is redirected by
+`tests/python/conftest.py` (with `TestCacheContext` available when a test needs a fresh
+cache of its own).
 
 ### Test Coverage
 
@@ -100,7 +103,7 @@ inline `#[cfg(test)]` modules, so a file cannot raise its score by testing its o
 code.
 
 ```bash
-# One-off tooling setup; Coverage.py comes with the dev extras
+# One-off tooling setup; Coverage.py comes with the dev dependency group
 cargo install cargo-llvm-cov
 rustup component add llvm-tools-preview
 
@@ -128,23 +131,28 @@ extension is slow and writes profile data on every run.
 When adding code, check the uncovered lines instead of the percentage. A few lines are
 genuinely unreachable and are expected to stay uncovered: the `?` arms on the infallible
 `build_cg3` in `src/builders/builders.rs`, and the `InvalidMagneticNumber`,
-`TriangleViolation` and `InvalidContraction` conversion arms in `src/bindings.rs`, which
-nothing in the crate ever constructs on a path reachable from Python.
+`TriangleViolation`, and `EdgeNotFound`/`DimensionMismatch` conversion arms in
+`src/bindings.rs`, which nothing in the crate ever constructs on a path reachable from
+Python.
 
 ## Code Style
 
-Run the formatters and linters before opening a pull request:
+Run the formatters, linters, and documentation checks before opening a pull request:
 
-- **Rust**: `cargo fmt --all` and `cargo clippy --all-targets --all-features -- -D warnings`
+- **Rust**: `cargo fmt --all`, `cargo clippy --all-targets --all-features -- -D warnings`,
+  and `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`
 - **Python**: `ruff format .`, `ruff check .`, and `mypy` (configured in `pyproject.toml`,
   installable via the `lint` dependency group)
+- **Docs**: `mkdocs serve` to preview the documentation site locally (installable via the
+  `docs` dependency group)
 
 ## Areas for Contribution
 
 Contributions are welcome anywhere, but these are the areas where help would make the
 most difference right now:
 
-- **Performance**: Algorithmic improvements to CG basis construction or OM enumeration
+- **Performance**: Algorithmic improvements to CG basis construction or outer-multiplicity
+  (OM) enumeration
 - **Testing**: Additional edge cases or stress tests
 - **Documentation**: Corrections, clarifications, or additional examples
 - **Feature requests**: New utility functions, additional cache backends, etc.

@@ -78,6 +78,15 @@ impl XSymbol {
 ///
 /// # Returns
 /// X-symbol with full OM index metadata: X[α, β, γ]
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::IndexOutOfBounds`] if any contraction
+/// axis is out of range, [`crate::error::YuzuhaError::IncompatibleEdges`] or
+/// [`crate::error::YuzuhaError::InvalidContraction`] if the contraction is
+/// invalid, or [`crate::error::YuzuhaError::InvalidCGTSpec`] if any input or
+/// output canonical basis cannot be built.
+// The internal `expect` reshapes a contraction whose rank is guaranteed to be 3.
+#[allow(clippy::missing_panics_doc)]
 pub fn compute_xsymbol(
     spec_a: &CGSpec,
     spec_b: &CGSpec,
@@ -138,10 +147,11 @@ pub fn compute_xsymbol(
         &basis_c_external_axes,
     );
 
-    // x_tensor now has shape [om_a, om_b, om_c]
+    // Contracting all external axes of `contracted` and `basis_c` leaves only
+    // the three OM axes (om_a, om_b, om_c), so the tensor is always 3D.
     let x_data = x_tensor
         .into_dimensionality::<ndarray::Ix3>()
-        .expect("X-symbol should be 3-dimensional");
+        .expect("contracting all external axes leaves only the three OM axes");
 
     Ok(XSymbol {
         data: x_data,
@@ -163,14 +173,14 @@ fn build_output_spec(
     // Collect uncontracted edges from A and B
     let mut output_edges = Vec::new();
 
-    for (idx, edge) in spec_a.edges.iter().enumerate() {
-        if !contracted_a.contains(&idx) {
+    for (axis, edge) in spec_a.edges.iter().enumerate() {
+        if !contracted_a.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
 
-    for (idx, edge) in spec_b.edges.iter().enumerate() {
-        if !contracted_b.contains(&idx) {
+    for (axis, edge) in spec_b.edges.iter().enumerate() {
+        if !contracted_b.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
@@ -216,11 +226,13 @@ mod tests {
 
     #[test]
     fn test_xsymbol_basic() {
+        let _guard = crate::builders::TestCacheGuard::new();
+
         let j_half = Spin::new(1).unwrap(); // j=1/2
         let j1 = Spin::new(2).unwrap(); // j=1
 
-        // Need at least 3 edges for canonical basis
-        // Use j=1/2 ⊗ j=1/2 ⊗ j=1 which can couple to j=0
+        // Two 3-edge specs (j=1/2 ⊗ j=1/2 → j=1 and j=1 → j=1/2 ⊗ j=1/2)
+        // contracted over the shared j=1 edge.
         let spec_a = CGSpec::from_edges(vec![
             Edge::incoming(j_half),
             Edge::incoming(j_half),

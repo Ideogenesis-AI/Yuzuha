@@ -45,7 +45,7 @@
 //! let spec_a = CGSpec::from_edges(vec![
 //!     Edge::incoming(j_half),
 //!     Edge::incoming(j_half),
-//!     Edge::incoming(j1),
+//!     Edge::outgoing(j1),
 //! ]).unwrap();
 //!
 //! let spec_b = CGSpec::from_edges(vec![

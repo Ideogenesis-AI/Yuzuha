@@ -21,7 +21,7 @@
 //! phase picked up relative to the conjugate of the canonical spec. The phase is
 //! the product of `(-1)^{2j}` over edges whose direction disagrees with the
 //! canonical pattern, so it is always ±1, and conjugating twice must restore the
-//! original directions with the two phases cancelling.
+//! original directions with the two phases canceling.
 
 use yuzuha::builders::dualize::compute_conjugate;
 use yuzuha::core::{CGSpec, Edge};

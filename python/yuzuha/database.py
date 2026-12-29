@@ -20,13 +20,19 @@ Database utilities for CG basis caching.
 
 This module provides functions to pre-build and cache commonly used
 CG bases to improve runtime performance. The sweep itself runs in Rust;
-this module reports its progress through the `logging` module.
+this module reports its progress through the ``logging`` module.
 """
 
 import logging
 from collections.abc import Sequence
 
 from .yuzuha import Spin, _startup_database
+
+__all__ = [
+    "DEFAULT_GENERAL_SPINS",
+    "DEFAULT_SPECIAL_SPINS",
+    "startup_database",
+]
 
 # Spin(n) represents j = n/2, so Spin(1) is j=1/2 and Spin(6) is j=3.
 DEFAULT_SPECIAL_SPINS = (1, 2)

@@ -28,6 +28,7 @@ import struct
 
 import numpy as np
 import yuzuha
+from yuzuha.cache import get_cgbasis_cache, get_rsymbol_cache, get_xsymbol_cache
 
 
 class TestXSymbolCaching:
@@ -133,8 +134,9 @@ class TestXSymbolCaching:
             x1, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction1)
             x2, _ = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction2)
 
-            # Results should be different (different contractions)
+            # Results should be different and stored as separate entries
             assert not np.allclose(x1, x2)
+            assert get_xsymbol_cache().size() == 2
 
     def test_different_spins_different_keys(self):
         """Test that different edge spins produce different cache entries."""
@@ -182,8 +184,6 @@ class TestXSymbolCaching:
             yuzuha.fetch_xsymbol(spec_a2, spec_b2, contraction)
 
             # Verify both are cached separately
-            from yuzuha.cache import get_xsymbol_cache
-
             cache = get_xsymbol_cache()
             assert cache.size() == 2  # Two distinct cache entries
 
@@ -224,12 +224,9 @@ class TestXSymbolCaching:
             yuzuha.fetch_xsymbol(spec_a1, spec_b, contraction)
             yuzuha.fetch_xsymbol(spec_a2, spec_b, contraction)
 
-            # Results may be different (different topologies)
-            # At minimum, they should be separately cached
-            from yuzuha.cache import get_xsymbol_cache
-
+            # Verify both are cached separately
             cache = get_xsymbol_cache()
-            assert cache.size() >= 2
+            assert cache.size() == 2
 
     def test_cache_isolation_between_contexts(self):
         """Test that different TestCacheContext instances are isolated."""
@@ -257,16 +254,12 @@ class TestXSymbolCaching:
         # First context
         with yuzuha.TestCacheContext():
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
-            from yuzuha.cache import get_xsymbol_cache
-
             cache1 = get_xsymbol_cache()
             size1 = cache1.size()
             assert size1 == 1
 
         # Second context (should be empty)
         with yuzuha.TestCacheContext():
-            from yuzuha.cache import get_xsymbol_cache
-
             cache2 = get_xsymbol_cache()
             size2 = cache2.size()
             assert size2 == 0
@@ -299,8 +292,6 @@ class TestXSymbolCaching:
 
             # Overwrite the entry with a value no computation would produce;
             # a hit has to return it verbatim.
-            from yuzuha.cache import get_xsymbol_cache
-
             sentinel = np.full_like(x1, 42.0)
             get_xsymbol_cache().store(spec_a, spec_b, contraction, sentinel, spec_c)
 
@@ -382,8 +373,6 @@ class TestRSymbolCaching:
             yuzuha.fetch_rsymbol(spec, permutation2)
 
             # Verify both are cached separately
-            from yuzuha.cache import get_rsymbol_cache
-
             cache = get_rsymbol_cache()
             assert cache.size() == 2  # Two distinct cache entries
 
@@ -418,8 +407,9 @@ class TestRSymbolCaching:
             r1, _ = yuzuha.fetch_rsymbol(spec1, permutation1)
             r2, _ = yuzuha.fetch_rsymbol(spec2, permutation2)
 
-            # Results should be different (different specs)
+            # Results should be different and stored as separate entries
             assert r1.shape != r2.shape
+            assert get_rsymbol_cache().size() == 2
 
     def test_identity_permutation(self):
         """Test that identity permutation is cached correctly."""
@@ -463,16 +453,12 @@ class TestRSymbolCaching:
         # First context
         with yuzuha.TestCacheContext():
             yuzuha.fetch_rsymbol(spec, permutation)
-            from yuzuha.cache import get_rsymbol_cache
-
             cache1 = get_rsymbol_cache()
             size1 = cache1.size()
             assert size1 == 1
 
         # Second context (should be empty)
         with yuzuha.TestCacheContext():
-            from yuzuha.cache import get_rsymbol_cache
-
             cache2 = get_rsymbol_cache()
             size2 = cache2.size()
             assert size2 == 0
@@ -495,8 +481,6 @@ class TestRSymbolCaching:
 
             # Overwrite the entry with a value no computation would produce;
             # a hit has to return it verbatim.
-            from yuzuha.cache import get_rsymbol_cache
-
             sentinel = np.full_like(r1, 42.0)
             get_rsymbol_cache().store(spec, permutation, sentinel, spec_permuted)
 
@@ -534,8 +518,6 @@ class TestCacheUtilities:
             # Compute to populate cache
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
 
-            from yuzuha.cache import get_xsymbol_cache
-
             cache = get_xsymbol_cache()
             assert cache.size() == 1
 
@@ -561,8 +543,6 @@ class TestCacheUtilities:
             # Compute to populate cache
             yuzuha.fetch_rsymbol(spec, permutation)
 
-            from yuzuha.cache import get_rsymbol_cache
-
             cache = get_rsymbol_cache()
             assert cache.size() == 1
 
@@ -575,8 +555,6 @@ class TestCacheUtilities:
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
-
-            from yuzuha.cache import get_xsymbol_cache
 
             cache = get_xsymbol_cache()
             assert cache.size() == 0
@@ -658,26 +636,22 @@ class TestCacheStats:
     def test_xsymbol_stats_does_not_deadlock(self):
         """stats() on XSymbolCache must return without deadlocking."""
         with yuzuha.TestCacheContext():
-            from yuzuha.cache import get_xsymbol_cache
-
             cache = get_xsymbol_cache()
-            result = cache.stats()
-            assert isinstance(result, dict)
-            assert "size" in result
-            assert "db_path" in result
-            assert "db_size_bytes" in result
+            stats = cache.stats()
+            assert isinstance(stats, dict)
+            assert "size" in stats
+            assert "db_path" in stats
+            assert "db_size_bytes" in stats
 
     def test_rsymbol_stats_does_not_deadlock(self):
         """stats() on RSymbolCache must return without deadlocking."""
         with yuzuha.TestCacheContext():
-            from yuzuha.cache import get_rsymbol_cache
-
             cache = get_rsymbol_cache()
-            result = cache.stats()
-            assert isinstance(result, dict)
-            assert "size" in result
-            assert "db_path" in result
-            assert "db_size_bytes" in result
+            stats = cache.stats()
+            assert isinstance(stats, dict)
+            assert "size" in stats
+            assert "db_path" in stats
+            assert "db_size_bytes" in stats
 
     def test_get_cache_stats_does_not_deadlock(self):
         """get_cache_stats() must return without deadlocking."""
@@ -718,8 +692,6 @@ class TestCacheStats:
             )
             contraction = yuzuha.Contraction([2], [0])
 
-            from yuzuha.cache import get_xsymbol_cache
-
             cache = get_xsymbol_cache()
 
             assert cache.stats()["size"] == 0
@@ -755,8 +727,6 @@ class TestUncachedCompute:
     """compute_* never touches the symbol caches."""
 
     def test_compute_writes_no_symbol_entries(self):
-        from yuzuha.cache import get_rsymbol_cache, get_xsymbol_cache
-
         with yuzuha.TestCacheContext():
             yuzuha.compute_xsymbol(*_xsymbol_inputs())
             yuzuha.compute_rsymbol(*_rsymbol_inputs())
@@ -764,8 +734,6 @@ class TestUncachedCompute:
             assert get_rsymbol_cache().size() == 0
 
     def test_compute_ignores_cached_entries(self):
-        from yuzuha.cache import get_xsymbol_cache
-
         with yuzuha.TestCacheContext():
             spec_a, spec_b, contraction = _xsymbol_inputs()
             x, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
@@ -780,8 +748,6 @@ class TestContextIsolatesAllCaches:
     """TestCacheContext redirects the Rust-managed canonical basis cache too."""
 
     def test_cgbasis_lives_in_the_temporary_directory(self):
-        from yuzuha.cache import get_cgbasis_cache
-
         with yuzuha.TestCacheContext() as ctx:
             assert ctx.temp_dir is not None
             yuzuha.fetch_xsymbol(*_xsymbol_inputs())
@@ -796,8 +762,6 @@ class TestContextIsolatesAllCaches:
             assert get_cgbasis_cache().size() == 0
 
     def test_clear_symbol_caches_keeps_the_bases(self):
-        from yuzuha.cache import get_cgbasis_cache, get_xsymbol_cache
-
         with yuzuha.TestCacheContext():
             yuzuha.fetch_xsymbol(*_xsymbol_inputs())
             bases = get_cgbasis_cache().size()
@@ -808,6 +772,35 @@ class TestContextIsolatesAllCaches:
 
             yuzuha.clear_all_caches()
             assert get_cgbasis_cache().size() == 0
+
+
+XSYMBOL_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS xsymbol_cache (
+        spec_a_spins BLOB NOT NULL,
+        spec_a_dirs BLOB NOT NULL,
+        spec_b_spins BLOB NOT NULL,
+        spec_b_dirs BLOB NOT NULL,
+        contraction_axes_a BLOB NOT NULL,
+        contraction_axes_b BLOB NOT NULL,
+        x_data BLOB NOT NULL,
+        spec_c_spins BLOB NOT NULL,
+        spec_c_dirs BLOB NOT NULL,
+        PRIMARY KEY (spec_a_spins, spec_a_dirs, spec_b_spins, spec_b_dirs,
+                     contraction_axes_a, contraction_axes_b)
+    )
+"""
+
+RSYMBOL_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS rsymbol_cache (
+        spec_spins BLOB NOT NULL,
+        spec_dirs BLOB NOT NULL,
+        permutation BLOB NOT NULL,
+        r_data BLOB NOT NULL,
+        spec_permuted_spins BLOB NOT NULL,
+        spec_permuted_dirs BLOB NOT NULL,
+        PRIMARY KEY (spec_spins, spec_dirs, permutation)
+    )
+"""
 
 
 class TestOnDiskCompatibility:
@@ -894,32 +887,3 @@ class TestOnDiskCompatibility:
             assert axes_a == struct.pack("1I", 2)
             assert c_dirs == self._pack_spec(spec_c)[1]
             assert np.array_equal(np.load(io.BytesIO(x_data), allow_pickle=False), x)
-
-
-XSYMBOL_SCHEMA = """
-    CREATE TABLE IF NOT EXISTS xsymbol_cache (
-        spec_a_spins BLOB NOT NULL,
-        spec_a_dirs BLOB NOT NULL,
-        spec_b_spins BLOB NOT NULL,
-        spec_b_dirs BLOB NOT NULL,
-        contraction_axes_a BLOB NOT NULL,
-        contraction_axes_b BLOB NOT NULL,
-        x_data BLOB NOT NULL,
-        spec_c_spins BLOB NOT NULL,
-        spec_c_dirs BLOB NOT NULL,
-        PRIMARY KEY (spec_a_spins, spec_a_dirs, spec_b_spins, spec_b_dirs,
-                     contraction_axes_a, contraction_axes_b)
-    )
-"""
-
-RSYMBOL_SCHEMA = """
-    CREATE TABLE IF NOT EXISTS rsymbol_cache (
-        spec_spins BLOB NOT NULL,
-        spec_dirs BLOB NOT NULL,
-        permutation BLOB NOT NULL,
-        r_data BLOB NOT NULL,
-        spec_permuted_spins BLOB NOT NULL,
-        spec_permuted_dirs BLOB NOT NULL,
-        PRIMARY KEY (spec_spins, spec_dirs, permutation)
-    )
-"""

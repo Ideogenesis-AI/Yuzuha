@@ -35,7 +35,10 @@ use ndarray::{Array, ArrayD, IxDyn};
 /// * `jc` - Output spin (outgoing)
 ///
 /// # Returns
-/// 3-index array V[i_a, i_b, i_c] with CG coefficients
+/// 3D array `V[i_a, i_b, i_c]` with CG coefficients
+///
+/// # Errors
+/// Currently infallible; returns `Result` for consistency with other builders.
 pub fn build_cg3(ja: Spin, jb: Spin, jc: Spin) -> Result<ArrayD<f64>> {
     let dim_a = ja.dimension();
     let dim_b = jb.dimension();
@@ -72,7 +75,10 @@ pub fn build_cg3(ja: Spin, jb: Spin, jc: Spin) -> Result<ArrayD<f64>> {
 /// * `dir_y` - Direction of second edge
 ///
 /// # Returns
-/// 2-index array C[i_x, i_y]
+/// 2D array `C[i_x, i_y]`
+///
+/// # Errors
+/// Currently infallible; returns `Result` for consistency with other builders.
 pub fn build_connector(j: Spin, dir_x: Direction, dir_y: Direction) -> Result<ArrayD<f64>> {
     let dim = j.dimension();
     let mut data = Array::zeros(IxDyn(&[dim, dim]));

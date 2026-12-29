@@ -20,7 +20,7 @@
 //! For every supported edge count and direction pattern, `build_canonical_basis_data`
 //! must return OM slices of unit Frobenius norm that are mutually orthogonal when
 //! contracted over all but the terminal edge, leaving `delta_{alpha,beta}/(2j+1) * I`.
-//! `assert_canonical_basis_orthonormal` in `common` checks both properties; the tests
+//! `assert_canonical_basis_orthonormal` checks both properties; the tests
 //! here enumerate the configurations it is checked on.
 //!
 //! The enumeration varies three things independently, because the basis builder
@@ -41,11 +41,12 @@
 //! dictates the chosen spins.
 
 use approx::assert_relative_eq;
+use ndarray::Axis;
 use yuzuha::builders::TestCacheGuard;
 use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::core::{CGSpec, Direction, Edge, Spin};
 
-use crate::common::{assert_canonical_basis_orthonormal, j};
+use crate::common::j;
 
 // ----------------------------------------------------------------------------
 // Edge-list constructors
@@ -478,4 +479,64 @@ fn test_orthonormality_six_edges_alternating_pattern() {
         (2, Direction::Outgoing),
         (2, Direction::Outgoing),
     ]));
+}
+
+/// Assert that the canonical basis for `edges` is orthonormal.
+///
+/// Checks two properties of `build_canonical_basis_data`, for any number of
+/// edges and any mix of directions:
+///
+/// 1. Every OM slice has unit Frobenius norm.
+/// 2. Contracting two OM slices over all but the terminal edge gives
+///    `delta_{alpha,beta} / (2j+1) * I`, where j is the terminal edge spin.
+///    The `1/(2j+1)` is what the `sqrt(2j+1)` normalization leaves on the
+///    diagonal.
+fn assert_canonical_basis_orthonormal(edges: Vec<Edge>) {
+    let _guard = TestCacheGuard::new();
+
+    let n = edges.len();
+    assert!(n >= 2, "canonical basis needs at least two edges");
+    let dim_out = edges[n - 1].dimension();
+
+    let external_dims: Vec<usize> = edges.iter().map(|e| e.dimension()).collect();
+
+    let spec = CGSpec::from_edges(edges).expect("edge spins must couple to j=0");
+    let data = build_canonical_basis_data(&spec).expect("basis construction must succeed");
+    let om_dim = spec.om_dimension();
+
+    let mut expected_shape = external_dims;
+    expected_shape.push(om_dim);
+    assert_eq!(data.shape(), expected_shape.as_slice());
+
+    // The OM axis is appended after the n external axes.
+    let om_axis = Axis(n);
+    let contracted: Vec<Axis> = (0..n - 1).map(Axis).collect();
+    let expected_diag = 1.0 / (dim_out as f64);
+
+    for alpha in 0..om_dim {
+        let slice = data.index_axis(om_axis, alpha);
+        let frobenius_sq: f64 = slice.mapv(|x| x * x).sum();
+        assert_relative_eq!(frobenius_sq.sqrt(), 1.0, epsilon = 1e-10);
+    }
+
+    for alpha in 0..om_dim {
+        for beta in 0..om_dim {
+            let slice_alpha = data.index_axis(om_axis, alpha);
+            let slice_beta = data.index_axis(om_axis, beta);
+
+            let gram =
+                ndarray_einsum::tensordot(&slice_alpha, &slice_beta, &contracted, &contracted);
+
+            for i in 0..dim_out {
+                for k in 0..dim_out {
+                    let expected = if alpha == beta && i == k {
+                        expected_diag
+                    } else {
+                        0.0
+                    };
+                    assert_relative_eq!(gram[[i, k]], expected, epsilon = 1e-10);
+                }
+            }
+        }
+    }
 }

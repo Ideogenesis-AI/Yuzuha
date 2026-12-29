@@ -291,7 +291,20 @@ class TestCGSpec:
         ]
         spec = yuzuha.CGSpec.from_edges(edges)
         assert spec.num_external() == 3
-        assert spec.om_dimension() >= 1
+        assert spec.om_dimension() == 1
+
+    def test_cgspec_get_spins_and_directions(self):
+        """Test get_spins() and get_directions() accessors."""
+        j1 = yuzuha.Spin(2)  # j=1
+        j_half = yuzuha.Spin(1)  # j=1/2
+        edges = [
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.outgoing(j_half),
+        ]
+        spec = yuzuha.CGSpec.from_edges(edges)
+        assert spec.get_spins() == [2, 1, 1]
+        assert spec.get_directions() == [1, 1, -1]
 
     def test_cgspec_four_edges(self):
         """Test CGSpec with four edges."""
@@ -415,6 +428,12 @@ class TestContraction:
         """Test contracting multiple edges."""
         contraction = yuzuha.Contraction([2, 3], [0, 1])
         assert "Contraction" in repr(contraction)
+
+    def test_contraction_axes_properties(self):
+        """Test axes_a and axes_b getters."""
+        contraction = yuzuha.Contraction([2, 3], [0, 1])
+        assert contraction.axes_a == [2, 3]
+        assert contraction.axes_b == [0, 1]
 
     def test_contraction_equality(self):
         """Contractions with the same axes compare equal."""

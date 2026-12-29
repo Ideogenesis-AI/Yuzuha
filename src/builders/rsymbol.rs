@@ -98,19 +98,20 @@ impl RSymbol {
 ///
 /// # Arguments
 /// * `spec` - Original CG specification
-/// * `permutation` - Permutation of external edge indices (must be a valid permutation)
+/// * `permutation` - Permutation of external axes (must be a valid permutation)
 ///
 /// # Returns
 /// R-symbol matrix with shape [om_original, om_permuted]
 ///
 /// # Errors
 /// Returns an error if:
-/// - The permutation is invalid (wrong length, invalid indices, etc.)
+/// - The permutation is invalid (wrong length, invalid axes, etc.)
 /// - The canonical basis cannot be built
 ///
 /// # Examples
 ///
 /// ```
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// # use yuzuha::{CGSpec, Edge, Spin};
 /// # use yuzuha::builders::rsymbol::compute_rsymbol;
 /// let j_half = Spin::new(1).unwrap();
@@ -125,6 +126,8 @@ impl RSymbol {
 /// let permutation = vec![1, 0, 2, 3];
 /// let r_symbol = compute_rsymbol(&spec, &permutation).unwrap();
 /// ```
+// The internal `expect` reshapes a contraction whose rank is guaranteed to be 2.
+#[allow(clippy::missing_panics_doc)]
 pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> {
     // Validate permutation
     validate_permutation(spec, permutation)?;
@@ -140,10 +143,12 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
     // basis_permuted: [dims_permuted..., om_permuted]
     let basis_permuted = build_canonical_basis_data(&spec_permuted)?;
 
-    // Permute the external axes of basis_original
-    // Last axis is OM, which we don't permute
+    // Permute the external axes of basis_original; keep the trailing OM axis last.
     let n_external = spec.num_external();
-    let basis_original_permuted = permute_external_axes(&basis_original, permutation, n_external);
+    let mut full_permutation = Vec::with_capacity(n_external + 1);
+    full_permutation.extend_from_slice(permutation);
+    full_permutation.push(n_external);
+    let basis_original_permuted = basis_original.permuted_axes(full_permutation);
 
     // Now contract: basis_original_permuted with basis_permuted over all external dimensions
     // basis_original_permuted: [dims_permuted..., om_original]
@@ -161,11 +166,11 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
         &external_axes,
     );
 
-    // r_tensor now has shape [om_original, om_permuted]
-    // Convert to Array2 (it should already be 2D)
+    // Contracting all external axes of the two basis tensors leaves only the
+    // two OM axes (om_original, om_permuted), so the tensor is always 2D.
     let r_data = r_tensor
         .into_dimensionality::<ndarray::Ix2>()
-        .expect("R-symbol should be 2-dimensional");
+        .expect("contracting all external axes leaves only the two OM axes");
 
     Ok(RSymbol {
         data: r_data,
@@ -176,7 +181,7 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
 }
 
 /// Validate that the permutation is valid for the given CGSpec
-fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
+pub(crate) fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
     let n = spec.num_external();
 
     // Check length
@@ -188,18 +193,18 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
         )));
     }
 
-    // Check that all indices are valid and unique
+    // Check that all axes are valid and unique
     let mut seen = vec![false; n];
-    for &idx in permutation {
-        if idx >= n {
-            return Err(crate::error::YuzuhaError::IndexOutOfBounds(idx, n));
+    for &axis in permutation {
+        if axis >= n {
+            return Err(crate::error::YuzuhaError::IndexOutOfBounds(axis, n));
         }
-        if seen[idx] {
+        if seen[axis] {
             return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
-                "Permutation index {idx} appears more than once"
+                "Permutation axis {axis} appears more than once"
             )));
         }
-        seen[idx] = true;
+        seen[axis] = true;
     }
 
     Ok(())
@@ -209,32 +214,11 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
 fn build_permuted_spec(spec: &CGSpec, permutation: &[usize]) -> Result<CGSpec> {
     let mut permuted_edges = Vec::with_capacity(spec.edges.len());
 
-    for &idx in permutation {
-        permuted_edges.push(spec.edges[idx].clone());
+    for &axis in permutation {
+        permuted_edges.push(spec.edges[axis].clone());
     }
 
     CGSpec::from_edges(permuted_edges)
-}
-
-/// Permute external axes of a tensor
-///
-/// Given a tensor with shape [dims..., om] where the last axis is the OM index,
-/// permute only the external axes according to the given permutation.
-fn permute_external_axes(
-    tensor: &ndarray::ArrayD<f64>,
-    permutation: &[usize],
-    n_external: usize,
-) -> ndarray::ArrayD<f64> {
-    // Build the full permutation including the OM axis
-    // External axes are permuted according to `permutation`,
-    // OM axis stays at the end
-    let mut full_permutation = Vec::with_capacity(n_external + 1);
-    for &idx in permutation {
-        full_permutation.push(idx);
-    }
-    full_permutation.push(n_external); // OM axis stays last
-
-    tensor.clone().permuted_axes(full_permutation)
 }
 
 #[cfg(test)]
@@ -411,13 +395,13 @@ mod tests {
         assert!(validate_permutation(&spec, &[0, 1]).is_err());
         assert!(validate_permutation(&spec, &[0, 1, 2, 3, 4]).is_err());
 
-        // Invalid: out of range index
+        // Invalid: out of range axis
         assert!(matches!(
             validate_permutation(&spec, &[0, 1, 2, 4]),
             Err(crate::error::YuzuhaError::IndexOutOfBounds(4, 4))
         ));
 
-        // Invalid: duplicate index
+        // Invalid: duplicate axis
         assert!(validate_permutation(&spec, &[0, 0, 2, 3]).is_err());
     }
 

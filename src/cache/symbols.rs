@@ -22,7 +22,7 @@
 //! because the computed symbols depend only on the edges.
 
 use super::store::{
-    DbHandle, cache_error, decode_spec, deserialize_array, encode_indices, encode_spec,
+    DbHandle, cache_error, decode_spec, deserialize_array, encode_axes, encode_spec,
     impl_cache_management, serialize_array,
 };
 use crate::builders::{RSymbol, XSymbol};
@@ -86,16 +86,6 @@ pub fn rsymbol_cache() -> &'static RSymbolCache {
     &RSYMBOL_CACHE
 }
 
-fn check_shape(found: &[usize], expected: &[usize]) -> Result<()> {
-    if found == expected {
-        Ok(())
-    } else {
-        Err(YuzuhaError::CacheError(format!(
-            "Cached array has shape {found:?}, expected {expected:?}"
-        )))
-    }
-}
-
 impl XSymbolCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
@@ -106,6 +96,11 @@ impl XSymbolCache {
     }
 
     /// Look up the X-symbol for contracting `spec_a` with `spec_b`.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key cannot be encoded, the
+    /// database cannot be opened or queried, or the stored entry is malformed
+    /// or has an unexpected shape.
     pub fn query(
         &self,
         spec_a: &CGSpec,
@@ -114,8 +109,8 @@ impl XSymbolCache {
     ) -> Result<Option<XSymbol>> {
         let (a_spins, a_dirs) = encode_spec(spec_a);
         let (b_spins, b_dirs) = encode_spec(spec_b);
-        let axes_a = encode_indices(&contraction.axes_a)?;
-        let axes_b = encode_indices(&contraction.axes_b)?;
+        let axes_a = encode_axes(&contraction.axes_a)?;
+        let axes_b = encode_axes(&contraction.axes_b)?;
 
         let row: Option<(Vec<u8>, Vec<u8>, Vec<u8>)> = self.db.with_conn(|conn| {
             conn.prepare_cached(
@@ -156,12 +151,16 @@ impl XSymbolCache {
     }
 
     /// Store `xsymbol`, computed with `contraction`, replacing any existing entry.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key or array cannot be
+    /// encoded or the database cannot be opened or written.
     pub fn store(&self, contraction: &Contraction, xsymbol: &XSymbol) -> Result<()> {
         let (a_spins, a_dirs) = encode_spec(&xsymbol.spec_a);
         let (b_spins, b_dirs) = encode_spec(&xsymbol.spec_b);
         let (c_spins, c_dirs) = encode_spec(&xsymbol.spec_c);
-        let axes_a = encode_indices(&contraction.axes_a)?;
-        let axes_b = encode_indices(&contraction.axes_b)?;
+        let axes_a = encode_axes(&contraction.axes_a)?;
+        let axes_b = encode_axes(&contraction.axes_b)?;
         let data = serialize_array(&xsymbol.data)?;
 
         self.db.with_conn(|conn| {
@@ -192,9 +191,14 @@ impl RSymbolCache {
     }
 
     /// Look up the R-symbol for permuting the edges of `spec`.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key cannot be encoded, the
+    /// database cannot be opened or queried, or the stored entry is malformed
+    /// or has an unexpected shape.
     pub fn query(&self, spec: &CGSpec, permutation: &[usize]) -> Result<Option<RSymbol>> {
         let (spins, dirs) = encode_spec(spec);
-        let perm = encode_indices(permutation)?;
+        let perm = encode_axes(permutation)?;
 
         let row: Option<(Vec<u8>, Vec<u8>, Vec<u8>)> = self.db.with_conn(|conn| {
             conn.prepare_cached(
@@ -228,10 +232,14 @@ impl RSymbolCache {
     }
 
     /// Store `rsymbol`, replacing any existing entry.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key or array cannot be
+    /// encoded or the database cannot be opened or written.
     pub fn store(&self, rsymbol: &RSymbol) -> Result<()> {
         let (spins, dirs) = encode_spec(&rsymbol.spec_original);
         let (p_spins, p_dirs) = encode_spec(&rsymbol.spec_permuted);
-        let perm = encode_indices(&rsymbol.permutation)?;
+        let perm = encode_axes(&rsymbol.permutation)?;
         let data = serialize_array(&rsymbol.data)?;
 
         self.db.with_conn(|conn| {
@@ -249,3 +257,13 @@ impl RSymbolCache {
 }
 
 impl_cache_management!(RSymbolCache);
+
+fn check_shape(found: &[usize], expected: &[usize]) -> Result<()> {
+    if found == expected {
+        Ok(())
+    } else {
+        Err(YuzuhaError::CacheError(format!(
+            "Cached array has shape {found:?}, expected {expected:?}"
+        )))
+    }
+}

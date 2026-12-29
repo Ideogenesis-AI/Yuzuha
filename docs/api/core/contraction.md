@@ -13,7 +13,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.
 ## Description
 
 Each pair \((i, k)\) indicates that edge \(i\) of the first tensor (spec A) is contracted
-with edge \(k\) of the second tensor (spec B). The two index lists are given separately
+with edge \(k\) of the second tensor (spec B). The two axis lists are given separately
 and matched up position by position:
 
 ```python
@@ -30,24 +30,26 @@ contractions = yuzuha.Contraction([2, 3], [0, 1])
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `axes_a` | `list[int]` | Edge indices from spec A to contract |
-| `axes_b` | `list[int]` | Edge indices from spec B to contract |
+| `axes_a` | `list[int]` | Axes from spec A to contract |
+| `axes_b` | `list[int]` | Axes from spec B to contract |
 
 ### Validation
 
 A `Contraction` is **valid** if:
 
 1. `axes_a` and `axes_b` have the same length
-2. Each index in `axes_a` is in range `[0, spec_a.num_external())`
-3. Each index in `axes_b` is in range `[0, spec_b.num_external())`
+2. Each axis in `axes_a` is in range `[0, spec_a.num_external())`
+3. Each axis in `axes_b` is in range `[0, spec_b.num_external())`
 4. For every pair \((i, k)\): the spin of edge \(i\) in spec A equals the spin of edge
    \(k\) in spec B
 5. For every pair \((i, k)\): the direction of edge \(i\) in spec A is opposite to the
    direction of edge \(k\) in spec B (one incoming, one outgoing)
+6. Each axis appears at most once in `axes_a` and at most once in `axes_b`
 
-Condition 1 is enforced by the constructor, since it needs nothing but the two lists.
-The remaining conditions depend on the specs being contracted and are therefore checked
-by `compute_xsymbol`, which raises `ValueError` on a violation.
+Condition 1 is enforced by the constructor, raising `ValueError`. The remaining
+conditions are checked by `compute_xsymbol` and `fetch_xsymbol`, which raise `IndexError`
+for out-of-range axes (conditions 2–3) and `ValueError` for spin, direction, or
+duplicate-axis violations (conditions 4–6).
 
 ## See Also
 
@@ -61,6 +63,9 @@ by `compute_xsymbol`, which raises `ValueError` on a violation.
 `Contraction` objects are immutable and hashable, support `==` comparison, and can be
 reused across any number of `compute_xsymbol` calls with compatible specs.
 
-The order of the pairs matters. The pair at position 0 is treated as the first
-contraction, which feeds through to the edge order and hence the internal fusion tree of
-the output spec \(C\).
+Each pair `(axes_a[p], axes_b[p])` matches one axis of spec A with one axis of spec B.
+The output spec \(C\) keeps the uncontracted edges of \(A\) followed by the uncontracted
+edges of \(B\) in their original order, so reordering the pairs in a `Contraction` (while
+keeping each pair's correspondence intact) does not change \(C\). However, `Contraction`
+equality, hashing, and `xsymbol.db` cache keys do depend on pair order, so reordered
+`Contraction` objects do not compare equal or share a cache entry.

@@ -41,21 +41,6 @@ thread_local! {
     static THREAD_CACHE_DIR: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 }
 
-/// Apply the precedence rules to the candidate directories.
-///
-/// Kept separate from [`cache_dir`] so the precedence can be tested without
-/// mutating process-global state, which would race with other tests.
-pub(crate) fn resolve_cache_dir(
-    thread_override: Option<PathBuf>,
-    global_override: Option<PathBuf>,
-    env_dir: Option<String>,
-) -> PathBuf {
-    thread_override
-        .or(global_override)
-        .or_else(|| env_dir.map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from(DEFAULT_CACHE_DIR))
-}
-
 /// The directory holding all cache databases for the calling thread.
 pub fn cache_dir() -> PathBuf {
     resolve_cache_dir(
@@ -80,6 +65,21 @@ pub fn set_cache_path(path: Option<PathBuf>) {
     *GLOBAL_CACHE_DIR
         .write()
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = path;
+}
+
+/// Apply the precedence rules to the candidate directories.
+///
+/// Kept separate from [`cache_dir`] so the precedence can be tested without
+/// mutating process-global state, which would race with other tests.
+pub(crate) fn resolve_cache_dir(
+    thread_override: Option<PathBuf>,
+    global_override: Option<PathBuf>,
+    env_dir: Option<String>,
+) -> PathBuf {
+    thread_override
+        .or(global_override)
+        .or_else(|| env_dir.map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from(DEFAULT_CACHE_DIR))
 }
 
 /// Replace the calling thread's override, returning the previous one.

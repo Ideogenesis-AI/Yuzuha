@@ -123,9 +123,10 @@ The OM index appears as the last axis of canonical basis tensors and as axes of
 X-symbol and R-symbol matrices.
 
 ```python
+import yuzuha
+
 # 4th-order spec with non-trivial OM
-j1    = yuzuha.Spin(2)   # j = 1
-jhalf = yuzuha.Spin(1)   # j = 1/2
+j1 = yuzuha.Spin(2)   # j = 1
 
 spec = yuzuha.CGSpec.from_edges([
     yuzuha.Edge.incoming(j1),
@@ -150,8 +151,18 @@ each slice is a unit vector over the magnetic indices, which is not the normaliz
 the bare CG coefficients themselves.
 
 ```python
+import yuzuha
+
+j1 = yuzuha.Spin(2)   # j = 1
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.outgoing(j1),
+])
+
 basis = yuzuha.canonical_basis(spec)
-print(basis.shape)  # (*external_dims, om_dim)
+print(basis.shape)  # (3, 3, 3, 3, 3) — (*external_dims, om_dim)
 ```
 
 The canonical basis is the fundamental object from which X-symbols and R-symbols

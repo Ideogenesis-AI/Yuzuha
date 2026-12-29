@@ -4,8 +4,8 @@ This section documents the mathematical conventions used by the **SU(2) referenc
 implementation** of the Yuzuha Protocol. The protocol requires each implementation to
 adopt a self-consistent convention, but does not mandate any specific choice. The
 conventions below represent one valid option; alternative implementations are free to
-use different phase choices, fusion-tree coupling orders, or OM-index labelings provided
-they remain internally consistent and their APIs satisfy the
+use different phase choices, fusion-tree coupling orders, or outer-multiplicity (OM) index
+labelings provided they remain internally consistent and their APIs satisfy the
 [Symbol Interface](../symbols.md) and [Duality Interface](../duality.md).
 
 ## Structure

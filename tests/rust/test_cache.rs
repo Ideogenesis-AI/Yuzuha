@@ -142,8 +142,15 @@ fn test_distinct_keys() {
     fetch_xsymbol(&a_flipped, &b, &c).unwrap();
     assert_eq!(xsymbol_cache().size().unwrap(), 2);
 
-    // So are the contraction axes.
-    let a4 = create_spec(vec![1, 1, 2, 2]);
+    // So are the contraction axes. Both axes 2 and 3 of a4 are outgoing j=1,
+    // matching incoming j=1 at axis 0 of b4.
+    let a4 = CGSpec::from_edges(vec![
+        Edge::incoming(j(1)),
+        Edge::incoming(j(1)),
+        Edge::outgoing(j(2)),
+        Edge::outgoing(j(2)),
+    ])
+    .unwrap();
     let b4 = CGSpec::from_edges(vec![
         Edge::incoming(j(2)),
         Edge::incoming(j(2)),
@@ -237,12 +244,20 @@ fn test_guard_isolates_all_three_databases() {
 
 #[test]
 fn test_set_cache_path_outranks_the_environment() {
+    struct ResetCachePath;
+    impl Drop for ResetCachePath {
+        fn drop(&mut self) {
+            set_cache_path(None);
+        }
+    }
+
     // The override is process-wide, so hold the environment lock to keep
     // other tests that rely on YUZUHA_CACHE_PATH from observing it.
     let env = CacheEnvGuard::new("yuzuha_set_cache_path_test");
     assert_eq!(cache_dir(), env.dir());
 
     let override_dir = env.dir().join("override");
+    let _reset = ResetCachePath;
     set_cache_path(Some(override_dir.clone()));
     assert_eq!(cache_dir(), override_dir);
     assert_eq!(xsymbol_cache().db_path(), override_dir.join("xsymbol.db"));
@@ -252,7 +267,7 @@ fn test_set_cache_path_outranks_the_environment() {
         assert_eq!(cache_dir(), guard.dir(), "the thread-local override wins");
     }
 
-    set_cache_path(None);
+    drop(_reset);
     assert_eq!(cache_dir(), env.dir());
 }
 

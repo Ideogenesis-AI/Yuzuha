@@ -18,13 +18,14 @@
 """
 Translation of Rust errors into Python exceptions.
 
-Every `YuzuhaError` variant the Rust core can produce is mapped to a Python
-exception by `impl From<YuzuhaError> for PyErr` in `src/bindings.rs`. These
-tests pin that mapping: invalid *input* becomes `ValueError`, while failures of
-the surrounding machinery become `RuntimeError`.
+Every ``YuzuhaError`` variant the Rust core can produce is mapped to a Python
+exception by ``impl From<YuzuhaError> for PyErr`` in ``src/bindings.rs``. These
+tests pin that mapping: invalid input becomes ``ValueError``, out-of-range axes
+become ``IndexError``, and failures of the surrounding machinery become
+``RuntimeError``.
 
-Two variants are deliberately absent. `InvalidMagneticNumber` can only come from
-`MagneticNumber::new`, and `TriangleViolation` is never constructed at all;
+Two variants are deliberately absent. ``InvalidMagneticNumber`` can only come from
+``MagneticNumber::new``, and ``TriangleViolation`` is never constructed at all;
 neither type is part of the Python surface, so no call can reach those arms.
 """
 
@@ -35,7 +36,7 @@ import yuzuha
 from yuzuha import CGSpec, Contraction, Direction, Edge, Spin, canonical_basis
 
 
-def spec(*doubled, last_outgoing=True):
+def _spec(*doubled, last_outgoing=True):
     """Build a CGSpec from doubled spin values, last edge outgoing."""
     edges = [Edge.incoming(Spin(d)) for d in doubled[:-1]]
     tail = Spin(doubled[-1])
@@ -63,24 +64,56 @@ class TestInvalidInput:
     def test_spins_that_cannot_couple_to_zero(self):
         # An odd number of half-integer spins has no valid fusion tree.
         with pytest.raises(ValueError, match="Invalid CGSpec"):
-            spec(1, 2, 2)
+            _spec(1, 2, 2)
 
     def test_canonical_basis_needs_two_edges(self):
         single = CGSpec.from_edges([Edge.incoming(Spin(0))])
         with pytest.raises(ValueError, match="Cannot build canonical basis"):
             canonical_basis(single)
 
+    def test_contraction_mismatched_lengths(self):
+        with pytest.raises(ValueError, match="same length"):
+            Contraction([0, 1], [0])
 
-class TestInvalidIndices:
-    """Out-of-range edge indices raise IndexError; invalid permutations raise ValueError."""
+    def test_contraction_spin_mismatch(self):
+        spec_a = _spec(1, 1, 2)
+        spec_b = _spec(2, 1, 1)
+        bad = Contraction([0], [0])
+        with pytest.raises(ValueError, match="Incompatible edge spins"):
+            yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+        with pytest.raises(ValueError, match="Incompatible edge spins"):
+            yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
+    def test_contraction_same_direction(self):
+        spec_a = _spec(1, 1, 2)
+        spec_b = _spec(2, 1, 1)
+        # Edge 0 of spec_a and edge 1 of spec_b are both incoming j=1/2.
+        bad = Contraction([0], [1])
+        with pytest.raises(ValueError, match="same direction"):
+            yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+        with pytest.raises(ValueError, match="same direction"):
+            yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
+    def test_contraction_duplicate_axes(self):
+        spec_a = _spec(1, 1, 2)
+        spec_b = _spec(2, 1, 1)
+        for bad in (Contraction([2, 2], [0, 0]), Contraction([0, 1], [2, 2])):
+            with pytest.raises(ValueError, match="Duplicate axis"):
+                yuzuha.compute_xsymbol(spec_a, spec_b, bad)
+            with pytest.raises(ValueError, match="Duplicate axis"):
+                yuzuha.fetch_xsymbol(spec_a, spec_b, bad)
+
+
+class TestInvalidAxes:
+    """Out-of-range axes raise IndexError; invalid permutations raise ValueError."""
 
     def test_inverted_axis_out_of_bounds(self):
-        s = spec(1, 1, 2)
+        s = _spec(1, 1, 2)
         with pytest.raises(IndexError, match="out of bounds"):
             s.with_inverted_axes([3])
 
     def test_contraction_axis_out_of_bounds(self):
-        s = spec(1, 1, 2)
+        s = _spec(1, 1, 2)
         bad = Contraction([9], [0])
         with pytest.raises(IndexError, match="out of bounds"):
             yuzuha.compute_xsymbol(s, s, bad)
@@ -88,12 +121,12 @@ class TestInvalidIndices:
             yuzuha.fetch_xsymbol(s, s, bad)
 
     def test_permutation_is_validated(self):
-        s = spec(1, 1, 1, 1)
-        # Wrong length and repeated indices raise ValueError.
+        s = _spec(1, 1, 1, 1)
+        # Wrong length and repeated axes raise ValueError.
         for bad in ([0, 1, 2], [0, 0, 1, 2]):
             with pytest.raises(ValueError, match="Permutation"):
                 yuzuha.compute_rsymbol(s, bad)
-        # Out-of-range indices raise IndexError.
+        # Out-of-range axes raise IndexError.
         with pytest.raises(IndexError, match="out of bounds"):
             yuzuha.compute_rsymbol(s, [0, 1, 2, 9])
         with pytest.raises(IndexError, match="out of bounds"):
@@ -117,7 +150,7 @@ class TestCacheErrors:
         # The failed connection above must not be memoized: pointing the cache
         # somewhere writable has to work again in the same process.
         monkeypatch.setenv("YUZUHA_CACHE_PATH", str(tmp_path / "good"))
-        basis = canonical_basis(spec(1, 1, 2))
+        basis = canonical_basis(_spec(1, 1, 2))
         assert basis.shape[-1] >= 1
         assert yuzuha.cache.get_cgbasis_cache().size() == 1
 
@@ -142,7 +175,7 @@ class TestStringRepresentations:
         assert "1" in text
 
     def test_cgspec(self):
-        text = repr(spec(1, 1, 2))
+        text = repr(_spec(1, 1, 2))
         assert "num_external=3" in text
 
     def test_contraction(self):
@@ -157,18 +190,18 @@ class TestCacheFallback:
         blocker.write_text("")
         monkeypatch.setenv("YUZUHA_CACHE_PATH", str(blocker / "cache"))
 
-        a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
-        basis = canonical_basis(spec(1, 1, 2))
+        a, b, c = _spec(1, 1, 2), _spec(2, 1, 1), Contraction([2], [0])
+        basis = canonical_basis(_spec(1, 1, 2))
         x, spec_c = yuzuha.fetch_xsymbol(a, b, c)
-        r, _ = yuzuha.fetch_rsymbol(spec(1, 1, 1, 1), [1, 0, 2, 3])
+        r, _ = yuzuha.fetch_rsymbol(_spec(1, 1, 1, 1), [1, 0, 2, 3])
 
         monkeypatch.delenv("YUZUHA_CACHE_PATH")
         with yuzuha.TestCacheContext():
-            assert (canonical_basis(spec(1, 1, 2)) == basis).all()
+            assert (canonical_basis(_spec(1, 1, 2)) == basis).all()
             expected, expected_spec = yuzuha.compute_xsymbol(a, b, c)
             assert (x == expected).all()
             assert spec_c == expected_spec
-            assert (yuzuha.compute_rsymbol(spec(1, 1, 1, 1), [1, 0, 2, 3])[0] == r).all()
+            assert (yuzuha.compute_rsymbol(_spec(1, 1, 1, 1), [1, 0, 2, 3])[0] == r).all()
 
     @pytest.mark.parametrize("db_name", ["cgbasis.db", "xsymbol.db", "rsymbol.db"])
     def test_corrupted_database_file(self, db_name):
@@ -176,18 +209,18 @@ class TestCacheFallback:
             (ctx.temp_dir / db_name).write_bytes(b"this is not an SQLite database" * 64)
             yuzuha.reset_caches()
 
-            a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
+            a, b, c = _spec(1, 1, 2), _spec(2, 1, 1), Contraction([2], [0])
             x, _ = yuzuha.fetch_xsymbol(a, b, c)
             assert (x == yuzuha.compute_xsymbol(a, b, c)[0]).all()
 
-            s4 = spec(1, 1, 1, 1)
+            s4 = _spec(1, 1, 1, 1)
             r, _ = yuzuha.fetch_rsymbol(s4, [1, 0, 2, 3])
             assert (r == yuzuha.compute_rsymbol(s4, [1, 0, 2, 3])[0]).all()
 
     def test_corrupted_entry_is_recomputed(self):
         with yuzuha.TestCacheContext() as ctx:
             assert ctx.temp_dir is not None
-            a, b, c = spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0])
+            a, b, c = _spec(1, 1, 2), _spec(2, 1, 1), Contraction([2], [0])
             x, _ = yuzuha.fetch_xsymbol(a, b, c)
 
             conn = sqlite3.connect(ctx.temp_dir / "xsymbol.db")

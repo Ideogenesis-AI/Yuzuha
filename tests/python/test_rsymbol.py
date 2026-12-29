@@ -46,6 +46,7 @@ Total: 30+ tests covering basic, unitarity, inversion, composition, F-symbols, a
 import numpy as np
 import pytest
 import yuzuha
+from yuzuha.cache import get_rsymbol_cache
 
 
 class TestRSymbolBasic:
@@ -138,7 +139,7 @@ class TestRSymbolBasic:
         with pytest.raises(IndexError, match="out of bounds"):
             yuzuha.compute_rsymbol(spec, [0, 1, 5])
 
-        # Duplicate index
+        # Duplicate axis
         with pytest.raises(ValueError, match="appears more than once"):
             yuzuha.compute_rsymbol(spec, [0, 0, 2])
 
@@ -223,15 +224,22 @@ class TestRSymbolCaching:
 
         permutation = [1, 0, 2, 3]
 
-        # First call
-        r1, spec1 = yuzuha.compute_rsymbol(spec, permutation)
+        with yuzuha.TestCacheContext():
+            cache = get_rsymbol_cache()
+            assert cache.size() == 0
 
-        # Second call (should use cache)
-        r2, spec2 = yuzuha.compute_rsymbol(spec, permutation)
+            # First call populates the R-symbol cache
+            r1, spec1 = yuzuha.fetch_rsymbol(spec, permutation)
+            assert cache.size() == 1
 
-        # Results should be identical
-        assert np.allclose(r1, r2)
-        assert spec1.om_dimension() == spec2.om_dimension()
+            # Second call hits the R-symbol cache
+            r2, spec2 = yuzuha.fetch_rsymbol(spec, permutation)
+            r_fresh, _ = yuzuha.compute_rsymbol(spec, permutation)
+
+            # Cached and fresh results must be bitwise identical
+            assert np.array_equal(r1, r2)
+            assert np.array_equal(r2, r_fresh)
+            assert spec1.om_dimension() == spec2.om_dimension()
 
 
 class TestRSymbolUnitarity:
@@ -468,7 +476,7 @@ class TestRSymbolComposition:
 
     Using standard function-composition notation, σ ∘ τ means "apply τ
     first, then σ", so R is a group homomorphism from permutations to
-    matrices.  Concretely, if composed = perm2 ∘ perm1 (perm1 applied
+    matrices. Concretely, if composed = perm2 ∘ perm1 (perm1 applied
     first), then R[composed] = R[perm2] @ R[perm1].
     """
 
@@ -985,7 +993,7 @@ class TestRSymbolTwoEdge:
     """Test R-symbol for the transpose of 2-edge bases.
 
     For a 2-edge tensor the only non-trivial permutation is swapping the two
-    edges: permutation [1, 0].  The OM dimension is always 1, so the R-symbol
+    edges: permutation [1, 0]. The OM dimension is always 1, so the R-symbol
     is a 1×1 scalar.
 
     Mathematical result
@@ -995,7 +1003,7 @@ class TestRSymbolTwoEdge:
     - Opposite directions (in, out) or (out, in):
         R = +1 for all j.
         With the symmetric metric g (g_{in→out} = g_{out→in} = (-1)^{j-m}),
-        swapping two edges of opposite type is equivalent to a relabelling that
+        swapping two edges of opposite type is equivalent to a relabeling that
         leaves the contraction invariant.
 
     - Same directions (in, in) or (out, out):

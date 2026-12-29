@@ -20,14 +20,12 @@
 //! Verifies that X-symbols correctly transform outer multiplicity indices
 //! during tensor contractions by comparing two equivalent computation paths.
 
-use ndarray::Axis;
+use ndarray::{ArrayD, Axis};
 use rand::Rng;
 use yuzuha::builders::TestCacheGuard;
 use yuzuha::builders::builders::build_canonical_basis_data;
-use yuzuha::builders::xsymbol::compute_xsymbol;
+use yuzuha::builders::xsymbol::{XSymbol, compute_xsymbol};
 use yuzuha::core::{CGSpec, Contraction, Edge, Spin};
-
-use crate::common::{build_weighted_tensor, contract_weights};
 
 /// Test X-symbol by comparing two ways of computing the same contracted tensor:
 /// 1. Direct contraction: Contract CGTensor_A with CGTensor_B
@@ -448,11 +446,11 @@ fn test_xsymbol_single_contraction_large() {
 }
 
 // =============================================================================
-// Two-index contracted outcome (consistency: direct contraction vs X-symbol)
+// Two-edge contracted outcome (consistency: direct contraction vs X-symbol)
 // =============================================================================
 
 #[test]
-fn test_xsymbol_two_index_consistency_out_out() {
+fn test_xsymbol_two_edge_consistency_out_out() {
     // spec_c free edges: out (from A edge 3) + out (from B edge 3)
     // Contracted axes 0,1,2: in (A) × out (B) — correct invariant pairing
     let _guard = TestCacheGuard::new();
@@ -482,7 +480,7 @@ fn test_xsymbol_two_index_consistency_out_out() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_out_in() {
+fn test_xsymbol_two_edge_consistency_out_in() {
     // spec_c free edges: out (from A edge 3) + in (from B edge 3)
     // Contracted axes 0,1,2: in (A) × out (B)
     let _guard = TestCacheGuard::new();
@@ -512,7 +510,7 @@ fn test_xsymbol_two_index_consistency_out_in() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_in_out() {
+fn test_xsymbol_two_edge_consistency_in_out() {
     // spec_c free edges: in (from A edge 3) + out (from B edge 3) — canonical (in, out)
     // Contracted axes 0,1,2: out (A) × in (B)
     let _guard = TestCacheGuard::new();
@@ -542,7 +540,7 @@ fn test_xsymbol_two_index_consistency_in_out() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_in_in() {
+fn test_xsymbol_two_edge_consistency_in_in() {
     // spec_c free edges: in (from A edge 3) + in (from B edge 3)
     // Contracted axes 0,1,2: out (A) × in (B)
     let _guard = TestCacheGuard::new();
@@ -631,4 +629,48 @@ fn run_consistency_test(
             "Tensor mismatch: direct={val_c}, via X-symbol={val_c_prime}, diff={diff}"
         );
     }
+}
+
+/// Collapse a canonical basis into a single tensor using per-OM weights.
+///
+/// Produces `weighted[...] = sum_alpha weights[alpha] * basis[..., alpha]`, the
+/// generic way to build a test tensor that is not aligned with any single OM
+/// configuration.
+fn build_weighted_tensor(basis: &ArrayD<f64>, weights: &[f64]) -> ArrayD<f64> {
+    let om_axis = Axis(basis.ndim() - 1);
+    assert_eq!(
+        basis.shape()[om_axis.index()],
+        weights.len(),
+        "one weight per OM index"
+    );
+
+    let mut out_shape = basis.shape().to_vec();
+    out_shape.pop();
+    let mut weighted = ArrayD::zeros(out_shape);
+
+    for (alpha, &weight) in weights.iter().enumerate() {
+        let slice = basis.index_axis(om_axis, alpha);
+        weighted += &(slice.to_owned() * weight);
+    }
+    weighted
+}
+
+/// Contract OM weight vectors through an X-symbol.
+///
+/// Produces `w_c[gamma] = sum_{alpha, beta} w_a[alpha] * w_b[beta] * X[alpha, beta, gamma]`.
+fn contract_weights(xsymbol: &XSymbol, w_a: &[f64], w_b: &[f64]) -> Vec<f64> {
+    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
+    assert_eq!(dim_alpha, w_a.len());
+    assert_eq!(dim_beta, w_b.len());
+
+    let mut w_c = vec![0.0; dim_gamma];
+    for (gamma, w_c_val) in w_c.iter_mut().enumerate() {
+        for (alpha, &w_a_val) in w_a.iter().enumerate() {
+            for (beta, &w_b_val) in w_b.iter().enumerate() {
+                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
+                *w_c_val += w_a_val * w_b_val * x_val;
+            }
+        }
+    }
+    w_c
 }

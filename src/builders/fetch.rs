@@ -21,6 +21,7 @@
 //! [`compute_xsymbol`] and [`compute_rsymbol`], reading them from the
 //! persistent caches when available and storing them otherwise.
 
+use crate::builders::rsymbol::validate_permutation;
 use crate::builders::{RSymbol, XSymbol, compute_rsymbol, compute_xsymbol};
 use crate::cache::{rsymbol_cache, xsymbol_cache};
 use crate::core::{CGSpec, Contraction};
@@ -38,6 +39,7 @@ use crate::error::Result;
 ///
 /// # Example
 /// ```rust
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// use yuzuha::{fetch_xsymbol, CGSpec, Contraction, Edge, Spin};
 ///
 /// let j_half = Spin::new(1).unwrap();
@@ -57,6 +59,10 @@ pub fn fetch_xsymbol(
     spec_b: &CGSpec,
     contraction: &Contraction,
 ) -> Result<XSymbol> {
+    // Validate before touching the cache so invalid inputs fail fast and
+    // cannot be satisfied by a stale entry from an older on-disk cache.
+    contraction.validate(spec_a, spec_b)?;
+
     let cache = xsymbol_cache();
     if let Ok(Some(cached)) = cache.query(spec_a, spec_b, contraction) {
         return Ok(cached);
@@ -78,6 +84,7 @@ pub fn fetch_xsymbol(
 ///
 /// # Example
 /// ```rust
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// use yuzuha::{fetch_rsymbol, CGSpec, Edge, Spin};
 ///
 /// let j_half = Spin::new(1).unwrap();
@@ -87,6 +94,10 @@ pub fn fetch_xsymbol(
 /// assert_eq!(r.dimensions(), (2, 2));
 /// ```
 pub fn fetch_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> {
+    // Validate before touching the cache so invalid permutations fail fast and
+    // match `compute_rsymbol` regardless of existing on-disk cache contents.
+    validate_permutation(spec, permutation)?;
+
     let cache = rsymbol_cache();
     if let Ok(Some(cached)) = cache.query(spec, permutation) {
         return Ok(cached);

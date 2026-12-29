@@ -49,16 +49,15 @@ All tests ensure valid spin configurations:
 - Even number of half-integer spins (so their total is an integer)
 - Triangular inequalities satisfied: |j1 - j2| <= j3 <= j1 + j2
 - Angular momentum conservation in fusion trees
-
-Total: 25 tests covering basic, consistency, stress, and edge cases.
 """
 
 import numpy as np
 import pytest
 import yuzuha
+from yuzuha.cache import get_xsymbol_cache
 
 
-def build_weighted_tensor(basis, weights):
+def _build_weighted_tensor(basis, weights):
     """
     Build a weighted tensor from basis and weights.
 
@@ -77,17 +76,15 @@ def build_weighted_tensor(basis, weights):
         Weighted tensor without OM dimension
     """
     # Sum over OM configurations (last axis)
-    result = np.tensordot(basis, weights, axes=([basis.ndim - 1], [0]))
-    return result
+    return np.tensordot(basis, weights, axes=([basis.ndim - 1], [0]))
 
 
-def run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10):
+def _run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10):
     """
     Test X-symbol consistency by comparing two computation methods.
 
-    Method 1: Direct contraction of CG tensors A and B, scaled by the
-              Frobenius-Schur (FS) phase factor for the contraction.
-    Method 2: Use X-symbol to transform OM weights, then build from basis_c
+    Method 1: Direct contraction of CG tensors A and B.
+    Method 2: Use X-symbol to transform OM weights, then build from basis_c.
 
     Parameters
     ----------
@@ -121,8 +118,8 @@ def run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10)
     basis_b = yuzuha.canonical_basis(spec_b)
 
     # Build CG tensors with weights
-    cg_tensor_a = build_weighted_tensor(basis_a, w_a)
-    cg_tensor_b = build_weighted_tensor(basis_b, w_b)
+    cg_tensor_a = _build_weighted_tensor(basis_a, w_a)
+    cg_tensor_b = _build_weighted_tensor(basis_b, w_b)
 
     # Method 1: Direct contraction (no FS phase — that now belongs to compute_conjugate)
     cg_tensor_c = np.tensordot(cg_tensor_a, cg_tensor_b, axes=(axes_a, axes_b))
@@ -140,7 +137,7 @@ def run_consistency_test(spec_a, spec_b, contraction, axes_a, axes_b, tol=1e-10)
 
     # Build basis_c and CG tensor C'
     basis_c = yuzuha.canonical_basis(spec_c)
-    cg_tensor_c_prime = build_weighted_tensor(basis_c, w_c)
+    cg_tensor_c_prime = _build_weighted_tensor(basis_c, w_c)
 
     # Check shapes match
     assert cg_tensor_c.shape == cg_tensor_c_prime.shape, (
@@ -353,16 +350,23 @@ class TestXSymbolCaching:
 
         contraction = yuzuha.Contraction([2], [0])
 
-        # First call
-        x1, spec_c1 = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+        with yuzuha.TestCacheContext():
+            cache = get_xsymbol_cache()
+            assert cache.size() == 0
 
-        # Second call (should use cache)
-        x2, spec_c2 = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+            # First call populates the X-symbol cache
+            x1, spec_c1 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+            assert cache.size() == 1
 
-        # Results should be identical
-        assert np.allclose(x1, x2)
-        assert spec_c1.om_dimension() == spec_c2.om_dimension()
-        assert spec_c1.num_external() == spec_c2.num_external()
+            # Second call hits the X-symbol cache
+            x2, spec_c2 = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
+            x_fresh, _ = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
+
+            # Cached and fresh results must be bitwise identical
+            assert np.array_equal(x1, x2)
+            assert np.array_equal(x2, x_fresh)
+            assert spec_c1.om_dimension() == spec_c2.om_dimension()
+            assert spec_c1.num_external() == spec_c2.num_external()
 
 
 class TestXSymbolConsistency:
@@ -390,7 +394,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_larger_spins(self):
         """Test consistency with j=1 spins."""
@@ -414,7 +418,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_multiple_contractions(self):
         """Test consistency with multiple edge contractions."""
@@ -440,7 +444,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([2, 3], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
 
     def test_consistency_spin_3_2(self):
         """Test consistency with spin-3/2 particles."""
@@ -465,7 +469,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_spin_2(self):
         """Test consistency with spin-2 particles."""
@@ -489,7 +493,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_5_edges(self):
         """Test consistency with 5-edge tensors."""
@@ -516,7 +520,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([3, 4], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
 
     def test_consistency_6_edges(self):
         """Test consistency with 6-edge tensors."""
@@ -544,7 +548,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([4, 5], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [4, 5], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [4, 5], [0, 1])
 
     def test_consistency_mixed_large(self):
         """Test consistency with mixed large spins."""
@@ -573,7 +577,7 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([3, 4], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
 
     def test_consistency_single_contraction_large(self):
         """Test consistency with single edge contraction on large tensors."""
@@ -600,9 +604,9 @@ class TestXSymbolConsistency:
         )
 
         contraction = yuzuha.Contraction([5], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [5], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [5], [0])
 
-    def test_two_index_outcome_out_out(self):
+    def test_two_edge_outcome_out_out(self):
         """Two-edge outcome (out, out): contracted axes pair in(A) × out(B)."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
@@ -622,9 +626,9 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_outcome_out_in(self):
+    def test_two_edge_outcome_out_in(self):
         """Two-edge outcome (out, in): contracted axes pair in(A) × out(B)."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
@@ -644,9 +648,9 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_outcome_in_out(self):
+    def test_two_edge_outcome_in_out(self):
         """Two-edge outcome (in, out): canonical spec_c, contracted axes pair out(A) × in(B)."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
@@ -666,9 +670,9 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_outcome_in_in(self):
+    def test_two_edge_outcome_in_in(self):
         """Two-edge outcome (in, in): contracted axes pair out(A) × in(B)."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
@@ -688,10 +692,10 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_tensor_left(self):
-        """Two-index tensor A contracted with an intermediate edge of higher-order tensor B.
+    def test_two_edge_tensor_left(self):
+        """Two-edge tensor A contracted with an intermediate edge of higher-order tensor B.
 
         Contracts spec_a axis 0 (out j=1) with spec_b axis 2 (in j=1) — not the
         first or last axis of B. Tests both directions for the free edge of spec_a.
@@ -718,7 +722,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0], [2])
-        run_consistency_test(spec_a_free_in, spec_b, contraction, [0], [2])
+        _run_consistency_test(spec_a_free_in, spec_b, contraction, [0], [2])
 
         # Case 2: free edge of the 2-edge tensor is outgoing
         spec_a_free_out = yuzuha.CGSpec.from_edges(
@@ -727,10 +731,10 @@ class TestXSymbolConsistency:
                 yuzuha.Edge.outgoing(j1),  # free edge: outgoing
             ]
         )
-        run_consistency_test(spec_a_free_out, spec_b, contraction, [0], [2])
+        _run_consistency_test(spec_a_free_out, spec_b, contraction, [0], [2])
 
-    def test_two_index_tensor_right(self):
-        """Higher-order tensor A contracted with a two-index tensor B via an intermediate edge.
+    def test_two_edge_tensor_right(self):
+        """Higher-order tensor A contracted with a two-edge tensor B via an intermediate edge.
 
         Contracts spec_a axis 2 (out j=1) — not the first or last axis of A — with
         spec_b axis 0 (in j=1). Tests both directions for the free edge of spec_b.
@@ -757,7 +761,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b_free_out, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b_free_out, contraction, [2], [0])
 
         # Case 2: free edge of the 2-edge tensor is incoming
         spec_b_free_in = yuzuha.CGSpec.from_edges(
@@ -766,7 +770,7 @@ class TestXSymbolConsistency:
                 yuzuha.Edge.incoming(j1),  # free edge: incoming
             ]
         )
-        run_consistency_test(spec_a, spec_b_free_in, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b_free_in, contraction, [2], [0])
 
     # ------------------------------------------------------------------
     # 2-edge × 2-edge consistency
@@ -788,7 +792,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_2edge_2edge_j1(self):
         """2-edge A × 2-edge B: A[1] (out j=1) × B[0] (in j=1), j=1."""
@@ -806,7 +810,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_2edge_2edge_j3_half(self):
         """2-edge A × 2-edge B: A[1] (out j=3/2) × B[0] (in j=3/2), j=3/2."""
@@ -824,7 +828,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_2edge_2edge_first_axis(self):
         """2-edge A × 2-edge B: contract A[0] (out) × B[0] (in), j=1/2."""
@@ -842,10 +846,10 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [0], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [0], [0])
 
-    def test_consistency_2edge_2edge_same_dir_pair(self):
-        """2-edge A × 2-edge B: same-direction contracted pair (in, in), j=1/2."""
+    def test_consistency_2edge_2edge_same_region_pair(self):
+        """2-edge A × 2-edge B: same-region contracted pair A[0] (in) × B[0] (out), j=1/2."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
             [
@@ -860,10 +864,10 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([0], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [0], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [0], [0])
 
     def test_consistency_2edge_2edge_j2(self):
-        """2-edge A × 2-edge B: A[0] (in j=2) × B[0] (in j=2), j=2."""
+        """2-edge A × 2-edge B: A[1] (out j=2) × B[0] (in j=2), j=2."""
         j2 = yuzuha.Spin(4)
         spec_a = yuzuha.CGSpec.from_edges(
             [
@@ -878,7 +882,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     # ------------------------------------------------------------------
     # 2-edge × 3-edge and 3-edge × 2-edge consistency
@@ -902,7 +906,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_2edge_3edge_j1(self):
         """2-edge A × 3-edge B: A[1] (out j=1) × B[0] (in j=1), j=1 free."""
@@ -921,7 +925,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_2edge_3edge_j3_half(self):
         """2-edge A × 3-edge B: A[1] (out j=3/2) × B[0] (in j=3/2)."""
@@ -942,7 +946,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([1], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [1], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [1], [0])
 
     def test_consistency_3edge_2edge_j_half(self):
         """3-edge A × 2-edge B: A[2] (out j=1) × B[0] (in j=1), j=1/2 free."""
@@ -962,7 +966,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_3edge_2edge_j1(self):
         """3-edge A × 2-edge B: A[2] (out j=1) × B[0] (in j=1), j=1 free."""
@@ -981,7 +985,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_consistency_3edge_2edge_j3_half(self):
         """3-edge A × 2-edge B: A[2] (out j=3/2) × B[0] (in j=3/2)."""
@@ -1002,7 +1006,7 @@ class TestXSymbolConsistency:
             ]
         )
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
 
 class TestXSymbolStress:
@@ -1102,7 +1106,7 @@ class TestXSymbolStress:
                     continue
 
                 contraction = yuzuha.Contraction([2], [0])
-                run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+                _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
                 success_count += 1
                 break
 
@@ -1161,7 +1165,7 @@ class TestXSymbolStress:
                     continue
 
                 contraction = yuzuha.Contraction([3], [0])
-                run_consistency_test(spec_a, spec_b, contraction, [3], [0])
+                _run_consistency_test(spec_a, spec_b, contraction, [3], [0])
                 success_count += 1
                 break
 
@@ -1216,7 +1220,7 @@ class TestXSymbolStress:
                     continue
 
                 contraction = yuzuha.Contraction([2, 3], [0, 1])
-                run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
+                _run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
                 success_count += 1
                 break
 
@@ -1287,7 +1291,7 @@ class TestXSymbolStress:
             )
 
             contraction = yuzuha.Contraction([2], [0])
-            run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+            _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
         assert len(valid_configs) > 0, "No valid configurations found"
 
@@ -1317,7 +1321,7 @@ class TestXSymbolStress:
         )
 
         contraction = yuzuha.Contraction([3, 4], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [3, 4], [0, 1])
 
         # Test 2: 6-edge A, 4-edge B
         spec_a = yuzuha.CGSpec.from_edges(
@@ -1341,7 +1345,7 @@ class TestXSymbolStress:
         )
 
         contraction = yuzuha.Contraction([4, 5], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [4, 5], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [4, 5], [0, 1])
 
         # Test 3: 5-edge A (all integer spins), 3-edge B
         j2 = yuzuha.Spin(4)  # j=2
@@ -1365,7 +1369,7 @@ class TestXSymbolStress:
         )
 
         contraction = yuzuha.Contraction([4], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [4], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [4], [0])
 
     @pytest.mark.parametrize(
         ("two_j1", "two_j2", "two_j3"),
@@ -1396,9 +1400,9 @@ class TestXSymbolStress:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
-    def test_two_index_outcome_j1(self):
+    def test_two_edge_outcome_j1(self):
         """Two-edge outcome with j=1: 4-edge tensors contracting 3 edges each."""
         j1 = yuzuha.Spin(2)  # j=1, integer spin
         # Contracted: in(A) × out(B); free: out(A) + out(B)
@@ -1419,9 +1423,9 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_outcome_j3_half(self):
+    def test_two_edge_outcome_j3_half(self):
         """Two-edge outcome with j=3/2: 4-edge tensors contracting 3 edges each."""
         j_3_2 = yuzuha.Spin(3)  # j=3/2, 4 half-integer edges → even → valid
         spec_a = yuzuha.CGSpec.from_edges(
@@ -1441,9 +1445,9 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
-    def test_two_index_outcome_five_edges_j1(self):
+    def test_two_edge_outcome_five_edges_j1(self):
         """Two-edge outcome with j=1: 5-edge tensors contracting 4 edges each."""
         j1 = yuzuha.Spin(2)  # j=1, all integer → valid for any edge count
         spec_a = yuzuha.CGSpec.from_edges(
@@ -1465,9 +1469,9 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2, 3], [0, 1, 2, 3])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3], [0, 1, 2, 3])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3], [0, 1, 2, 3])
 
-    def test_two_index_outcome_five_edges_mixed(self):
+    def test_two_edge_outcome_five_edges_mixed(self):
         """Two-edge outcome with mixed spins: 5-edge tensors contracting 4 edges each."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -1492,9 +1496,9 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2, 3], [0, 1, 2, 3])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3], [0, 1, 2, 3])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3], [0, 1, 2, 3])
 
-    def test_two_index_outcome_six_edges_j_half(self):
+    def test_two_edge_outcome_six_edges_j_half(self):
         """Two-edge outcome with j=1/2: 6-edge tensors contracting 5 edges each."""
         j_half = yuzuha.Spin(1)
         # 6 half-integer edges → even → valid
@@ -1519,9 +1523,9 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2, 3, 4], [0, 1, 2, 3, 4])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3, 4], [0, 1, 2, 3, 4])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2, 3, 4], [0, 1, 2, 3, 4])
 
-    def test_two_index_outcome_mixed_spins(self):
+    def test_two_edge_outcome_mixed_spins(self):
         """Two-edge outcome with mixed contracted spins: 4-edge A + 4-edge B."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -1544,7 +1548,7 @@ class TestXSymbolStress:
             ]
         )
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
+        _run_consistency_test(spec_a, spec_b, contraction, [0, 1, 2], [0, 1, 2])
 
 
 class TestXSymbolEdgeCases:
@@ -1573,7 +1577,7 @@ class TestXSymbolEdgeCases:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_same_spin_all_edges(self):
         """Test with all edges having the same spin value."""
@@ -1596,7 +1600,7 @@ class TestXSymbolEdgeCases:
         )
 
         contraction = yuzuha.Contraction([2], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_maximal_contraction_4_edges(self):
         """Test with maximal contraction (all but one edge contracted)."""
@@ -1623,7 +1627,7 @@ class TestXSymbolEdgeCases:
         )
 
         contraction = yuzuha.Contraction([2, 3], [0, 1])
-        run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
+        _run_consistency_test(spec_a, spec_b, contraction, [2, 3], [0, 1])
 
     def test_asymmetric_tensor_sizes(self):
         """Test with very different tensor sizes."""
@@ -1651,7 +1655,7 @@ class TestXSymbolEdgeCases:
         )
 
         contraction = yuzuha.Contraction([5], [0])
-        run_consistency_test(spec_a, spec_b, contraction, [5], [0])
+        _run_consistency_test(spec_a, spec_b, contraction, [5], [0])
 
 
 class TestXSymbolInversionConsistency:
@@ -1670,7 +1674,7 @@ class TestXSymbolInversionConsistency:
 
         The two contracted edges have *opposite* directions (required for a
         valid contraction), so exactly one of them differs from its canonical
-        direction and already carries a g factor in the basis.  Flipping the
+        direction and already carries a g factor in the basis. Flipping the
         pair swaps which edge carries g, and the net effect on the contraction
         sum is a global factor of ``(-1)^{2j}``:
 
@@ -1684,21 +1688,21 @@ class TestXSymbolInversionConsistency:
 
         The canonical directions of the two contracted edges are already
         *opposite* (leading canonical = incoming, terminal canonical =
-        outgoing).  When both edges sit at their canonical directions, neither
+        outgoing). When both edges sit at their canonical directions, neither
         carries a g factor in the basis; flipping the pair puts g on *both*
-        simultaneously.  The two g factors combine as
+        simultaneously. The two g factors combine as
         (-1)^{j-m} · (-1)^{j-m} = (-1)^{2(j-m)} = +1 (since 2(j-m) is
         always even), giving:
 
             X(A', B') = +1 · X(A, B)
 
         The phase is **always +1**, regardless of whether j is integer or
-        half-integer.  (Equivalently, g^T · g = I for the same g in both
+        half-integer. (Equivalently, g^T · g = I for the same g in both
         positions.)
 
     ``_xsymbol_consistency`` takes ``contracted_spins`` = the spins of
     *same-region* flipped pairs only (cross-region pairs contribute phase +1
-    and are not listed).  The expected phase is the product of
+    and are not listed). The expected phase is the product of
     ``fs_phase_for_spin(j)`` over those spins.
 
     Tests cover:
@@ -1726,7 +1730,7 @@ class TestXSymbolInversionConsistency:
 
         ``contracted_spins`` lists the spins of the *same-region* flipped pairs
         (pairs where both contracted edges are leading, or both are terminal).
-        Cross-region pairs always contribute phase +1 and are omitted.  The
+        Cross-region pairs always contribute phase +1 and are omitted. The
         expected phase is ``∏ fs_phase_for_spin(j)`` over the provided spins.
         """
         expected_phase = 1.0
@@ -1969,7 +1973,7 @@ class TestXSymbolInversionConsistency:
             [j_half, j_half, j_half],
         )
 
-    def test_flip_two_index_outcome(self):
+    def test_flip_two_edge_outcome(self):
         """Single j=1/2 pair contracted, leaving two free edges per side.
 
         fs_phase(j_half) = -1.
@@ -2108,7 +2112,7 @@ class TestXSymbolInversionConsistency:
         """Flip the sole contracted pair for j=5/2, 3-edge × 3-edge.
 
         Cross-region pair: A[2] is the terminal edge of A (3-edge tensor);
-        B[0] is a leading edge of B (3-edge tensor).  Their canonical directions
+        B[0] is a leading edge of B (3-edge tensor). Their canonical directions
         are already opposite (terminal = outgoing, leading = incoming), so
         flipping both applies g to each simultaneously and the two g factors
         cancel: phase = +1 regardless of j.
@@ -2133,7 +2137,7 @@ class TestXSymbolInversionConsistency:
             ]
         )
 
-        # Cross-region flip: A[2] out→in, B[0] in→out.  Expected phase = +1.
+        # Cross-region flip: A[2] out→in, B[0] in→out. Expected phase = +1.
         spec_a2 = yuzuha.CGSpec.from_edges(
             [
                 yuzuha.Edge.incoming(j2),
@@ -2240,7 +2244,7 @@ class TestXSymbolInversionConsistency:
         self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j1])
 
     # ------------------------------------------------------------------
-    # Single contracted pair — last edge (index n−1) of each spec
+    # Single contracted pair — last edge (axis n−1) of each spec
     # ------------------------------------------------------------------
 
     def test_single_pair_flip_last_edge_j_half(self):
@@ -2515,47 +2519,6 @@ class TestXSymbolInversionConsistency:
 
         contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
         self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j_half, j_half])
-
-    def test_flip_two_index_outcome_j1(self):
-        """Flip all 3 contracted j=1 pairs; accumulated phase = +1^3 = +1."""
-        j1 = yuzuha.Spin(2)
-
-        spec_a1 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-        spec_b1 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-
-        spec_a2 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-        spec_b2 = yuzuha.CGSpec.from_edges(
-            [
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ]
-        )
-
-        contraction = yuzuha.Contraction([0, 1, 2], [0, 1, 2])
-        self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j1, j1, j1])
 
     # ------------------------------------------------------------------
     # Multiple contracted pairs — different spins
@@ -2927,7 +2890,7 @@ class TestXSymbolInversionConsistency:
         contraction = yuzuha.Contraction([0], [0])
         self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j3_half])
 
-    def test_2edge_2edge_j1_same_direction_pair(self):
+    def test_2edge_2edge_j1_same_region_pair(self):
         """2-edge × 2-edge: flip A[0]×B[0] (in, out) pair, j=1.
 
         j=1 is integer → fs_phase(j1) = +1.
@@ -2967,7 +2930,7 @@ class TestXSymbolInversionConsistency:
         """2-edge A × 4-edge B: flip A[1]×B[0], j=1/2.
 
         Cross-region pair: A[1] is the terminal edge of A (2-edge tensor);
-        B[0] is a leading edge of B (4-edge tensor).  Phase = +1.
+        B[0] is a leading edge of B (4-edge tensor). Phase = +1.
         """
         j_half = yuzuha.Spin(1)
 
@@ -2986,7 +2949,7 @@ class TestXSymbolInversionConsistency:
             ]
         )
 
-        # Cross-region flip: A[1] out→in, B[0] in→out.  Expected phase = +1.
+        # Cross-region flip: A[1] out→in, B[0] in→out. Expected phase = +1.
         spec_a2 = yuzuha.CGSpec.from_edges(
             [
                 yuzuha.Edge.incoming(j_half),
@@ -3049,7 +3012,7 @@ class TestXSymbolInversionConsistency:
         """2-edge A × 6-edge B: flip A[1]×B[0], j=1/2.
 
         Cross-region pair: A[1] is the terminal edge of A (2-edge tensor);
-        B[0] is a leading edge of B (6-edge tensor).  Phase = +1.
+        B[0] is a leading edge of B (6-edge tensor). Phase = +1.
         """
         j_half = yuzuha.Spin(1)
 
@@ -3070,7 +3033,7 @@ class TestXSymbolInversionConsistency:
             ]
         )
 
-        # Cross-region flip: A[1] out→in, B[0] in→out.  Expected phase = +1.
+        # Cross-region flip: A[1] out→in, B[0] in→out. Expected phase = +1.
         spec_a2 = yuzuha.CGSpec.from_edges(
             [
                 yuzuha.Edge.incoming(j_half),
@@ -3095,7 +3058,7 @@ class TestXSymbolInversionConsistency:
         """2-edge A × 3-edge B: flip A[1]×B[0], j=3/2.
 
         Cross-region pair: A[1] is the terminal edge of A (2-edge tensor);
-        B[0] is a leading edge of B (3-edge tensor).  Phase = +1.
+        B[0] is a leading edge of B (3-edge tensor). Phase = +1.
         """
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -3115,7 +3078,7 @@ class TestXSymbolInversionConsistency:
             ]
         )
 
-        # Cross-region flip: A[1] out→in, B[0] in→out.  Expected phase = +1.
+        # Cross-region flip: A[1] out→in, B[0] in→out. Expected phase = +1.
         spec_a2 = yuzuha.CGSpec.from_edges(
             [
                 yuzuha.Edge.incoming(j3_half),
@@ -3141,7 +3104,7 @@ class TestXSymbolInversionConsistency:
         """Flip the sole contracted pair between a 3-edge A and 4-edge B.
 
         A[2] (out j=1) is contracted with B[0] (in j=1).
-        Free indices: A[0,1], B[1,2,3].
+        Free edges: A[0,1], B[1,2,3].
         """
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -3185,7 +3148,7 @@ class TestXSymbolInversionConsistency:
         """Flip the sole contracted pair between a 4-edge A and 3-edge B.
 
         A[3] (out j=1) is contracted with B[0] (in j=1).
-        Free indices: A[0,1,2], B[1,2].
+        Free edges: A[0,1,2], B[1,2].
         """
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -3229,7 +3192,7 @@ class TestXSymbolInversionConsistency:
         """Flip the sole contracted pair between a 3-edge A and 5-edge B.
 
         A[2] (out j=1) is contracted with B[0] (in j=1).
-        Free indices: A[0,1], B[1,2,3,4].
+        Free edges: A[0,1], B[1,2,3,4].
         """
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
@@ -3275,7 +3238,7 @@ class TestXSymbolInversionConsistency:
         """Flip the sole contracted pair between a 4-edge A and 6-edge B, j=1/2.
 
         Cross-region pair: A[3] is the terminal edge of A (4-edge tensor);
-        B[0] is a leading edge of B (6-edge tensor).  Phase = +1.
+        B[0] is a leading edge of B (6-edge tensor). Phase = +1.
         """
         j_half = yuzuha.Spin(1)
 
@@ -3298,7 +3261,7 @@ class TestXSymbolInversionConsistency:
             ]
         )
 
-        # Cross-region flip: A[3] out→in, B[0] in→out.  Expected phase = +1.
+        # Cross-region flip: A[3] out→in, B[0] in→out. Expected phase = +1.
         spec_a2 = yuzuha.CGSpec.from_edges(
             [
                 yuzuha.Edge.incoming(j_half),

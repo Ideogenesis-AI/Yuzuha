@@ -42,9 +42,10 @@ The protocol does **not** prescribe:
 
 - Implementation language or performance characteristics
 - Internal algorithms (Racah formula, Wigner 3j/6j, etc.)
-- Specific phase choices, fusion-tree coupling order, or OM-index labeling conventions —
-  any self-consistent choice is valid; the [SU(2) Conventions](conventions/index.md) section
-  documents the choices made by the reference implementation
+- Specific phase choices, fusion-tree coupling order, or outer-multiplicity (OM) index
+  labeling conventions — any self-consistent choice is valid; the
+  [SU(2) Conventions](conventions/index.md) section documents the choices made by the
+  reference implementation
 - The file format of any cache
 - How floating-point precision is handled beyond the requirement that all outputs are
   real-valued
@@ -86,7 +87,7 @@ The following terms are used throughout this document with their precise meaning
 |------|---------|
 | [Type System](types.md) | Required types: `RepLabel`, `Direction`, `Edge`, `Spec`, `Contraction` |
 | [Symbol Interface](symbols.md) | `canonical_basis`, `compute_x_symbol`, `compute_r_symbol` — signatures and properties |
-| [Duality Interface](duality.md) | `fs_phase`, `compute_conjugate` — Frobenius-Schur phase and spec dualisation |
+| [Duality Interface](duality.md) | `fs_phase`, `compute_conjugate` — Frobenius-Schur phase and spec dualization |
 | [SU(2) Conventions](conventions/index.md) | One valid self-consistent convention: phase choices, fusion-tree form, metric |
 | [Data Caching](caching.md) | Key spaces, determinism, thread-safety |
 

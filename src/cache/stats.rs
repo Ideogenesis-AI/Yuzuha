@@ -57,13 +57,6 @@ pub fn format_size(bytes: u64) -> String {
     format!("{value:.1} TB")
 }
 
-fn write_section(f: &mut fmt::Formatter<'_>, title: &str, stats: &CacheStats) -> fmt::Result {
-    writeln!(f, "{title}:")?;
-    writeln!(f, "  Entries: {}", stats.size)?;
-    writeln!(f, "  Database: {}", stats.db_path.display())?;
-    write!(f, "  Size: {}", format_size(stats.db_size_bytes))
-}
-
 impl fmt::Display for AllCacheStats {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write_section(f, "CG basis cache", &self.cgbasis)?;
@@ -72,6 +65,13 @@ impl fmt::Display for AllCacheStats {
         write!(f, "\n\n")?;
         write_section(f, "R-symbol cache", &self.rsymbol)
     }
+}
+
+fn write_section(f: &mut fmt::Formatter<'_>, title: &str, stats: &CacheStats) -> fmt::Result {
+    writeln!(f, "{title}:")?;
+    writeln!(f, "  Entries: {}", stats.size)?;
+    writeln!(f, "  Database: {}", stats.db_path.display())?;
+    write!(f, "  Size: {}", format_size(stats.db_size_bytes))
 }
 
 #[cfg(test)]

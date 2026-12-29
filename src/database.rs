@@ -22,7 +22,7 @@
 //! cost is paid once up front instead of as cache misses mid-run.
 
 use crate::builders::build_canonical_basis_data;
-use crate::core::{CGSpec, Edge, Spin};
+use crate::core::{CGSpec, Direction, Edge, Spin};
 use crate::error::{Result, YuzuhaError};
 use std::collections::BTreeSet;
 
@@ -80,25 +80,41 @@ pub struct StartupReport {
 #[derive(Debug, Clone, PartialEq)]
 pub enum StartupEvent {
     /// A sweep over `total` configurations of the given order begins.
-    Phase { order: usize, total: usize },
+    Phase {
+        /// Number of external edges in this sweep (3 or 4).
+        order: usize,
+        /// Total number of configurations to visit in this phase.
+        total: usize,
+    },
     /// A basis of the given shape is available for `spins`.
     Progress {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// 1-based position within the configurations of this order.
         index: usize,
+        /// Total number of configurations in this phase.
         total: usize,
+        /// External spin configuration.
         spins: Vec<Spin>,
+        /// Shape of the resulting canonical basis tensor.
         shape: Vec<usize>,
     },
     /// `spins` cannot couple to j=0 and was skipped; this is not a failure.
     Skipped {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// External spin configuration that could not couple to j=0.
         spins: Vec<Spin>,
+        /// Validation error explaining why the configuration was skipped.
         error: YuzuhaError,
     },
     /// Building the basis for `spins` failed unexpectedly.
     Failed {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// External spin configuration whose basis failed to build.
         spins: Vec<Spin>,
+        /// Error returned while constructing the basis.
         error: YuzuhaError,
     },
     /// The sweep is complete.
@@ -155,7 +171,7 @@ fn third_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
 }
 
 fn fourth_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
-    let h = Spin::new(1).expect("j=1/2 is valid");
+    let h = Spin::new(1).expect("1 is non-negative");
     let mut configs = BTreeSet::new();
     for &a in &config.general_spins {
         for &b in &config.general_spins {
@@ -168,23 +184,6 @@ fn fourth_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
         }
     }
     configs
-}
-
-fn canonical_spec(spins: &[Spin]) -> Result<CGSpec> {
-    let n = spins.len();
-    CGSpec::from_edges(
-        spins
-            .iter()
-            .enumerate()
-            .map(|(i, &j)| {
-                if i + 1 < n {
-                    Edge::incoming(j)
-                } else {
-                    Edge::outgoing(j)
-                }
-            })
-            .collect(),
-    )
 }
 
 /// The sweep with the basis builder injected, so failures can be tested.
@@ -203,7 +202,13 @@ fn run_sweep(
         on_event(&StartupEvent::Phase { order, total });
 
         for (i, spins) in configs.into_iter().enumerate() {
-            match canonical_spec(&spins).and_then(|spec| build(&spec)) {
+            let n = spins.len();
+            let edges = spins
+                .iter()
+                .enumerate()
+                .map(|(axis, &j)| Edge::new(j, Direction::canonical(axis, n)))
+                .collect();
+            match CGSpec::from_edges(edges).and_then(|spec| build(&spec)) {
                 Ok(shape) => {
                     report.attempted += 1;
                     report.succeeded += 1;

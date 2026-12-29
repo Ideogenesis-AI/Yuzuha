@@ -426,12 +426,12 @@ class TestCanonicalBasisOrthogonality:
     """Test orthogonality properties of canonical basis.
 
     ``_assert_gram_is_identity`` checks that ``B^T @ B = I`` (the Gram matrix
-    of the canonical basis equals the identity).  Tests are grouped by edge
+    of the canonical basis equals the identity). Tests are grouped by edge
     count and cover a range of spin values and arrow-direction combinations.
     """
 
     def _assert_gram_is_identity(self, spec, tol=1e-10):
-        """Assert that B^T @ B = I for the canonical basis of *spec*."""
+        """Assert that B^T @ B = I for the canonical basis of ``spec``."""
         basis = yuzuha.canonical_basis(spec)
         om_dim = spec.om_dimension()
         physical_dim = int(np.prod(basis.shape[:-1]))
@@ -1049,9 +1049,10 @@ class TestCanonicalBasisHigherSpins:
         basis = yuzuha.canonical_basis(spec)
 
         # Shape should be [4, 2, 3, om_dim] for j=3/2, 1/2, 1
-        assert basis.shape[0] == 4  # dim(j=3/2)
-        assert basis.shape[1] == 2  # dim(j=1/2)
-        assert basis.shape[2] == 3  # dim(j=1)
+        assert basis.shape == (4, 2, 3, 1)
+
+        # Check normalization
+        assert np.isclose(np.linalg.norm(basis[..., 0]), 1.0, rtol=1e-10)
 
     def test_large_spin_system(self):
         """Test canonical basis with larger spin configuration."""

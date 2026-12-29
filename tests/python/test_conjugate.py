@@ -125,7 +125,7 @@ class TestComputeConjugateDirections:
         assert conj.num_external() == spec.num_external()
 
     def test_conj_spec_is_valid(self):
-        """om_dimension() must not raise."""
+        """Conjugate spec preserves om_dimension()."""
         j_half = yuzuha.Spin(1)
         spec = yuzuha.CGSpec.from_edges(
             [
@@ -136,7 +136,7 @@ class TestComputeConjugateDirections:
             ]
         )
         _, conj = yuzuha.compute_conjugate(spec)
-        _ = conj.om_dimension()
+        assert conj.om_dimension() == spec.om_dimension()
 
 
 # ===========================================================================
@@ -384,7 +384,7 @@ class TestConjugateOrthogonality:
 
     For a CGSpec ``spec``, ``compute_conjugate`` yields ``(fs_phase, spec_conj)``
     where ``spec_conj`` has all directions flipped and ``fs_phase`` accounts for
-    the FS phase correction.  Scaling the conjugate basis by ``fs_phase`` and
+    the FS phase correction. Scaling the conjugate basis by ``fs_phase`` and
     computing the cross-Gram matrix must recover the identity:
 
         (fs_phase * B_conj)^T @ B  =  I
@@ -899,7 +899,7 @@ class TestConjugateOrthogonalityStress:
 
     A spin configuration (2j_1, ..., 2j_n) is valid when:
       1. Even number of half-integer spins (even count of odd 2j values).
-      2. Largest spin ≤ sum of all others (generalised triangle condition).
+      2. Largest spin ≤ sum of all others (generalized triangle condition).
     Configurations with om_dimension == 0 are skipped at runtime.
     """
 

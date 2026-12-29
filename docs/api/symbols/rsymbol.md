@@ -1,6 +1,6 @@
 # R-Symbol
 
-The R-symbol is the transformation a CG tensor's outer-multiplicity index undergoes when
+The R-symbol is the transformation a CG tensor's outer-multiplicity (OM) index undergoes when
 its external edges are permuted. Permuting the axes of a symmetry-constrained tensor is
 not a pure reindexing — the fusion tree is rebuilt in a different order — and the
 R-symbol is the matrix that carries the reduced blocks from the old OM basis to the new
@@ -24,7 +24,7 @@ dimensions it is a genuine orthogonal rotation of the multiplicity space.
 
 ### Permutation Convention
 
-The permutation is given as a list of **source** indices: `permutation[i]` is the position
+The permutation is given as a list of **source** axes: `permutation[i]` is the position
 in the **original** spec whose edge moves to position `i` of the permuted spec, so that
 `spec_permuted.edges[i] == spec.edges[permutation[i]]`. This is the same convention
 NumPy's `transpose` uses, which makes the two safe to apply in tandem to a tensor and its
@@ -72,6 +72,17 @@ which is the practical reason for caching R-symbols with `fetch_rsymbol` to avoi
 recomputing them per permutation step:
 
 ```python
+import numpy as np
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(yuzuha.Spin(3)),  # j = 3/2
+])
+
 r, _ = yuzuha.compute_rsymbol(spec, [1, 0, 2, 3])
 assert np.allclose(r.T @ r, np.eye(r.shape[1]))
 ```
@@ -84,6 +95,16 @@ same value, but stores the result in `.yuzuha/rsymbol.db` on the first call for 
 `(spec, permutation)` pair and reads it back on later calls:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(yuzuha.Spin(3)),  # j = 3/2
+])
+
 r_array, spec_permuted = yuzuha.fetch_rsymbol(spec, [1, 0, 2, 3])
 ```
 
@@ -108,5 +129,5 @@ The permuted spec is returned alongside the matrix for convenience, because its 
 fusion tree is re-derived from the permuted edge order and will not in general match the
 internal spins of the original.
 
-An invalid permutation raises `ValueError`: wrong length, an out-of-range index, or a
-repeated index.
+An out-of-range permutation axis raises `IndexError`; wrong length or a repeated axis
+raises `ValueError`.

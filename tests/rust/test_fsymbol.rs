@@ -26,14 +26,12 @@
 //! The F-symbol is the transformation matrix between these bases.
 
 use approx::assert_relative_eq;
-use ndarray::{Array2, Axis};
+use ndarray::{Array2, ArrayD, Axis};
 use yuzuha::builders::TestCacheGuard;
 use yuzuha::builders::atomic::build_cg3;
 use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::builders::rsymbol::compute_rsymbol;
-use yuzuha::core::{CGSpec, Edge, Spin};
-
-use crate::common::invert_edge_direction_axis;
+use yuzuha::core::{CGSpec, Edge, MagneticNumber, Spin};
 
 #[test]
 fn test_xsymbol_fsymbol_consistency() {
@@ -74,20 +72,20 @@ fn test_xsymbol_fsymbol_consistency() {
         let cg3_left_inverted = invert_edge_direction_axis(&cg3_left, 2, j_01, false);
 
         // Contract: last axis of left (j_01, now incoming) with last axis of right (j_01, outgoing)
-        let mut result =
+        let mut contracted =
             ndarray_einsum::tensordot(&cg3_left_inverted, &cg3_right, &[Axis(2)], &[Axis(2)]);
 
         // Invert e3 from incoming to outgoing to match canonical basis direction
-        result = invert_edge_direction_axis(&result, 3, j_half, true);
+        contracted = invert_edge_direction_axis(&contracted, 3, j_half, true);
 
         // Normalize by sqrt(2j+1) of the intermediate spin j_01
         let norm = (j_01.dimension() as f64).sqrt();
-        result.mapv_inplace(|x| x / norm);
+        contracted.mapv_inplace(|x| x / norm);
 
         // Permute e1 and e2 (swap axes 1 and 2)
-        result.swap_axes(1, 2);
+        contracted.swap_axes(1, 2);
 
-        binary_basis.push(result);
+        binary_basis.push(contracted);
     }
 
     // Verify both bases have unit Frobenius norm
@@ -217,4 +215,39 @@ fn test_rsymbol_fsymbol_consistency() {
             assert_relative_eq!(r_symbol.get(i, j).unwrap(), expected, epsilon = 1e-10);
         }
     }
+}
+
+/// Reverse one tensor axis through the invariant metric.
+///
+/// Mirrors the axis (m goes to -m) and applies the direction-reversal phase:
+/// `(-1)^{j+m}` for incoming to outgoing, with an extra `(-1)^{2j}` going the
+/// other way.
+fn invert_edge_direction_axis(
+    tensor: &ArrayD<f64>,
+    axis: usize,
+    spin: Spin,
+    from_incoming: bool,
+) -> ArrayD<f64> {
+    let mut inverted = tensor.clone();
+    inverted.invert_axis(Axis(axis));
+
+    for m_idx in 0..spin.dimension() {
+        let m = MagneticNumber::from_index(m_idx, spin);
+        let phase_jm = if (spin.twice() + m.twice()) % 4 == 0 {
+            1.0
+        } else {
+            -1.0
+        };
+        let phase = if from_incoming {
+            phase_jm
+        } else {
+            let phase_2j = if spin.twice() % 2 == 0 { 1.0 } else { -1.0 };
+            phase_2j * phase_jm
+        };
+        inverted
+            .index_axis_mut(Axis(axis), m_idx)
+            .mapv_inplace(|x| x * phase);
+    }
+
+    inverted
 }
