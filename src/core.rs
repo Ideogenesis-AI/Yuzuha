@@ -460,26 +460,15 @@ impl CGTensor {
     pub fn om_slice(&self, om_idx: usize) -> Result<ndarray::ArrayViewD<'_, f64>> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
-                "OM index {} out of range (max {})",
+                "OM index {} out of range (OM dimension: {})",
                 om_idx,
-                self.om_dimension() - 1
+                self.om_dimension()
             )));
         }
 
-        let n_external = self.num_external();
-        let mut slice_info = vec![
-            ndarray::SliceInfoElem::Slice {
-                start: 0,
-                end: None,
-                step: 1,
-            };
-            n_external
-        ];
-        slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
-
-        Ok(self.data.slice(
-            ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap(),
-        ))
+        Ok(self
+            .data
+            .index_axis(ndarray::Axis(self.num_external()), om_idx))
     }
 
     /// Set data for a specific OM configuration
@@ -490,26 +479,20 @@ impl CGTensor {
     ) -> Result<()> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
-                "OM index {} out of range (max {})",
+                "OM index {} out of range (OM dimension: {})",
                 om_idx,
-                self.om_dimension() - 1
+                self.om_dimension()
             )));
         }
 
         let n_external = self.num_external();
-        let mut slice_info = vec![
-            ndarray::SliceInfoElem::Slice {
-                start: 0,
-                end: None,
-                step: 1,
-            };
-            n_external
-        ];
-        slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
-
-        let mut view = self.data.slice_mut(
-            ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap(),
-        );
+        let mut view = self.data.index_axis_mut(ndarray::Axis(n_external), om_idx);
+        if slice_data.shape() != view.shape() {
+            return Err(YuzuhaError::DimensionMismatch {
+                expected: format!("{:?}", view.shape()),
+                actual: format!("{:?}", slice_data.shape()),
+            });
+        }
         view.assign(&slice_data);
 
         Ok(())
@@ -991,6 +974,25 @@ mod tests {
         let data = ndarray::ArrayD::zeros(ndarray::IxDyn(&[2, 2, 2, 2]));
         assert!(matches!(
             tensor.set_om_slice(om_dim, data.view()).unwrap_err(),
+            YuzuhaError::InvalidCGTSpec(_)
+        ));
+
+        // Wrong slice shape surfaces as DimensionMismatch instead of panicking.
+        let wrong_shape = ndarray::ArrayD::zeros(ndarray::IxDyn(&[2, 2, 4]));
+        assert!(matches!(
+            tensor.set_om_slice(0, wrong_shape.view()).unwrap_err(),
+            YuzuhaError::DimensionMismatch { .. }
+        ));
+
+        // An empty OM dimension must return an error rather than underflow.
+        let empty_spec = CGSpec::new(four_half_spec().edges, vec![]).unwrap();
+        let mut empty_tensor = CGTensor::zeros(empty_spec);
+        assert!(matches!(
+            empty_tensor.om_slice(0).unwrap_err(),
+            YuzuhaError::InvalidCGTSpec(_)
+        ));
+        assert!(matches!(
+            empty_tensor.set_om_slice(0, data.view()).unwrap_err(),
             YuzuhaError::InvalidCGTSpec(_)
         ));
     }
