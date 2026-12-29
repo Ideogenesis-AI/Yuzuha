@@ -59,7 +59,7 @@ whether it flips incoming to outgoing or outgoing to incoming.
 
 The general definition of the Frobenius-Schur (FS) phase is given in
 [Duality Interface — `fs_phase`](../duality.md#fs_phase). For SU(2) with spin \(j\)
-the formula specialises to:
+the formula specializes to:
 
 $$\text{FS}(j) = (-1)^{2j}$$
 

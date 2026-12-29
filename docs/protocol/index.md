@@ -87,7 +87,7 @@ The following terms are used throughout this document with their precise meaning
 |------|---------|
 | [Type System](types.md) | Required types: `RepLabel`, `Direction`, `Edge`, `Spec`, `Contraction` |
 | [Symbol Interface](symbols.md) | `canonical_basis`, `compute_x_symbol`, `compute_r_symbol` — signatures and properties |
-| [Duality Interface](duality.md) | `fs_phase`, `compute_conjugate` — Frobenius-Schur phase and spec dualisation |
+| [Duality Interface](duality.md) | `fs_phase`, `compute_conjugate` — Frobenius-Schur phase and spec dualization |
 | [SU(2) Conventions](conventions/index.md) | One valid self-consistent convention: phase choices, fusion-tree form, metric |
 | [Data Caching](caching.md) | Key spaces, determinism, thread-safety |
 

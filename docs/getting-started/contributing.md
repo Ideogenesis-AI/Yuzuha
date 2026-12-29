@@ -85,7 +85,7 @@ only reach the public API. `resolve_cache_dir` in `src/cache/path.rs`, `encode_s
 **`tests/rust/`** holds tests of mathematical properties that span several functions:
 orthonormality of the canonical basis, unitarity of R-symbols, F-symbol and X-symbol
 consistency between equivalent contraction paths, Clebsch-Gordan values checked against
-published tables, and concurrency behaviour. These tests exercise the crate the way a
+published tables, and concurrency behavior. These tests exercise the crate the way a
 downstream user would, through `yuzuha::` imports only.
 
 Shared fixtures for the integration suite belong in `tests/rust/common.rs`. New
