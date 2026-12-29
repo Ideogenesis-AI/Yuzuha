@@ -266,13 +266,11 @@ mod tests {
 
         assert!(
             sum_gamma0.abs() < 1e-10,
-            "Expected gamma=0 to be inaccessible, got {}",
-            sum_gamma0
+            "Expected gamma=0 to be inaccessible, got {sum_gamma0}"
         );
         assert!(
             (sum_gamma1 - 1.0 / 3.0).abs() < 1e-6,
-            "Expected gamma=1 sum = 1/3, got {}",
-            sum_gamma1
+            "Expected gamma=1 sum = 1/3, got {sum_gamma1}"
         );
     }
 

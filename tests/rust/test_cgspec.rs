@@ -184,7 +184,7 @@ mod test_fifth_order {
         assert!(matches!(err, YuzuhaError::InvalidCGTSpec(_)));
 
         // Check that error message mentions SU(2) and angular momentum
-        let err_msg = format!("{}", err);
+        let err_msg = format!("{err}");
         assert!(err_msg.contains("SU(2)"));
         assert!(err_msg.contains("angular momentum"));
     }

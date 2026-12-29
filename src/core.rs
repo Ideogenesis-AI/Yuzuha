@@ -209,8 +209,7 @@ impl Direction {
             1 => Ok(Direction::Incoming),
             -1 => Ok(Direction::Outgoing),
             _ => Err(YuzuhaError::InvalidCGTSpec(format!(
-                "Invalid direction sign: {}",
-                sign
+                "Invalid direction sign: {sign}"
             ))),
         }
     }
@@ -336,10 +335,7 @@ impl CGSpec {
                 "Edge spins {:?} do not satisfy SU(2) angular momentum conservation. \
                      Cannot construct valid fusion tree coupling to j=0. \
                      Common causes: an odd number of half-integer spins or incompatible spin values.",
-                j_list
-                    .iter()
-                    .map(|j| format!("j={}", j))
-                    .collect::<Vec<_>>()
+                j_list.iter().map(|j| format!("j={j}")).collect::<Vec<_>>()
             )));
         }
 
@@ -438,8 +434,8 @@ impl CGTensor {
 
         if expected_shape.as_slice() != actual_shape {
             return Err(YuzuhaError::DimensionMismatch {
-                expected: format!("{:?}", expected_shape),
-                actual: format!("{:?}", actual_shape),
+                expected: format!("{expected_shape:?}"),
+                actual: format!("{actual_shape:?}"),
             });
         }
 

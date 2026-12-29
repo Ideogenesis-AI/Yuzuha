@@ -91,8 +91,7 @@ fn check_shape(found: &[usize], expected: &[usize]) -> Result<()> {
         Ok(())
     } else {
         Err(YuzuhaError::CacheError(format!(
-            "Cached array has shape {:?}, expected {:?}",
-            found, expected
+            "Cached array has shape {found:?}, expected {expected:?}"
         )))
     }
 }

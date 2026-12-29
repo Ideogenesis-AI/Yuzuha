@@ -97,7 +97,7 @@ impl DbHandle {
     fn open(&self, path: &PathBuf) -> Result<Connection> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| {
-                YuzuhaError::CacheError(format!("Failed to create cache directory: {}", e))
+                YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
             })?;
         }
         let conn = Connection::open(path).map_err(cache_error("Failed to open database"))?;
@@ -208,14 +208,14 @@ where
     let mut buf = Vec::new();
     array
         .write_npy(&mut buf)
-        .map_err(|e| YuzuhaError::CacheError(format!("Failed to serialize array: {}", e)))?;
+        .map_err(|e| YuzuhaError::CacheError(format!("Failed to serialize array: {e}")))?;
     Ok(buf)
 }
 
 /// Deserialize `.npy` bytes into an array of the requested dimensionality.
 pub(crate) fn deserialize_array<D: Dimension>(bytes: &[u8]) -> Result<Array<f64, D>> {
     Array::<f64, D>::read_npy(Cursor::new(bytes))
-        .map_err(|e| YuzuhaError::CacheError(format!("Failed to deserialize array: {}", e)))
+        .map_err(|e| YuzuhaError::CacheError(format!("Failed to deserialize array: {e}")))
 }
 
 /// Doubled spins as consecutive little-endian `i32`.
@@ -242,7 +242,7 @@ pub(crate) fn encode_indices(indices: &[usize]) -> Result<Vec<u8>> {
     let mut bytes = Vec::with_capacity(4 * indices.len());
     for &i in indices {
         let i = u32::try_from(i).map_err(|_| {
-            YuzuhaError::CacheError(format!("Index {} does not fit the cache key", i))
+            YuzuhaError::CacheError(format!("Index {i} does not fit the cache key"))
         })?;
         bytes.extend_from_slice(&i.to_le_bytes());
     }

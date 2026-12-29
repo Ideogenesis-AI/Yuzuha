@@ -200,8 +200,7 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
         }
         if seen[idx] {
             return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
-                "Permutation index {} appears more than once",
-                idx
+                "Permutation index {idx} appears more than once"
             )));
         }
         seen[idx] = true;

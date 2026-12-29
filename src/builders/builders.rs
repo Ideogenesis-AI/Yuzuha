@@ -45,8 +45,7 @@ pub fn build_canonical_basis_data(spec: &CGSpec) -> Result<ArrayD<f64>> {
     // Canonical basis is only defined for n >= 2
     if n < 2 {
         return Err(YuzuhaError::InvalidCGTSpec(format!(
-            "Cannot build canonical basis with {} external edges (minimum is 2)",
-            n
+            "Cannot build canonical basis with {n} external edges (minimum is 2)"
         )));
     }
 
@@ -250,8 +249,7 @@ fn build_single_om_tensor(spec: &CGSpec, alpha: &[Spin]) -> Result<ArrayD<f64>> 
 
     if n < 2 {
         return Err(YuzuhaError::InvalidCGTSpec(format!(
-            "Cannot build OM tensor with {} external edges (minimum is 2)",
-            n
+            "Cannot build OM tensor with {n} external edges (minimum is 2)"
         )));
     }
 
@@ -298,8 +296,7 @@ fn build_fusion_tree_recursive(edges: &[crate::core::Edge], alpha: &[Spin]) -> R
     // This function should only be called for n >= 4
     if n < 4 {
         return Err(YuzuhaError::InvalidCGTSpec(format!(
-            "build_fusion_tree_recursive requires n >= 4, got n = {}",
-            n
+            "build_fusion_tree_recursive requires n >= 4, got n = {n}"
         )));
     }
 
@@ -671,8 +668,7 @@ mod tests {
             // Each OM configuration should have some non-zero contribution
             assert!(
                 sum_squares > 0.0,
-                "OM configuration {} should be non-zero",
-                om_idx
+                "OM configuration {om_idx} should be non-zero"
             );
         }
     }

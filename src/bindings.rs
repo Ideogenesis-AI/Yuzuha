@@ -48,25 +48,22 @@ impl From<YuzuhaError> for PyErr {
     fn from(err: YuzuhaError) -> PyErr {
         match err {
             YuzuhaError::InvalidSpin(j) => {
-                PyValueError::new_err(format!("Invalid spin value: {}", j))
+                PyValueError::new_err(format!("Invalid spin value: {j}"))
             }
             YuzuhaError::InvalidMagneticNumber { m, j } => {
-                PyValueError::new_err(format!("Invalid magnetic number {} for spin {}", m, j))
+                PyValueError::new_err(format!("Invalid magnetic number {m} for spin {j}"))
             }
             YuzuhaError::InvalidCGTSpec(msg) => {
-                PyValueError::new_err(format!("Invalid CGSpec: {}", msg))
+                PyValueError::new_err(format!("Invalid CGSpec: {msg}"))
             }
             YuzuhaError::TriangleViolation(j1, j2, j3) => PyValueError::new_err(format!(
-                "Triangle inequality violation: j1={}, j2={}, j3={}",
-                j1, j2, j3
+                "Triangle inequality violation: j1={j1}, j2={j2}, j3={j3}"
             )),
             YuzuhaError::InvalidContraction(msg) => {
-                PyValueError::new_err(format!("Invalid contraction: {}", msg))
+                PyValueError::new_err(format!("Invalid contraction: {msg}"))
             }
-            YuzuhaError::CacheError(msg) => {
-                PyRuntimeError::new_err(format!("Cache error: {}", msg))
-            }
-            _ => PyRuntimeError::new_err(format!("Yuzuha error: {}", err)),
+            YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
+            _ => PyRuntimeError::new_err(format!("Yuzuha error: {err}")),
         }
     }
 }

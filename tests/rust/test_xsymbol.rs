@@ -106,9 +106,7 @@ fn test_xsymbol_consistency() {
         let (val_c, val_c_prime) = idx;
         assert!(
             (val_c - val_c_prime).abs() < 1e-10,
-            "Tensor mismatch: direct={}, via X-symbol={}",
-            val_c,
-            val_c_prime
+            "Tensor mismatch: direct={val_c}, via X-symbol={val_c_prime}"
         );
     }
 }
@@ -176,9 +174,7 @@ fn test_xsymbol_larger_spins() {
     for (val_c, val_c_prime) in cg_tensor_c.iter().zip(cg_tensor_c_prime.iter()) {
         assert!(
             (val_c - val_c_prime).abs() < 1e-10,
-            "Tensor mismatch: direct={}, via X-symbol={}",
-            val_c,
-            val_c_prime
+            "Tensor mismatch: direct={val_c}, via X-symbol={val_c_prime}"
         );
     }
 }
@@ -253,9 +249,7 @@ fn test_xsymbol_multiple_contractions() {
     for (val_c, val_c_prime) in cg_tensor_c.iter().zip(cg_tensor_c_prime.iter()) {
         assert!(
             (val_c - val_c_prime).abs() < 1e-10,
-            "Tensor mismatch: direct={}, via X-symbol={}",
-            val_c,
-            val_c_prime
+            "Tensor mismatch: direct={val_c}, via X-symbol={val_c_prime}"
         );
     }
 }
@@ -634,10 +628,7 @@ fn run_consistency_test(
         }
         assert!(
             diff < 1e-10,
-            "Tensor mismatch: direct={}, via X-symbol={}, diff={}",
-            val_c,
-            val_c_prime,
-            diff
+            "Tensor mismatch: direct={val_c}, via X-symbol={val_c_prime}, diff={diff}"
         );
     }
 }

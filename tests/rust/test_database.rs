@@ -176,10 +176,7 @@ fn test_concurrent_cache_reads() {
         {
             assert!(
                 (result_val - expected_val).abs() < 1e-12,
-                "Value mismatch at index {}: result={}, expected={}",
-                i,
-                result_val,
-                expected_val
+                "Value mismatch at index {i}: result={result_val}, expected={expected_val}"
             );
         }
     }
@@ -249,10 +246,7 @@ fn test_concurrent_mixed_operations() {
     for (i, (&val1, &val2)) in slice1.iter().zip(slice2.iter()).enumerate() {
         assert!(
             (val1 - val2).abs() < 1e-12,
-            "Read spec value mismatch at index {}: {} vs {}",
-            i,
-            val1,
-            val2
+            "Read spec value mismatch at index {i}: {val1} vs {val2}"
         );
     }
 
@@ -268,10 +262,7 @@ fn test_concurrent_mixed_operations() {
         for (i, (&val1, &val2)) in slice1.iter().zip(slice2.iter()).enumerate() {
             assert!(
                 (val1 - val2).abs() < 1e-12,
-                "Write spec value mismatch at index {}: {} vs {}",
-                i,
-                val1,
-                val2
+                "Write spec value mismatch at index {i}: {val1} vs {val2}"
             );
         }
     }
