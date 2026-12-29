@@ -75,9 +75,11 @@ the other:
 
 $$\langle T, S \rangle = T^m\, S_m$$
 
-When both edges of a bond share the same direction — for example, two leading edges
-(both incoming) are contracted together — a metric must be inserted to form a valid
-pairing. Contracting \(T\) and \(S\) along a bond with a metric insertion on \(S\):
+When both edges of a bond share the same **canonical** direction — for example, two
+leading edges (both canonically incoming) are contracted together — one of the two edges
+must deviate from its canonical direction so that the actual contracted pair carries
+opposite arrows, which inserts a metric factor on that side. Contracting \(T\) and \(S\)
+along a bond with a metric insertion on \(S\):
 
 $$\langle T,\, g S \rangle = T^m\, g_{mn}\, S^n$$
 
