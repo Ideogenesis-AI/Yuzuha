@@ -122,10 +122,11 @@ tensor network algorithm. The Rust crate exposes both functions under the same n
 
 ## Notes
 
-Both the direction of the contracted edges and the Frobenius-Schur phase \((-1)^{2j}\)
-for arrow-reversed pairs are handled automatically through the invariant metric. Flipping
-the arrows of a contracted pair of spin \(j\) therefore scales the X-symbol by
-\((-1)^{2j}\).
+Both the direction of the contracted edges and any Frobenius-Schur phase from arrow
+reversal are handled automatically through the invariant metric; see
+[Metric Tensor](../primitives/metric.md) and
+[Arrow Conventions](../../protocol/conventions/arrows.md#bond-inversion) for the
+bond-inversion phase rules.
 
 An out-of-range axis raises `IndexError`; other contraction errors (mismatched
 spins on a pair, two edges of the same direction paired together, or duplicate axes)

@@ -42,6 +42,12 @@ having to compare against a `Direction` value. The edge's dimension is not store
 separately: it is `j.dimension()`, the number \(2j + 1\) of magnetic quantum number
 states, and it becomes one axis of the canonical basis array.
 
+When you assemble a `CGSpec`, the order of its edges determines both the axis order of
+every tensor built from that spec and the left-associative fusion sequence of its internal
+spins. When two specs are paired through a [Contraction](contraction.md), each contracted
+pair must match edges with equal spins and opposite directions (one incoming and one
+outgoing), so both fields participate directly in validation and symbol caching.
+
 ## See Also
 
 - [Spin](spin.md): Representation label

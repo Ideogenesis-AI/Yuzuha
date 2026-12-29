@@ -41,11 +41,11 @@ every arrow pattern, not merely the canonical one.
 
 ### Arrow Reversal
 
-Flipping a direction is not a relabeling — the tensor data has to be transformed with the
-invariant metric \(g\). Reversal from incoming to outgoing contracts with \(g\); reversal
-from outgoing to incoming contracts with \(g^{-1} = (-1)^{2j}\, g\), which is \(+g\) for
-integer spins and \(-g\) for half-integer spins. That sign is the Frobenius-Schur phase,
-which justifies `Direction` as part of the cache key of every symbol.
+Flipping a direction is not a relabeling — the tensor data must be transformed with the
+invariant metric \(g\), and reversing incoming to outgoing differs from the reverse
+transformation by the Frobenius-Schur phase for half-integer spins (see
+[Metric Tensor](../primitives/metric.md)). That sign asymmetry is why `Direction` is part
+of the cache key of every symbol.
 
 ## See Also
 

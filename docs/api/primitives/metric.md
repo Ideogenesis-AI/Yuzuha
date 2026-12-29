@@ -44,7 +44,9 @@ $$\text{FS}(j) = (-1)^{2j} = \begin{cases} +1 & j \in \mathbb{Z} \\ -1 & j \in \
 
 It is \(+1\) for integer representations and \(-1\) for half-integer ones. In the X-symbol
 bond inversion scheme, flipping a contracted pair of spin \(j\) multiplies the X-symbol by
-\(\text{FS}(j)\); the same factor accumulates once per deviating edge in the conjugate phase.
+\(\text{FS}(j)\) when the two edges share the same canonical direction (both leading or
+both terminal), and by \(+1\) otherwise; the same factor accumulates once per deviating
+edge in the conjugate phase.
 
 ### Python API
 

@@ -73,6 +73,9 @@ configurations most commonly needed, trading startup time for predictable latenc
 
 ### Auxiliary Functions
 
+The two duality helpers derived from the invariant metric are documented under
+[Metric Tensor](../primitives/metric.md):
+
 | Function | Description |
 |----------|-------------|
 | `fs_phase_for_spin(spin)` | Frobenius-Schur indicator \((-1)^{2j}\) for a spin |

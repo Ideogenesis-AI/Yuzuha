@@ -68,59 +68,6 @@ assert_eq!(yuzuha::cache::cache_dir(), PathBuf::from("/path/to/cache"));
 yuzuha::set_cache_path(None);
 ```
 
-## API Reference
-
-### `set_cache_path`
-
-::: yuzuha.set_cache_path
-    options:
-      show_source: false
-      heading_level: 4
-
-### `reset_caches`
-
-::: yuzuha.reset_caches
-    options:
-      show_source: false
-      heading_level: 4
-
-### `clear_all_caches`
-
-::: yuzuha.clear_all_caches
-    options:
-      show_source: false
-      heading_level: 4
-
-### `clear_symbol_caches`
-
-::: yuzuha.clear_symbol_caches
-    options:
-      show_source: false
-      heading_level: 4
-
-### `get_cache_stats`
-
-::: yuzuha.get_cache_stats
-    options:
-      show_source: false
-      heading_level: 4
-
-### `print_cache_stats`
-
-::: yuzuha.print_cache_stats
-    options:
-      show_source: false
-      heading_level: 4
-
-### `TestCacheContext`
-
-::: yuzuha.TestCacheContext
-    options:
-      show_source: false
-      heading_level: 4
-
-## Usage Examples
-
 ### Inspecting Cache State
 
 `print_cache_stats` is the quick human-readable view; `get_cache_stats` returns the same
@@ -216,6 +163,43 @@ let x = fetch_xsymbol(&spec_a, &spec_b, &contraction)?;
 Because the override is thread-local, threads spawned inside the guard's scope use the
 regular cache directory. To share an isolated cache with worker threads, point
 `set_cache_path` or `YUZUHA_CACHE_PATH` at a temporary directory instead.
+
+### API Reference
+
+::: yuzuha.set_cache_path
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.reset_caches
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.clear_all_caches
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.clear_symbol_caches
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.get_cache_stats
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.print_cache_stats
+    options:
+      show_source: false
+      heading_level: 4
+
+::: yuzuha.TestCacheContext
+    options:
+      show_source: false
+      heading_level: 4
 
 ## See Also
 
