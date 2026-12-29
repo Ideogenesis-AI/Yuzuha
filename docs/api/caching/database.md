@@ -74,9 +74,9 @@ Progress is logged at `INFO` level through the `yuzuha.database` logger, which r
 
 - the number of configurations to process
 - a running count, every 10 configurations
-- any configuration skipped for a triangle inequality violation
 - a final tally of successes and failures
 
+Configurations skipped for a triangle inequality violation are logged at `DEBUG` level.
 Pass `log_level=logging.WARNING` to silence all of it, or `logger=` to route it into an
 application's own logging setup.
 

@@ -64,7 +64,7 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 ```python
 import yuzuha
 basis = yuzuha.canonical_basis(spec)
-# shape: (*spec.shape, spec.om_dimension())
+# shape: (*external_dims, spec.om_dimension())
 # dtype: float64
 ```
 

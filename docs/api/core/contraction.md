@@ -63,6 +63,9 @@ duplicate-axis violations (conditions 4–6).
 `Contraction` objects are immutable and hashable, support `==` comparison, and can be
 reused across any number of `compute_xsymbol` calls with compatible specs.
 
-The order of the pairs matters. The pair at position 0 is treated as the first
-contraction, which feeds through to the edge order and hence the internal fusion tree of
-the output spec \(C\).
+Each pair `(axes_a[p], axes_b[p])` matches one axis of spec A with one axis of spec B.
+The output spec \(C\) keeps the uncontracted edges of \(A\) followed by the uncontracted
+edges of \(B\) in their original order, so reordering the pairs in a `Contraction` (while
+keeping each pair's correspondence intact) does not change \(C\). However, `Contraction`
+equality, hashing, and `xsymbol.db` cache keys do depend on pair order, so reordered
+`Contraction` objects do not compare equal or share a cache entry.

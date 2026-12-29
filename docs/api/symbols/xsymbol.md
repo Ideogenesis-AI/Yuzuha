@@ -58,8 +58,8 @@ print(spec_c.num_external()) # 4 — uncontracted edges from A and B
 The returned `spec_c` describes the output CG tensor. Its edges are the **uncontracted**
 edges of spec A followed by the **uncontracted** edges of spec B, each group keeping the
 relative order it had in its original spec. Its internal fusion tree then follows from
-the left-associative convention applied to that concatenated edge list, so the
-order of the pairs in the `Contraction` is significant.
+the left-associative convention applied to that concatenated edge list, independent of
+the order in which pairs are listed in the `Contraction`.
 
 ### Computation Procedure
 
