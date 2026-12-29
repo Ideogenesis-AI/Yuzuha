@@ -186,13 +186,13 @@ class TestDoubleInvert:
 
 class TestErrorHandling:
     def test_out_of_bounds_exact(self, spec3):
-        with pytest.raises(Exception):
+        with pytest.raises(IndexError, match="out of bounds"):
             spec3.with_inverted_axes([3])
 
     def test_out_of_bounds_large(self, spec4):
-        with pytest.raises(Exception):
+        with pytest.raises(IndexError, match="out of bounds"):
             spec4.with_inverted_axes([99])
 
     def test_out_of_bounds_mixed_valid_invalid(self, spec4):
-        with pytest.raises(Exception):
+        with pytest.raises(IndexError, match="out of bounds"):
             spec4.with_inverted_axes([0, 4])

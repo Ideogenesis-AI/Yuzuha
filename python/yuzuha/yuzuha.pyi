@@ -443,7 +443,7 @@ class CGSpec:
 
         Raises
         ------
-        ValueError
+        IndexError
             If any axis index is out of bounds.
 
         Examples
@@ -548,6 +548,8 @@ def compute_xsymbol(
 
     Raises
     ------
+    IndexError
+        If any contraction axis index is out of bounds.
     ValueError
         If the contraction is invalid (incompatible spins or directions).
     RuntimeError
@@ -583,8 +585,10 @@ def compute_rsymbol(
 
     Raises
     ------
+    IndexError
+        If any permutation index is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
+        If the permutation is invalid (wrong length or duplicate indices).
     RuntimeError
         If computation fails.
     """
@@ -621,6 +625,8 @@ def fetch_xsymbol(
 
     Raises
     ------
+    IndexError
+        If any contraction axis index is out of bounds.
     ValueError
         If the contraction is invalid (incompatible spins or directions).
     RuntimeError
@@ -677,8 +683,10 @@ def fetch_rsymbol(
 
     Raises
     ------
+    IndexError
+        If any permutation index is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
+        If the permutation is invalid (wrong length or duplicate indices).
     RuntimeError
         If computation fails.
 

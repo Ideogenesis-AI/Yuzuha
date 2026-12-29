@@ -192,11 +192,7 @@ fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Result<()> {
     let mut seen = vec![false; n];
     for &idx in permutation {
         if idx >= n {
-            return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
-                "Permutation index {} out of range (max {})",
-                idx,
-                n - 1
-            )));
+            return Err(crate::error::YuzuhaError::IndexOutOfBounds(idx, n));
         }
         if seen[idx] {
             return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
@@ -416,7 +412,10 @@ mod tests {
         assert!(validate_permutation(&spec, &[0, 1, 2, 3, 4]).is_err());
 
         // Invalid: out of range index
-        assert!(validate_permutation(&spec, &[0, 1, 2, 4]).is_err());
+        assert!(matches!(
+            validate_permutation(&spec, &[0, 1, 2, 4]),
+            Err(crate::error::YuzuhaError::IndexOutOfBounds(4, 4))
+        ));
 
         // Invalid: duplicate index
         assert!(validate_permutation(&spec, &[0, 0, 2, 3]).is_err());

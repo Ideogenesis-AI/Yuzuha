@@ -73,19 +73,32 @@ class TestInvalidInput:
 
 
 class TestInvalidIndices:
-    """Out-of-range indices reach the catch-all arm as RuntimeError."""
+    """Out-of-range edge indices raise IndexError; invalid permutations raise ValueError."""
 
     def test_inverted_axis_out_of_bounds(self):
         s = spec(1, 1, 2)
-        with pytest.raises(RuntimeError, match="out of bounds"):
+        with pytest.raises(IndexError, match="out of bounds"):
             s.with_inverted_axes([3])
+
+    def test_contraction_axis_out_of_bounds(self):
+        s = spec(1, 1, 2)
+        bad = Contraction([9], [0])
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.compute_xsymbol(s, s, bad)
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.fetch_xsymbol(s, s, bad)
 
     def test_permutation_is_validated(self):
         s = spec(1, 1, 1, 1)
-        # Wrong length, repeated index, and out-of-range index are all rejected.
-        for bad in ([0, 1, 2], [0, 0, 1, 2], [0, 1, 2, 9]):
+        # Wrong length and repeated indices raise ValueError.
+        for bad in ([0, 1, 2], [0, 0, 1, 2]):
             with pytest.raises(ValueError):
                 yuzuha.compute_rsymbol(s, bad)
+        # Out-of-range indices raise IndexError.
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.compute_rsymbol(s, [0, 1, 2, 9])
+        with pytest.raises(IndexError, match="out of bounds"):
+            yuzuha.fetch_rsymbol(s, [0, 1, 2, 9])
 
 
 class TestCacheErrors:

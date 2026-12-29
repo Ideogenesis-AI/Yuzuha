@@ -135,7 +135,7 @@ class TestRSymbolBasic:
             yuzuha.compute_rsymbol(spec, [0, 1])
 
         # Out of range
-        with pytest.raises(ValueError):
+        with pytest.raises(IndexError, match="out of bounds"):
             yuzuha.compute_rsymbol(spec, [0, 1, 5])
 
         # Duplicate index
