@@ -1,3 +1,20 @@
+# Copyright (C) 2025-2026 Changkai Zhang.
+#
+# This file is part of Yuzuha library.
+#
+# Yuzuha is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published
+# by the Free Software Foundation, either version 3 of the License,
+# or (at your option) any later version.
+#
+# Yuzuha is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with Yuzuha. If not, see <https://www.gnu.org/licenses/>.
+
 """MkDocs hooks to customize documentation build.
 
 Debug Logging
@@ -12,6 +29,7 @@ Logs are written to: .logging/hooks.log
 import os
 import re
 from datetime import datetime
+from typing import Any
 
 # Global counter for tracking hook invocations
 _bullet_fix_counter = 0
@@ -21,7 +39,7 @@ _log_file_path = os.path.join(os.path.dirname(__file__), ".logging", "hooks.log"
 _debug_logging = os.environ.get("YUZUHA_HOOKS_DEBUG", "0") == "1"
 
 
-def _log(message):
+def _log(message: str) -> None:
     """Write a message to the log file (only if debug logging is enabled)."""
     if not _debug_logging:
         return
@@ -30,7 +48,7 @@ def _log(message):
         f.write(message + "\n")
 
 
-def on_post_page(output, page, config):
+def on_post_page(output: str, page: Any, config: Any) -> str:
     """Post-process HTML to convert markdown bullet lists in tables to proper HTML lists.
 
     This runs after the page HTML is generated and converts any markdown-style
@@ -43,7 +61,7 @@ def on_post_page(output, page, config):
         _log(f"Hook session started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         _log(f"{'=' * 80}\n")
 
-    def fix_table_bullets(match):
+    def fix_table_bullets(match: re.Match[str]) -> str:
         """Convert markdown bullets to HTML list in table cell."""
         global _bullet_fix_counter
 
@@ -114,15 +132,15 @@ def on_post_page(output, page, config):
         elif preamble_lines:
             new_lines.extend(preamble_lines)
 
-        result = "\n".join(new_lines)
+        rendered = "\n".join(new_lines)
 
         if _debug_logging:
             _log("\nConverted to HTML (first 300 chars):")
-            _log(result[:300].replace("\n", "\\n"))
-            if len(result) > 300:
-                _log(f"... (total length: {len(result)} chars)")
+            _log(rendered[:300].replace("\n", "\\n"))
+            if len(rendered) > 300:
+                _log(f"... (total length: {len(rendered)} chars)")
 
-        return f"<p>{result}</p>"
+        return f"<p>{rendered}</p>"
 
     inline_content = r"(?:[^<\n]|</?(?:code|em|strong|a|span|b|i|u|sup|sub)(?:\s[^>]*)?>|\n)*?"
     output = re.sub(
@@ -135,7 +153,7 @@ def on_post_page(output, page, config):
     return output
 
 
-def on_post_build(config):
+def on_post_build(config: Any) -> None:
     """Hook called after the build is complete. Log final statistics."""
     global _bullet_fix_counter
 
