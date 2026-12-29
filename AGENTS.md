@@ -75,7 +75,7 @@ Write idiomatic Rust and Python, and match the conventions of surrounding files 
 - Avoid `result` as a variable name or as part of one.
 - Comment generously. Explain the reasoning behind decisions, algorithmic choices, edge cases, and non-obvious constraints. Brief comments on what the code does are welcome where it is dense or mathematical.
 - In prose, comments, and docstrings, use American English and one space between sentences.
-- In Python docstrings and Markdown, use single backticks for inline code, never double, and do not use `::` as punctuation or markup. Rust paths and mkdocstrings directives are exempt.
+- Use single backticks for inline code in Markdown and Rust doc comments, and double backticks in Python docstrings (including Python docstrings in `src/bindings.rs` and `python/yuzuha/yuzuha.pyi`). Do not use `::` as punctuation or markup; Rust paths and mkdocstrings directives are exempt.
 
 ### Rust
 
@@ -94,7 +94,7 @@ Write idiomatic Rust and Python, and match the conventions of surrounding files 
 - Name functions and variables in `snake_case`, classes in `PascalCase`, and private helpers with a leading underscore.
 - Keep lines within 100 characters.
 - Annotate all public function signatures. Use PEP 585 built-in generics (`list`, `tuple`, `dict`, `collections.abc`) and PEP 604 unions (`X | Y`, `X | None`).
-- Write docstrings in NumPy style, never Sphinx/RST style (no `:param x:`, `:returns:`, `:func:`, or `:attr:`). A single line is enough for simple functions and private helpers. Non-trivial public functions use underlined sections, with each parameter name on its own line:
+- Write docstrings in NumPy style, never Sphinx/RST style (no `:param x:`, `:returns:`, `:func:`, or `:attr:`). A single line is enough for simple functions and private helpers. Non-trivial public functions use underlined sections, with `name : type` parameter entries:
 
 ```python
 def foo(x: int, y: str) -> bool:
@@ -102,9 +102,9 @@ def foo(x: int, y: str) -> bool:
 
     Parameters
     ----------
-    x:
+    x : int
         Description of x.
-    y:
+    y : str
         Description of y.
 
     Returns
