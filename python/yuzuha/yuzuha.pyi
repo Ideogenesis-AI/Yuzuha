@@ -702,10 +702,11 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     ...     yuzuha.Edge.incoming(jhalf),
     ...     yuzuha.Edge.incoming(jhalf),
     ...     yuzuha.Edge.incoming(jhalf),
+    ...     yuzuha.Edge.incoming(jhalf),
     ... ])
     >>> basis = yuzuha.canonical_basis(spec)
     >>> print(basis.shape)
-    (2, 2, 2, 2)
+    (2, 2, 2, 2, 2)
     """
 
 def fs_phase_for_spin(spin: Spin) -> float:

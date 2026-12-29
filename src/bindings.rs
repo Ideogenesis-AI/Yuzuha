@@ -451,8 +451,13 @@ impl PyEdge {
 /// Examples
 /// --------
 /// >>> import yuzuha
-/// >>> j = yuzuha.Spin(1)
-/// >>> edges = [yuzuha.Edge.incoming(j), yuzuha.Edge.incoming(j), yuzuha.Edge.outgoing(j)]
+/// >>> j_half = yuzuha.Spin(1)
+/// >>> j1 = yuzuha.Spin(2)
+/// >>> edges = [
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
 /// >>> spec = yuzuha.CGSpec.from_edges(edges)
 /// >>> print(spec.num_external())
 /// 3
@@ -993,11 +998,12 @@ fn compute_rsymbol<'py>(
 /// >>> spec = yuzuha.CGSpec.from_edges([
 /// ...     yuzuha.Edge.incoming(j_half),
 /// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.incoming(j_half)
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
 /// ... ])
 /// >>> basis = yuzuha.canonical_basis(spec)
 /// >>> print(basis.shape)
-/// (2, 2, 2, 2)
+/// (2, 2, 2, 2, 2)
 #[pyfunction]
 fn canonical_basis<'py>(py: Python<'py>, spec: &PyCGSpec) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
     let s = spec.inner.clone();
@@ -1508,9 +1514,15 @@ fn startup_database_raw(
 /// >>> edges_a = [
 /// ...     yuzuha.Edge.incoming(j_half),
 /// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.outgoing(j1)
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
+/// >>> edges_b = [
+/// ...     yuzuha.Edge.incoming(j1),
+/// ...     yuzuha.Edge.outgoing(j_half),
+/// ...     yuzuha.Edge.outgoing(j_half),
 /// ... ]
 /// >>> spec_a = yuzuha.CGSpec.from_edges(edges_a)
+/// >>> spec_b = yuzuha.CGSpec.from_edges(edges_b)
 /// >>>
 /// >>> # Compute X-symbol, with caching
 /// >>> contraction = yuzuha.Contraction([2], [0])
