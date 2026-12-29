@@ -49,34 +49,28 @@ pub struct TestCacheGuard {
     _not_send: PhantomData<*const ()>,
 }
 
-/// Token that names a temporary directory no other guard can be using.
-///
-/// The process id and the clock separate concurrent runs, but not guards within
-/// one run: the wall clock advances in microsecond steps on some platforms, so
-/// two guards created in the same instant would otherwise share a directory
-/// and the first to drop would delete the database the other is still writing.
-/// The counter makes the name unique within the process.
-fn unique_suffix() -> String {
-    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-    format!(
-        "{}_{}_{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos(),
-        COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    )
-}
-
 impl TestCacheGuard {
     /// Redirect the current thread's caches to a new temporary directory.
     ///
     /// # Panics
     /// If the temporary directory cannot be created.
     pub fn new() -> Self {
-        let temp_dir = std::env::temp_dir().join(format!("yuzuha_test_cache_{}", unique_suffix()));
+        // The process id and wall clock separate concurrent runs, but not guards
+        // within one run: the clock advances in microsecond steps on some
+        // platforms, so two guards created in the same instant would otherwise
+        // share a directory and the first to drop would delete the database the
+        // other is still writing. The counter makes the name unique in-process.
+        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let suffix = format!(
+            "{}_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos(),
+            COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        );
+        let temp_dir = std::env::temp_dir().join(format!("yuzuha_test_cache_{suffix}"));
         std::fs::create_dir_all(&temp_dir).expect("Failed to create temp dir");
 
         let previous = replace_thread_cache_dir(Some(temp_dir.clone()));

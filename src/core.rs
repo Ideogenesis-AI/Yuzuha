@@ -213,6 +213,17 @@ impl Direction {
             ))),
         }
     }
+
+    /// Canonical arrow direction for `axis` in a `num_edges`-edge tensor:
+    /// the first `num_edges - 1` edges are incoming, and the last is outgoing.
+    #[inline]
+    pub(crate) fn canonical(axis: usize, num_edges: usize) -> Self {
+        if axis + 1 < num_edges {
+            Direction::Incoming
+        } else {
+            Direction::Outgoing
+        }
+    }
 }
 
 impl fmt::Display for Direction {

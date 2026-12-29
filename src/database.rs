@@ -22,7 +22,7 @@
 //! cost is paid once up front instead of as cache misses mid-run.
 
 use crate::builders::build_canonical_basis_data;
-use crate::core::{CGSpec, Edge, Spin};
+use crate::core::{CGSpec, Direction, Edge, Spin};
 use crate::error::{Result, YuzuhaError};
 use std::collections::BTreeSet;
 
@@ -170,23 +170,6 @@ fn fourth_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
     configs
 }
 
-fn canonical_spec(spins: &[Spin]) -> Result<CGSpec> {
-    let n = spins.len();
-    CGSpec::from_edges(
-        spins
-            .iter()
-            .enumerate()
-            .map(|(i, &j)| {
-                if i + 1 < n {
-                    Edge::incoming(j)
-                } else {
-                    Edge::outgoing(j)
-                }
-            })
-            .collect(),
-    )
-}
-
 /// The sweep with the basis builder injected, so failures can be tested.
 fn run_sweep(
     config: &StartupConfig,
@@ -203,7 +186,13 @@ fn run_sweep(
         on_event(&StartupEvent::Phase { order, total });
 
         for (i, spins) in configs.into_iter().enumerate() {
-            match canonical_spec(&spins).and_then(|spec| build(&spec)) {
+            let n = spins.len();
+            let edges = spins
+                .iter()
+                .enumerate()
+                .map(|(axis, &j)| Edge::new(j, Direction::canonical(axis, n)))
+                .collect();
+            match CGSpec::from_edges(edges).and_then(|spec| build(&spec)) {
                 Ok(shape) => {
                     report.attempted += 1;
                     report.succeeded += 1;

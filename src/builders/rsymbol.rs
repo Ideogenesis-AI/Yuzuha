@@ -141,10 +141,12 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
     // basis_permuted: [dims_permuted..., om_permuted]
     let basis_permuted = build_canonical_basis_data(&spec_permuted)?;
 
-    // Permute the external axes of basis_original
-    // Last axis is OM, which we don't permute
+    // Permute the external axes of basis_original; keep the trailing OM axis last.
     let n_external = spec.num_external();
-    let basis_original_permuted = permute_external_axes(&basis_original, permutation, n_external);
+    let mut full_permutation = Vec::with_capacity(n_external + 1);
+    full_permutation.extend_from_slice(permutation);
+    full_permutation.push(n_external);
+    let basis_original_permuted = basis_original.permuted_axes(full_permutation);
 
     // Now contract: basis_original_permuted with basis_permuted over all external dimensions
     // basis_original_permuted: [dims_permuted..., om_original]
@@ -215,27 +217,6 @@ fn build_permuted_spec(spec: &CGSpec, permutation: &[usize]) -> Result<CGSpec> {
     }
 
     CGSpec::from_edges(permuted_edges)
-}
-
-/// Permute external axes of a tensor
-///
-/// Given a tensor with shape [dims..., om] where the last axis is the OM index,
-/// permute only the external axes according to the given permutation.
-fn permute_external_axes(
-    tensor: &ndarray::ArrayD<f64>,
-    permutation: &[usize],
-    n_external: usize,
-) -> ndarray::ArrayD<f64> {
-    // Build the full permutation including the OM axis
-    // External axes are permuted according to `permutation`,
-    // OM axis stays at the end
-    let mut full_permutation = Vec::with_capacity(n_external + 1);
-    for &idx in permutation {
-        full_permutation.push(idx);
-    }
-    full_permutation.push(n_external); // OM axis stays last
-
-    tensor.clone().permuted_axes(full_permutation)
 }
 
 #[cfg(test)]

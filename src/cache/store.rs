@@ -86,18 +86,6 @@ impl DbHandle {
         }
     }
 
-    fn open(&self, path: &PathBuf) -> Result<Connection> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
-            })?;
-        }
-        let conn = Connection::open(path).map_err(cache_error("Failed to open database"))?;
-        conn.execute(self.schema, [])
-            .map_err(cache_error("Failed to create table"))?;
-        Ok(conn)
-    }
-
     /// Run `f` on the connection, opening it first if needed.
     ///
     /// The connection is reopened whenever the resolved path differs from the
@@ -110,7 +98,14 @@ impl DbHandle {
             .is_none_or(|(open_path, _)| *open_path != path)
         {
             *guard = None;
-            let conn = self.open(&path)?;
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| {
+                    YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
+                })?;
+            }
+            let conn = Connection::open(&path).map_err(cache_error("Failed to open database"))?;
+            conn.execute(self.schema, [])
+                .map_err(cache_error("Failed to create table"))?;
             *guard = Some((path, conn));
         }
         let (_, conn) = guard.as_ref().expect("connection was just opened");

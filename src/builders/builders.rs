@@ -54,78 +54,51 @@ pub fn build_canonical_basis_data(spec: &CGSpec) -> Result<ArrayD<f64>> {
 
     // A failing cache is treated as a miss, and a failed store is skipped:
     // caching must never change whether or what this function returns.
-    let canonical_data = match cache::query_canonical_basis(&spins) {
+    let mut basis = match cache::query_canonical_basis(&spins) {
         Ok(Some(cached)) => cached,
         _ => {
-            let canonical_spec = create_canonical_spec(&spins)?;
-            let data = compute_canonical_basis_data(&canonical_spec)?;
+            let data = compute_canonical_basis_data(&spins)?;
             let _ = cache::store_canonical_basis(&spins, &data);
             data
         }
     };
 
-    // Apply direction inversions to match the original spec
-    let result = invert_directions_for_spec(&canonical_data, spec)?;
+    // Invert any external axis whose direction differs from the canonical pattern.
+    for (axis, edge) in spec.edges.iter().enumerate() {
+        if edge.dir != Direction::canonical(axis, n) {
+            invert_edge_direction_full_basis(&mut basis, axis, edge.j);
+        }
+    }
 
-    Ok(result)
+    Ok(basis)
 }
 
-/// Create canonical spec from spins
-///
-/// Creates a CGSpec with canonical arrow directions (n-1 incoming, 1 outgoing).
-///
-/// # Arguments
-/// * `spins` - Array of spin quantum numbers
-///
-/// # Returns
-/// CGSpec with canonical directions
-fn create_canonical_spec(spins: &[Spin]) -> Result<CGSpec> {
+/// Compute the cacheable canonical basis tensor for `spins` using the
+/// canonical arrow pattern (first `n - 1` edges incoming, last outgoing).
+fn compute_canonical_basis_data(spins: &[Spin]) -> Result<ArrayD<f64>> {
     let n = spins.len();
     let canonical_edges: Vec<_> = spins
         .iter()
         .enumerate()
-        .map(|(i, &j)| {
-            let canonical_dir = if i < n - 1 {
-                Direction::Incoming
-            } else {
-                Direction::Outgoing
-            };
-            Edge::new(j, canonical_dir)
-        })
+        .map(|(axis, &j)| Edge::new(j, Direction::canonical(axis, n)))
         .collect();
+    let canonical_spec = CGSpec::from_edges(canonical_edges)?;
 
-    CGSpec::from_edges(canonical_edges)
-}
-
-/// Compute canonical basis data (internal, cacheable part)
-///
-/// This is the extracted computation logic that was previously inline in
-/// build_canonical_basis_data. It computes the basis for canonical directions only.
-///
-/// # Arguments
-/// * `canonical_spec` - CGSpec with canonical directions
-///
-/// # Returns
-/// Canonical basis array [external_dims..., om_dim]
-fn compute_canonical_basis_data(canonical_spec: &CGSpec) -> Result<ArrayD<f64>> {
-    let n = canonical_spec.num_external();
     let mut data = ArrayD::zeros(IxDyn(&canonical_spec.shape()));
-
     // Normalization factor: 1/sqrt(dim(j_last)) for all n >= 2.
-    // For n == 2, j_last = j_0 = j_1 (both equal), and 1/sqrt(dim) gives Frobenius norm 1.
+    // For n == 2, j_last = j_0 = j_1, giving Frobenius norm 1.
     // For n >= 3, this satisfies the partial-trace orthonormality relation.
     let norm = (canonical_spec.edges[n - 1].j.dimension() as f64).sqrt();
-
     for (om_idx, alpha) in canonical_spec.alphas.iter().enumerate() {
-        let raw = build_single_om_tensor(canonical_spec, alpha)?;
+        let raw = build_single_om_tensor(&canonical_spec, alpha)?;
         let alpha_data = raw.mapv(|x| x / norm);
-        set_om_slice(&mut data, om_idx, &alpha_data, n)?;
+        data.index_axis_mut(Axis(n), om_idx).assign(&alpha_data);
     }
 
     Ok(data)
 }
 
-/// Invert direction for a single edge across ALL OM slices
+/// Invert direction for a single edge across ALL OM slices in place
 ///
 /// Applies axis reversal (m → -m) and the phase factor (-1)^{j-m} to convert
 /// between canonical and non-canonical arrow directions. The OM axis is preserved.
@@ -137,51 +110,17 @@ fn compute_canonical_basis_data(canonical_spec: &CGSpec) -> Result<ArrayD<f64>> 
 /// leaving the same metric (-1)^{j-m} for both directions.
 ///
 /// # Arguments
-/// * `tensor` - Input tensor with shape [external_dims..., om_dim]
-/// * `axis_idx` - Index of the external axis to invert
+/// * `tensor` - Basis tensor with shape [external_dims..., om_dim]
+/// * `axis` - External axis to invert
 /// * `j` - Spin of the edge being inverted
-///
-/// # Returns
-/// Tensor with inverted edge direction
-fn invert_edge_direction_full_basis(
-    tensor: &ArrayD<f64>,
-    axis_idx: usize,
-    j: Spin,
-) -> Result<ArrayD<f64>> {
-    let mut result = tensor.clone();
-
+fn invert_edge_direction_full_basis(tensor: &mut ArrayD<f64>, axis: usize, j: Spin) {
     // Reverse the axis (mirror: m → -m)
-    result.invert_axis(Axis(axis_idx));
+    tensor.invert_axis(Axis(axis));
 
-    // Apply phase factors based on direction conversion
+    // Both in→out and out→in use the same metric (-1)^{j-m}.
     let dim = j.dimension();
     for m_idx in 0..dim {
         let m = MagneticNumber::from_index(m_idx, j);
-
-        // The following convention has been abandoned, after taking the domain/codomain
-        // concept into account. See following comments for the reasoning.
-        // (`_from_dir`, the direction of the edge being inverted, was the discriminant
-        // in the code below; it has since been removed from the function signature.)
-        // // Calculate phase
-        // let phase = if _from_dir == Direction::Incoming {
-        //     // Incoming → Outgoing: (-1)^{j-m}
-        //     if (j.twice() - m.twice()) % 4 == 0 { 1.0 } else { -1.0 }
-        // } else {
-        //     // Outgoing → Incoming: (-1)^{2j} * (-1)^{j-m}
-        //     let phase_2j = if j.twice() % 2 == 0 { 1.0 } else { -1.0 };
-        //     let phase_jm = if (j.twice() - m.twice()) % 4 == 0 { 1.0 } else { -1.0 };
-        //     phase_2j * phase_jm
-        // };
-
-        // The following convention is used instead. The canonical arrow direction is:
-        // incoming for the first n-1 edges, outgoing for the last edge. Therefore, the
-        // first n-1 edges are in the domain, and the last edge is in the codomain.
-        //
-        // In principle, inverting from outgoing to incoming should use the inverse metric
-        // (-1)^{2j} * (-1)^{j-m}. However, converting from domain to codomain gives a
-        // transpose to the inverse metric, which eventually leads to the same metric (-1)^{j-m}.
-
-        // Both in→out and out→in use the same metric (-1)^{j-m}.
         let phase = if (j.twice() - m.twice()) % 4 == 0 {
             1.0
         } else {
@@ -189,43 +128,10 @@ fn invert_edge_direction_full_basis(
         };
 
         // Apply phase to the entire slice at this m value (including all OM values)
-        result
-            .index_axis_mut(Axis(axis_idx), m_idx)
+        tensor
+            .index_axis_mut(Axis(axis), m_idx)
             .mapv_inplace(|x| x * phase);
     }
-
-    Ok(result)
-}
-
-/// Invert edge directions for entire canonical basis array
-///
-/// Takes the canonical basis array (shape [external_dims..., om_dim])
-/// and inverts directions to match the target spec.
-///
-/// # Arguments
-/// * `canonical_data` - Canonical basis array [external_dims..., om_dim]
-/// * `spec` - Target CGSpec with potentially non-canonical directions
-///
-/// # Returns
-/// Basis array with directions matching spec
-fn invert_directions_for_spec(canonical_data: &ArrayD<f64>, spec: &CGSpec) -> Result<ArrayD<f64>> {
-    let n = spec.num_external();
-    let mut result = canonical_data.clone();
-
-    // For each axis, check if direction needs inverting
-    for (axis_idx, edge) in spec.edges.iter().enumerate() {
-        let canonical_dir = if axis_idx < n - 1 {
-            Direction::Incoming
-        } else {
-            Direction::Outgoing
-        };
-
-        if edge.dir != canonical_dir {
-            result = invert_edge_direction_full_basis(&result, axis_idx, edge.j)?;
-        }
-    }
-
-    Ok(result)
 }
 
 /// Build canonical tensor for a single OM configuration
@@ -406,33 +312,6 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
     }
 
     Ok(result)
-}
-
-/// Helper: Set a slice of an array along the OM axis (last axis)
-fn set_om_slice(
-    data: &mut ArrayD<f64>,
-    om_idx: usize,
-    slice_data: &ArrayD<f64>,
-    n_external: usize,
-) -> Result<()> {
-    // Build a slice specification for the OM axis
-    let mut slice_vec = vec![
-        ndarray::SliceInfoElem::Slice {
-            start: 0,
-            end: None,
-            step: 1,
-        };
-        n_external
-    ];
-    slice_vec.push(ndarray::SliceInfoElem::Index(om_idx as isize));
-
-    let slice_info = ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_vec)
-        .map_err(|_| YuzuhaError::InvalidCGTSpec("Invalid slice".to_string()))?;
-
-    let mut view = data.slice_mut(slice_info);
-    view.assign(slice_data);
-
-    Ok(())
 }
 
 #[cfg(test)]
