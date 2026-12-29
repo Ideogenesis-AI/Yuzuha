@@ -523,8 +523,6 @@ def compute_xsymbol(
     ValueError
         If the contraction is invalid (incompatible spins, same-direction
         edges, or duplicate axes).
-    RuntimeError
-        If computation fails.
     """
 
 def compute_rsymbol(
@@ -559,8 +557,6 @@ def compute_rsymbol(
         If any permutation axis is out of bounds.
     ValueError
         If the permutation is invalid (wrong length or duplicate axes).
-    RuntimeError
-        If computation fails.
     """
 
 def fetch_xsymbol(
@@ -599,8 +595,6 @@ def fetch_xsymbol(
     ValueError
         If the contraction is invalid (incompatible spins, same-direction
         edges, or duplicate axes).
-    RuntimeError
-        If computation fails.
 
     Examples
     --------
@@ -656,8 +650,6 @@ def fetch_rsymbol(
         If any permutation axis is out of bounds.
     ValueError
         If the permutation is invalid (wrong length or duplicate axes).
-    RuntimeError
-        If computation fails.
 
     Examples
     --------
@@ -691,8 +683,6 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     ------
     ValueError
         If the CGSpec has fewer than 2 external edges.
-    RuntimeError
-        If computation fails.
 
     Examples
     --------

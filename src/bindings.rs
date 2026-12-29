@@ -742,9 +742,8 @@ impl PyContraction {
 /// IndexError
 ///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -806,9 +805,8 @@ fn compute_xsymbol<'py>(
 /// IndexError
 ///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -869,9 +867,7 @@ fn fetch_xsymbol<'py>(
 /// IndexError
 ///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -918,9 +914,7 @@ fn fetch_rsymbol<'py>(
 /// IndexError
 ///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -973,8 +967,6 @@ fn compute_rsymbol<'py>(
 /// ------
 /// ValueError
 ///     If the CGSpec has fewer than 2 external edges.
-/// RuntimeError
-///     If computation fails.
 ///
 /// Examples
 /// --------
