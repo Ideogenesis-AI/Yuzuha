@@ -44,8 +44,8 @@ the Python layer.
 git clone https://github.com/Ideogenesis-AI/Yuzuha.git
 cd Yuzuha
 
-# Install dev dependencies
-pip install -e ".[dev]"
+# Install dev and lint dependency groups (pip >= 25.1; with uv: uv sync --group dev --group lint)
+pip install -e . --group dev --group lint
 
 # Build the Rust extension
 maturin develop --release
@@ -133,12 +133,11 @@ nothing in the crate ever constructs on a path reachable from Python.
 
 ## Code Style
 
-Formatting is not checked automatically, so run the formatter yourself before opening a
-pull request without relying on review to catch it:
+Run the formatters and linters before opening a pull request:
 
-- **Rust**: `rustfmt` defaults, applied with `cargo fmt`
-- **Python**: PEP 8, with the surrounding file's existing conventions taking precedence
-  where they differ
+- **Rust**: `cargo fmt --all` and `cargo clippy --all-targets --all-features -- -D warnings`
+- **Python**: `ruff format .`, `ruff check .`, and `mypy` (configured in `pyproject.toml`,
+  installable via the `lint` dependency group)
 
 ## Areas for Contribution
 
