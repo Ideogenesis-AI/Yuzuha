@@ -38,13 +38,20 @@ All three databases live in one directory, resolved in this priority order:
 has no visible effect:
 
 ```python
+import tempfile
 import yuzuha
 
-# Set via Python
-yuzuha.set_cache_path('/path/to/cache')
+with tempfile.TemporaryDirectory() as cache_dir:
+    # Replace cache_dir with your preferred cache directory
+    yuzuha.set_cache_path(cache_dir)
+    # Restore default path resolution (YUZUHA_CACHE_PATH or .yuzuha/)
+    yuzuha.set_cache_path(None)
+```
 
-# Or via environment variable
-# export YUZUHA_CACHE_PATH=/path/to/cache
+Or configure the location via the environment variable:
+
+```bash
+export YUZUHA_CACHE_PATH=/path/to/cache
 ```
 
 The directory is resolved again on every cache access, so a change to either override or
@@ -159,6 +166,8 @@ println!("{stats}");
 ### Clearing Caches
 
 ```python
+import yuzuha
+
 # Clear every cache (keeps database files, removes entries)
 yuzuha.clear_all_caches()
 
@@ -171,6 +180,21 @@ yuzuha.clear_symbol_caches()
 ```python
 import yuzuha
 from yuzuha import TestCacheContext
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+
+spec_a = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+spec_b = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.outgoing(jhalf),
+    yuzuha.Edge.outgoing(jhalf),
+])
+contraction = yuzuha.Contraction([2], [0])
 
 with TestCacheContext():
     # All cache operations use an isolated temporary directory

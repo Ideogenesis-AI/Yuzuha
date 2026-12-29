@@ -72,6 +72,17 @@ which is the practical reason for caching R-symbols with `fetch_rsymbol` to avoi
 recomputing them per permutation step:
 
 ```python
+import numpy as np
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(yuzuha.Spin(3)),  # j = 3/2
+])
+
 r, _ = yuzuha.compute_rsymbol(spec, [1, 0, 2, 3])
 assert np.allclose(r.T @ r, np.eye(r.shape[1]))
 ```
@@ -84,6 +95,16 @@ same value, but stores the result in `.yuzuha/rsymbol.db` on the first call for 
 `(spec, permutation)` pair and reads it back on later calls:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(yuzuha.Spin(3)),  # j = 3/2
+])
+
 r_array, spec_permuted = yuzuha.fetch_rsymbol(spec, [1, 0, 2, 3])
 ```
 

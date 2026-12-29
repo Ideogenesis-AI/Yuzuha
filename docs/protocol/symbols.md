@@ -63,6 +63,15 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 
 ```python
 import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+
 basis = yuzuha.canonical_basis(spec)
 # shape: (*external_dims, spec.om_dimension())
 # dtype: float64
@@ -141,6 +150,20 @@ applied to this concatenated edge list.
 ```python
 import yuzuha
 
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+spec_a = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+spec_b = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.outgoing(jhalf),
+    yuzuha.Edge.outgoing(jhalf),
+])
+contraction = yuzuha.Contraction([2], [0])
+
 x_array, spec_c = yuzuha.compute_xsymbol(spec_a, spec_b, contraction)
 # x_array.shape: (om_a, om_b, om_c)
 # x_array.dtype: float64
@@ -210,6 +233,15 @@ That is, `spec_permuted.edge_at(i) == spec.edge_at(p[i])`.
 
 ```python
 import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(yuzuha.Spin(3)),  # j = 3/2
+])
+permutation = [1, 0, 2, 3]
 
 r_array, spec_permuted = yuzuha.compute_rsymbol(spec, permutation)
 # r_array.shape: (om_original, om_permuted)

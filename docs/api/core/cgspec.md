@@ -67,6 +67,16 @@ axis indices flipped (`Incoming ↔ Outgoing`). The internal spin configurations
 preserved, because they depend only on the spin values and not on the arrows:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+
 # Flip the direction of edge 0
 spec_inv = spec.with_inverted_axes([0])
 

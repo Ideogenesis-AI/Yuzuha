@@ -82,6 +82,23 @@ same value, but stores the result in `.yuzuha/xsymbol.db` on the first call for 
 `(spec_a, spec_b, contraction)` triple and reads it back on later calls:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+
+spec_a = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+spec_b = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.outgoing(jhalf),
+    yuzuha.Edge.outgoing(jhalf),
+])
+contraction = yuzuha.Contraction([2], [0])
+
 x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # computes and stores
 x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # cache hit
 ```

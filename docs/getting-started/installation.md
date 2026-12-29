@@ -104,10 +104,18 @@ override this location:
 ```bash
 # Via environment variable
 export YUZUHA_CACHE_PATH=/path/to/cache
+```
 
-# Or programmatically
+Or set the cache path programmatically in Python:
+
+```python
+import tempfile
 import yuzuha
-yuzuha.set_cache_path('/path/to/cache')
+
+with tempfile.TemporaryDirectory() as cache_dir:
+    # Replace cache_dir with your preferred cache directory
+    yuzuha.set_cache_path(cache_dir)
+    yuzuha.set_cache_path(None)  # restore default resolution
 ```
 
 See [Cache Management](../api/caching/cache.md) for details.
