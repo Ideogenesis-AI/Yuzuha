@@ -848,8 +848,8 @@ class TestXSymbolConsistency:
         contraction = yuzuha.Contraction([0], [0])
         _run_consistency_test(spec_a, spec_b, contraction, [0], [0])
 
-    def test_consistency_2edge_2edge_same_dir_pair(self):
-        """2-edge A × 2-edge B: same-direction contracted pair (in, in), j=1/2."""
+    def test_consistency_2edge_2edge_same_region_pair(self):
+        """2-edge A × 2-edge B: same-region contracted pair A[0] (in) × B[0] (out), j=1/2."""
         j_half = yuzuha.Spin(1)
         spec_a = yuzuha.CGSpec.from_edges(
             [
@@ -867,7 +867,7 @@ class TestXSymbolConsistency:
         _run_consistency_test(spec_a, spec_b, contraction, [0], [0])
 
     def test_consistency_2edge_2edge_j2(self):
-        """2-edge A × 2-edge B: A[0] (in j=2) × B[0] (in j=2), j=2."""
+        """2-edge A × 2-edge B: A[1] (out j=2) × B[0] (in j=2), j=2."""
         j2 = yuzuha.Spin(4)
         spec_a = yuzuha.CGSpec.from_edges(
             [
@@ -2890,7 +2890,7 @@ class TestXSymbolInversionConsistency:
         contraction = yuzuha.Contraction([0], [0])
         self._xsymbol_consistency(spec_a1, spec_b1, spec_a2, spec_b2, contraction, [j3_half])
 
-    def test_2edge_2edge_j1_same_direction_pair(self):
+    def test_2edge_2edge_j1_same_region_pair(self):
         """2-edge × 2-edge: flip A[0]×B[0] (in, out) pair, j=1.
 
         j=1 is integer → fs_phase(j1) = +1.
