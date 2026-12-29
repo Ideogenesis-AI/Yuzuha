@@ -66,7 +66,7 @@ impl From<YuzuhaError> for PyErr {
                 "Incompatible edge spins for contraction: J1={j1}, J2={j2}"
             )),
             YuzuhaError::IndexOutOfBounds(idx, len) => PyIndexError::new_err(format!(
-                "Edge index {idx} out of bounds (number of edges: {len})"
+                "Edge axis {idx} out of bounds (number of edges: {len})"
             )),
             YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
             YuzuhaError::EdgeNotFound(_) | YuzuhaError::DimensionMismatch { .. } => {

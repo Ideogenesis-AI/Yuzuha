@@ -250,7 +250,7 @@ pub(crate) fn encode_indices(indices: &[usize]) -> Result<Vec<u8>> {
     let mut bytes = Vec::with_capacity(4 * indices.len());
     for &i in indices {
         let i = u32::try_from(i).map_err(|_| {
-            YuzuhaError::CacheError(format!("Index {i} does not fit the cache key"))
+            YuzuhaError::CacheError(format!("Axis {i} does not fit the cache key"))
         })?;
         bytes.extend_from_slice(&i.to_le_bytes());
     }
