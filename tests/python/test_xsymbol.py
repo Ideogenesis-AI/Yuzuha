@@ -1368,56 +1368,36 @@ class TestXSymbolStress:
         contraction = yuzuha.Contraction([4], [0])
         run_consistency_test(spec_a, spec_b, contraction, [4], [0])
 
-    def test_stress_high_spin_values(self):
+    @pytest.mark.parametrize(
+        ("two_j1", "two_j2", "two_j3"),
+        [
+            (5, 2, 3),  # j=5/2, j=1, j=3/2
+            (5, 3, 4),  # j=5/2, j=3/2, j=2
+            (5, 4, 5),  # j=5/2, j=2, j=5/2
+        ],
+    )
+    def test_stress_high_spin_values(self, two_j1, two_j2, two_j3):
         """Test with higher spin values (up to j=5/2)."""
-        spin_values = [
-            yuzuha.Spin(1),  # j=1/2
-            yuzuha.Spin(2),  # j=1
-            yuzuha.Spin(3),  # j=3/2
-            yuzuha.Spin(4),  # j=2
-            yuzuha.Spin(5),  # j=5/2
-        ]
+        j1, j2, j3 = yuzuha.Spin(two_j1), yuzuha.Spin(two_j2), yuzuha.Spin(two_j3)
 
-        # Test some specific valid configurations with higher spins
-        test_cases = [
-            # (j1, j2, j3)
-            (spin_values[4], spin_values[1], spin_values[3]),  # j=5/2, j=1, j=2
-            (spin_values[3], spin_values[3], spin_values[4]),  # j=2, j=2, j=5/2
-            (spin_values[4], spin_values[2], spin_values[4]),  # j=5/2, j=3/2, j=5/2
-        ]
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j2),
+                yuzuha.Edge.outgoing(j3),
+            ]
+        )
 
-        for j1, j2, j3 in test_cases:
-            # Check validity
-            if not self._is_valid_spin_config([j1, j2, j3]):
-                continue
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j3),
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.outgoing(j2),
+            ]
+        )
 
-            if not self._satisfies_triangle(j1, j2, j3):
-                continue
-
-            try:
-                spec_a = yuzuha.CGSpec.from_edges(
-                    [
-                        yuzuha.Edge.incoming(j1),
-                        yuzuha.Edge.incoming(j2),
-                        yuzuha.Edge.outgoing(j3),
-                    ]
-                )
-
-                spec_b = yuzuha.CGSpec.from_edges(
-                    [
-                        yuzuha.Edge.incoming(j3),
-                        yuzuha.Edge.outgoing(j1),
-                        yuzuha.Edge.outgoing(j2),
-                    ]
-                )
-
-                contraction = yuzuha.Contraction([2], [0])
-                run_consistency_test(spec_a, spec_b, contraction, [2], [0])
-
-            except Exception as e:
-                pytest.fail(
-                    f"Failed for high spin config ({j1.twice()}/2, {j2.twice()}/2, {j3.twice()}/2): {e}"
-                )
+        contraction = yuzuha.Contraction([2], [0])
+        run_consistency_test(spec_a, spec_b, contraction, [2], [0])
 
     def test_two_index_outcome_j1(self):
         """Two-edge outcome with j=1: 4-edge tensors contracting 3 edges each."""
