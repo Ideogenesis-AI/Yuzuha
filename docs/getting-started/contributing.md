@@ -151,7 +151,8 @@ Run the formatters, linters, and documentation checks before opening a pull requ
 Contributions are welcome anywhere, but these are the areas where help would make the
 most difference right now:
 
-- **Performance**: Algorithmic improvements to CG basis construction or OM enumeration
+- **Performance**: Algorithmic improvements to CG basis construction or outer-multiplicity
+  (OM) enumeration
 - **Testing**: Additional edge cases or stress tests
 - **Documentation**: Corrections, clarifications, or additional examples
 - **Feature requests**: New utility functions, additional cache backends, etc.

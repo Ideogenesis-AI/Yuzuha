@@ -1,7 +1,7 @@
 # X-Symbol
 
 The X-symbol is the recoupling coefficient for contracting two CG tensors: it says how
-the outer-multiplicity indices of the two inputs combine into the outer-multiplicity
+the outer-multiplicity (OM) indices of the two inputs combine into the outer-multiplicity
 index of the result. It is the symbol a tensor network contraction actually needs, since
 contracting the symmetry-constrained parts of two tensors reduces to a dense contraction
 of their reduced blocks followed by multiplication with this coefficient.

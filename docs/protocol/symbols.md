@@ -18,7 +18,7 @@ canonical_basis(spec: Spec) → Array[*shape, om_dim]
 
 Where:
 - `spec.shape` = `(dim_0, dim_1, ..., dim_{n-1})` — one factor per external edge
-- `spec.om_dimension()` = `om_dim` — the OM dimension
+- `spec.om_dimension()` = `om_dim` — the outer-multiplicity (OM) dimension
 - The return type is a real-valued \(n+1\)-dimensional array of `float64`
 
 ### Semantics
@@ -142,7 +142,7 @@ convention applied to this concatenated edge list.
 | Condition | Exception |
 |-----------|-----------|
 | `len(contraction.axes_a) != len(contraction.axes_b)` | `ValueError` |
-| Any index out of range | `IndexError` |
+| Any axis out of range | `IndexError` |
 | Representation mismatch on a pair | `ValueError` |
 | Direction mismatch on a pair (both same direction) | `ValueError` |
 | Duplicate axis in `axes_a` or `axes_b` | `ValueError` |
@@ -229,8 +229,8 @@ That is, `spec_permuted.edge_at(i) == spec.edge_at(p[i])`.
 | Condition | Exception |
 |-----------|-----------|
 | `len(permutation) != spec.num_external()` | `ValueError` |
-| Any index out of range `[0, n)` | `IndexError` |
-| Repeated index in permutation | `ValueError` |
+| Any axis out of range `[0, n)` | `IndexError` |
+| Repeated axis in permutation | `ValueError` |
 
 ### SU(2) Reference
 
@@ -265,4 +265,4 @@ An implementation passes the symbol conformance tests if:
 | R-symbol composition | \(R(\sigma \circ \pi) = R(\sigma) R(\pi)\) |
 | R-symbol inversion | \(R(\pi^{-1}) = R(\pi)^\top\) |
 | Bond inversion phase | Flipping contracted pairs multiplies the X-symbol by the product of the documented per-pair signs |
-| Error raising | `IndexError` for out-of-range indices, `ValueError` for other specified invalid inputs |
+| Error raising | `IndexError` for out-of-range axes, `ValueError` for other specified invalid inputs |

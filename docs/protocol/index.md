@@ -42,9 +42,10 @@ The protocol does **not** prescribe:
 
 - Implementation language or performance characteristics
 - Internal algorithms (Racah formula, Wigner 3j/6j, etc.)
-- Specific phase choices, fusion-tree coupling order, or OM-index labeling conventions —
-  any self-consistent choice is valid; the [SU(2) Conventions](conventions/index.md) section
-  documents the choices made by the reference implementation
+- Specific phase choices, fusion-tree coupling order, or outer-multiplicity (OM) index
+  labeling conventions — any self-consistent choice is valid; the
+  [SU(2) Conventions](conventions/index.md) section documents the choices made by the
+  reference implementation
 - The file format of any cache
 - How floating-point precision is handled beyond the requirement that all outputs are
   real-valued

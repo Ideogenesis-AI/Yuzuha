@@ -13,7 +13,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.
 ## Description
 
 Each pair \((i, k)\) indicates that edge \(i\) of the first tensor (spec A) is contracted
-with edge \(k\) of the second tensor (spec B). The two index lists are given separately
+with edge \(k\) of the second tensor (spec B). The two axis lists are given separately
 and matched up position by position:
 
 ```python
@@ -38,8 +38,8 @@ contractions = yuzuha.Contraction([2, 3], [0, 1])
 A `Contraction` is **valid** if:
 
 1. `axes_a` and `axes_b` have the same length
-2. Each index in `axes_a` is in range `[0, spec_a.num_external())`
-3. Each index in `axes_b` is in range `[0, spec_b.num_external())`
+2. Each axis in `axes_a` is in range `[0, spec_a.num_external())`
+3. Each axis in `axes_b` is in range `[0, spec_b.num_external())`
 4. For every pair \((i, k)\): the spin of edge \(i\) in spec A equals the spin of edge
    \(k\) in spec B
 5. For every pair \((i, k)\): the direction of edge \(i\) in spec A is opposite to the

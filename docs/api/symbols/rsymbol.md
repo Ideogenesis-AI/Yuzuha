@@ -1,6 +1,6 @@
 # R-Symbol
 
-The R-symbol is the transformation a CG tensor's outer-multiplicity index undergoes when
+The R-symbol is the transformation a CG tensor's outer-multiplicity (OM) index undergoes when
 its external edges are permuted. Permuting the axes of a symmetry-constrained tensor is
 not a pure reindexing — the fusion tree is rebuilt in a different order — and the
 R-symbol is the matrix that carries the reduced blocks from the old OM basis to the new
@@ -24,7 +24,7 @@ dimensions it is a genuine orthogonal rotation of the multiplicity space.
 
 ### Permutation Convention
 
-The permutation is given as a list of **source** indices: `permutation[i]` is the position
+The permutation is given as a list of **source** axes: `permutation[i]` is the position
 in the **original** spec whose edge moves to position `i` of the permuted spec, so that
 `spec_permuted.edges[i] == spec.edges[permutation[i]]`. This is the same convention
 NumPy's `transpose` uses, which makes the two safe to apply in tandem to a tensor and its
@@ -129,5 +129,5 @@ The permuted spec is returned alongside the matrix for convenience, because its 
 fusion tree is re-derived from the permuted edge order and will not in general match the
 internal spins of the original.
 
-An out-of-range permutation index raises `IndexError`; wrong length or a repeated index
+An out-of-range permutation axis raises `IndexError`; wrong length or a repeated axis
 raises `ValueError`.

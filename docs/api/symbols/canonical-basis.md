@@ -20,11 +20,11 @@ when they need the raw coupling tensor itself.
   edge, equal to its representation dimension
 - `om_dim` is `spec.om_dimension()` — the number of valid internal spin paths
 
-Each slice `basis[..., mu]` is the CG tensor for OM index \(\mu\), built by contracting
-Clebsch-Gordan coefficients along the left-associative fusion tree described in
-[Core Concepts](../../getting-started/core-concepts.md). Edges whose direction deviates
-from the canonical pattern are corrected by contracting with the invariant metric, so the
-array returned is always the basis for the spec as given.
+Each slice `basis[..., mu]` is the CG tensor for outer-multiplicity (OM) index \(\mu\),
+built by contracting Clebsch-Gordan coefficients along the left-associative fusion tree
+described in [Core Concepts](../../getting-started/core-concepts.md). Edges whose direction
+deviates from the canonical pattern are corrected by contracting with the invariant metric,
+so the array returned is always the basis for the spec as given.
 
 ### Usage
 

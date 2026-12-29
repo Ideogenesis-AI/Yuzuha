@@ -184,7 +184,7 @@ The canonical basis key is narrower than the sufficient key given above, and leg
 so. Arrow directions are absent because a spec deviating from the canonical arrow pattern
 is served from the same stored tensor with the metric applied on retrieval, and the
 internal representation sequence is absent because it is enumerated from the external
-spins. One row therefore holds every OM slice for a given
+spins. One row therefore holds every outer-multiplicity (OM) slice for a given
 spin tuple. A key may always be narrowed this way when the omitted components are
 functions of the ones retained; what the protocol forbids is a key so narrow that two
 distinct results could collide in it.

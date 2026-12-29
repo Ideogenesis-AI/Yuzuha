@@ -2,7 +2,7 @@
 
 The triangle rules decide which spin triplets can couple at all, and so they decide the
 shape of everything downstream: they allow `CGSpec.from_edges` to enumerate internal
-spin paths, they fix a spec's outer-multiplicity dimension, and they are what a
+spin paths, they fix a spec's outer-multiplicity (OM) dimension, and they are what a
 `Contraction` is validated against. Like the CG coefficients, they live in the Rust layer
 and have no Python binding.
 

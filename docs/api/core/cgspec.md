@@ -63,7 +63,7 @@ print(tuple(e.j.dimension() for e in spec.edges))   # (2, 2, 3)
 ### Axis Inversion
 
 `with_inverted_axes(axes)` creates a new `CGSpec` with the edge directions at the given
-axis indices flipped (`Incoming ↔ Outgoing`). The internal spin configurations are
+axes flipped (`Incoming ↔ Outgoing`). The internal spin configurations are
 preserved, because they depend only on the spin values and not on the arrows:
 
 ```python

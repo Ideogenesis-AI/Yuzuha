@@ -153,5 +153,5 @@ rustup update stable
 Once installed, continue with:
 
 - **[Core Concepts](core-concepts.md)**: Understand spins, edges, CG specifications, and
-  the OM index
+  the outer-multiplicity (OM) index
 - **[API Reference](../api/index.md)**: Detailed documentation for all types and functions

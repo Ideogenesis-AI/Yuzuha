@@ -33,8 +33,9 @@ conforming implementation.
 
 ## Canonical Basis Normalization
 
-The canonical basis tensor \(B_\mu\) for OM index \(\mu\) must be normalized so that
-the set \(\{B_\mu\}\) forms an **orthonormal** basis of the CG tensor space:
+The canonical basis tensor \(B_\mu\) for outer-multiplicity (OM) index \(\mu\) must be
+normalized so that the set \(\{B_\mu\}\) forms an **orthonormal** basis of the CG tensor
+space:
 
 $$\langle B_\mu | B_\nu \rangle \equiv \sum_{m_1, \ldots, m_n} B_\mu(m_1, \ldots, m_n)\, B_\nu(m_1, \ldots, m_n) = \delta_{\mu\nu}$$
 

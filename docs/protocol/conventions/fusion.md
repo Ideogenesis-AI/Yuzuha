@@ -3,8 +3,9 @@
 This page fixes how the SU(2) reference implementation couples representations together
 and how it labels the resulting multiplicity space. The protocol requires some such
 choice to be made and applied consistently; it does not require this one. An
-implementation that couples in a different order, or labels OM indices differently, may
-still be conformant, but its symbols are not interchangeable with Yuzuha's.
+implementation that couples in a different order, or labels outer-multiplicity (OM)
+indices differently, may still be conformant, but its symbols are not interchangeable
+with Yuzuha's.
 
 ## Left-Associative Fusion Trees
 

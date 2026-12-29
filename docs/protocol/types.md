@@ -122,7 +122,8 @@ edges and the internal representations of its fusion tree.
   a given set of external edges.
 - **Derived quantities**:
   - `num_external() → int`: number of external edges
-  - `om_dimension() → int`: number of valid internal coupling paths (OM dimension)
+  - `om_dimension() → int`: number of valid internal coupling paths (outer-multiplicity
+    (OM) dimension)
   - `shape → tuple[int, ...]`: tuple of representation dimensions, one per edge
 - **Mutation**: `with_inverted_axes(axes) → Spec` returns a new spec with the
   direction of the specified external edges flipped; internal representations are
@@ -155,15 +156,15 @@ A **Contraction** specifies which external edges of two specs to contract togeth
 ### Requirements
 
 - **Fields**:
-  - `axes_a: list[int]` — indices into spec A's edge list
-  - `axes_b: list[int]` — indices into spec B's edge list
+  - `axes_a: list[int]` — axes into spec A's edge list
+  - `axes_b: list[int]` — axes into spec B's edge list
 - **Length equality**: `len(axes_a) == len(axes_b)`
 - **Pair validity**: For each pair \((i, k)\):
   - The representation of edge \(i\) in spec A equals the representation of edge
     \(k\) in spec B
   - The direction of edge \(i\) in spec A is opposite to the direction of edge \(k\)
     in spec B (one incoming, one outgoing)
-- **No duplicates**: Each index appears at most once in `axes_a` and at most once
+- **No duplicates**: Each axis appears at most once in `axes_a` and at most once
   in `axes_b`.
 
 ### SU(2) Implementation
@@ -176,7 +177,7 @@ A **Contraction** specifies which external edges of two specs to contract togeth
 
 ### Generalization Notes
 
-`Contraction` is the most group-agnostic of the five types: it holds only integer indices.
+`Contraction` is the most group-agnostic of the five types: it holds only integer axes.
 The pair-validity conditions generalize without restatement, since representation matching
 is defined by `RepLabel` equality and the direction condition involves no group data at
 all. An SU(N) implementation reuses the type verbatim.

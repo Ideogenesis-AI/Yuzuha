@@ -24,7 +24,7 @@ The primary outputs of Yuzuha — recoupling coefficients as NumPy arrays:
 | Function | Returns | Description |
 |----------|---------|-------------|
 | [compute_xsymbol](symbols/xsymbol.md) | `(ndarray, CGSpec)` | Recoupling coefficients for contracting two CG tensors; shape `(om_a, om_b, om_c)` |
-| [compute_rsymbol](symbols/rsymbol.md) | `(ndarray, CGSpec)` | Permutation transformation on the OM space; shape `(om_in, om_out)` |
+| [compute_rsymbol](symbols/rsymbol.md) | `(ndarray, CGSpec)` | Permutation transformation on the outer-multiplicity (OM) space; shape `(om_in, om_out)` |
 | [fetch_xsymbol](symbols/xsymbol.md#caching) | `(ndarray, CGSpec)` | `compute_xsymbol` through the persistent X-symbol cache |
 | [fetch_rsymbol](symbols/rsymbol.md#caching) | `(ndarray, CGSpec)` | `compute_rsymbol` through the persistent R-symbol cache |
 | [canonical_basis](symbols/canonical-basis.md) | `ndarray` | Canonical CG basis tensor; shape `(*external_dims, om_dim)` |
@@ -106,7 +106,7 @@ Five commitments hold across the whole surface:
   a new object
 - **Transparent caching**: Cache lookups and stores are invisible to the caller; the
   same result is returned regardless of whether the cache was hit
-- **Fail loudly**: Invalid inputs raise `IndexError` for out-of-range indices and
+- **Fail loudly**: Invalid inputs raise `IndexError` for out-of-range axes and
   `ValueError` for structural or conservation violations (bad permutations, incompatible
   contractions, triangle violations) to avoid silently returning wrong results
 - **Thread-safe caching**: All database operations are protected by mutexes
