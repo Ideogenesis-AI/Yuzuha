@@ -25,7 +25,7 @@ across all of them. This module is the Python face of that implementation.
 
 import os
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from . import yuzuha as _ext
 from .yuzuha import (
@@ -137,13 +137,13 @@ def clear_symbol_caches() -> None:
     _ext.clear_symbol_caches()
 
 
-def get_cache_stats() -> dict:
+def get_cache_stats() -> dict[str, dict[str, Any]]:
     """
     Get statistics for all caches.
 
     Returns
     -------
-    dict
+    dict[str, dict[str, Any]]
         Dictionary with keys ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each
         containing cache statistics (``size``, ``db_path``, ``db_size_bytes``).
 

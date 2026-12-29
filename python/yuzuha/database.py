@@ -28,6 +28,12 @@ from collections.abc import Sequence
 
 from .yuzuha import Spin, _startup_database
 
+__all__ = [
+    "DEFAULT_GENERAL_SPINS",
+    "DEFAULT_SPECIAL_SPINS",
+    "startup_database",
+]
+
 # Spin(n) represents j = n/2, so Spin(1) is j=1/2 and Spin(6) is j=3.
 DEFAULT_SPECIAL_SPINS = (1, 2)
 DEFAULT_GENERAL_SPINS = (1, 2, 3, 4, 5, 6)
