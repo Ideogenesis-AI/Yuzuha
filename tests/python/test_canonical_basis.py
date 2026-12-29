@@ -426,12 +426,12 @@ class TestCanonicalBasisOrthogonality:
     """Test orthogonality properties of canonical basis.
 
     ``_assert_gram_is_identity`` checks that ``B^T @ B = I`` (the Gram matrix
-    of the canonical basis equals the identity).  Tests are grouped by edge
+    of the canonical basis equals the identity). Tests are grouped by edge
     count and cover a range of spin values and arrow-direction combinations.
     """
 
     def _assert_gram_is_identity(self, spec, tol=1e-10):
-        """Assert that B^T @ B = I for the canonical basis of *spec*."""
+        """Assert that B^T @ B = I for the canonical basis of ``spec``."""
         basis = yuzuha.canonical_basis(spec)
         om_dim = spec.om_dimension()
         physical_dim = int(np.prod(basis.shape[:-1]))

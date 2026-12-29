@@ -139,7 +139,7 @@ class TestRSymbolBasic:
         with pytest.raises(IndexError, match="out of bounds"):
             yuzuha.compute_rsymbol(spec, [0, 1, 5])
 
-        # Duplicate index
+        # Duplicate axis
         with pytest.raises(ValueError, match="appears more than once"):
             yuzuha.compute_rsymbol(spec, [0, 0, 2])
 
@@ -476,7 +476,7 @@ class TestRSymbolComposition:
 
     Using standard function-composition notation, σ ∘ τ means "apply τ
     first, then σ", so R is a group homomorphism from permutations to
-    matrices.  Concretely, if composed = perm2 ∘ perm1 (perm1 applied
+    matrices. Concretely, if composed = perm2 ∘ perm1 (perm1 applied
     first), then R[composed] = R[perm2] @ R[perm1].
     """
 
@@ -993,7 +993,7 @@ class TestRSymbolTwoEdge:
     """Test R-symbol for the transpose of 2-edge bases.
 
     For a 2-edge tensor the only non-trivial permutation is swapping the two
-    edges: permutation [1, 0].  The OM dimension is always 1, so the R-symbol
+    edges: permutation [1, 0]. The OM dimension is always 1, so the R-symbol
     is a 1×1 scalar.
 
     Mathematical result
@@ -1003,7 +1003,7 @@ class TestRSymbolTwoEdge:
     - Opposite directions (in, out) or (out, in):
         R = +1 for all j.
         With the symmetric metric g (g_{in→out} = g_{out→in} = (-1)^{j-m}),
-        swapping two edges of opposite type is equivalent to a relabelling that
+        swapping two edges of opposite type is equivalent to a relabeling that
         leaves the contraction invariant.
 
     - Same directions (in, in) or (out, out):

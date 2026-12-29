@@ -73,30 +73,30 @@ class TestMetadataPreserved:
     """with_inverted_axes must not change num_external or om_dimension."""
 
     def test_num_external_preserved_3edge(self, spec3):
-        result = spec3.with_inverted_axes([0])
-        assert result.num_external() == spec3.num_external()
+        flipped = spec3.with_inverted_axes([0])
+        assert flipped.num_external() == spec3.num_external()
 
     def test_om_dimension_preserved_3edge(self, spec3):
-        result = spec3.with_inverted_axes([0, 1])
-        assert result.om_dimension() == spec3.om_dimension()
+        flipped = spec3.with_inverted_axes([0, 1])
+        assert flipped.om_dimension() == spec3.om_dimension()
 
     def test_spins_preserved_3edge(self, spec3):
-        result = spec3.with_inverted_axes([0, 1, 2])
-        for orig, new in zip(spec3.edges, result.edges, strict=True):
+        flipped = spec3.with_inverted_axes([0, 1, 2])
+        for orig, new in zip(spec3.edges, flipped.edges, strict=True):
             assert orig.j.twice() == new.j.twice()
 
     def test_num_external_preserved_4edge(self, spec4):
-        result = spec4.with_inverted_axes([1, 3])
-        assert result.num_external() == spec4.num_external()
+        flipped = spec4.with_inverted_axes([1, 3])
+        assert flipped.num_external() == spec4.num_external()
 
     def test_om_dimension_preserved_4edge(self, spec4):
-        result = spec4.with_inverted_axes([0, 2])
-        assert result.om_dimension() == spec4.om_dimension()
-        assert result.om_dimension() == 2  # non-trivial OM
+        flipped = spec4.with_inverted_axes([0, 2])
+        assert flipped.om_dimension() == spec4.om_dimension()
+        assert flipped.om_dimension() == 2  # non-trivial OM
 
     def test_spins_preserved_4edge(self, spec4):
-        result = spec4.with_inverted_axes([0, 1, 2, 3])
-        for orig, new in zip(spec4.edges, result.edges, strict=True):
+        flipped = spec4.with_inverted_axes([0, 1, 2, 3])
+        for orig, new in zip(spec4.edges, flipped.edges, strict=True):
             assert orig.j.twice() == new.j.twice()
 
 
@@ -109,29 +109,29 @@ class TestDirectionFlipping:
     """Verify that exactly the specified axes are flipped, others unchanged."""
 
     def test_flip_single_axis(self, spec4):
-        result = spec4.with_inverted_axes([0])
-        assert result.edges[0].dir.is_outgoing()  # flipped
-        assert result.edges[1].dir.is_incoming()  # unchanged
-        assert result.edges[2].dir.is_incoming()  # unchanged
-        assert result.edges[3].dir.is_outgoing()  # unchanged
+        flipped = spec4.with_inverted_axes([0])
+        assert flipped.edges[0].dir.is_outgoing()  # flipped
+        assert flipped.edges[1].dir.is_incoming()  # unchanged
+        assert flipped.edges[2].dir.is_incoming()  # unchanged
+        assert flipped.edges[3].dir.is_outgoing()  # unchanged
 
     def test_flip_two_axes(self, spec4):
-        result = spec4.with_inverted_axes([1, 3])
-        assert result.edges[0].dir.is_incoming()  # unchanged
-        assert result.edges[1].dir.is_outgoing()  # flipped
-        assert result.edges[2].dir.is_incoming()  # unchanged
-        assert result.edges[3].dir.is_incoming()  # flipped
+        flipped = spec4.with_inverted_axes([1, 3])
+        assert flipped.edges[0].dir.is_incoming()  # unchanged
+        assert flipped.edges[1].dir.is_outgoing()  # flipped
+        assert flipped.edges[2].dir.is_incoming()  # unchanged
+        assert flipped.edges[3].dir.is_incoming()  # flipped
 
     def test_flip_all_axes(self, spec4):
-        result = spec4.with_inverted_axes([0, 1, 2, 3])
-        assert result.edges[0].dir.is_outgoing()
-        assert result.edges[1].dir.is_outgoing()
-        assert result.edges[2].dir.is_outgoing()
-        assert result.edges[3].dir.is_incoming()
+        flipped = spec4.with_inverted_axes([0, 1, 2, 3])
+        assert flipped.edges[0].dir.is_outgoing()
+        assert flipped.edges[1].dir.is_outgoing()
+        assert flipped.edges[2].dir.is_outgoing()
+        assert flipped.edges[3].dir.is_incoming()
 
     def test_empty_axes_leaves_directions_unchanged(self, spec4):
-        result = spec4.with_inverted_axes([])
-        for orig, new in zip(spec4.edges, result.edges, strict=True):
+        flipped = spec4.with_inverted_axes([])
+        for orig, new in zip(spec4.edges, flipped.edges, strict=True):
             assert orig.dir == new.dir
 
 

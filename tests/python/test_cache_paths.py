@@ -61,7 +61,7 @@ def no_env_cache_path(monkeypatch):
     reset_caches()
 
 
-def spec(*doubled):
+def _spec(*doubled):
     edges = [Edge.incoming(Spin(d)) for d in doubled[:-1]]
     edges.append(Edge.outgoing(Spin(doubled[-1])))
     return CGSpec.from_edges(edges)
@@ -120,7 +120,7 @@ class TestSetCachePath:
         assert get_cache_dir() == tmp_path
 
     def test_thread_local_context_takes_precedence(self, monkeypatch, tmp_path):
-        # Documented behaviour: inside a TestCacheContext, set_cache_path has
+        # Documented behavior: inside a TestCacheContext, set_cache_path has
         # no visible effect because the thread-local path outranks it.
         with cache_context() as ctx:
             set_cache_path(str(tmp_path))
@@ -137,7 +137,7 @@ class TestSingletonsFollowThePath:
         x_cache, r_cache = get_xsymbol_cache(), get_rsymbol_cache()
         assert x_cache.db_path == first / "xsymbol.db"
         assert r_cache.db_path == first / "rsymbol.db"
-        yuzuha.fetch_xsymbol(spec(1, 1, 2), spec(2, 1, 1), Contraction([2], [0]))
+        yuzuha.fetch_xsymbol(_spec(1, 1, 2), _spec(2, 1, 1), Contraction([2], [0]))
         assert x_cache.size() == 1
 
         # The same objects follow the new directory, which holds no entries.
@@ -163,10 +163,10 @@ class TestSingletonsFollowThePath:
 class TestClearAllCaches:
     def test_empties_all_three_databases(self):
         with cache_context():
-            spec_a, spec_b = spec(1, 1, 2), spec(2, 1, 1)
+            spec_a, spec_b = _spec(1, 1, 2), _spec(2, 1, 1)
             yuzuha.fetch_xsymbol(spec_a, spec_b, Contraction([2], [0]))
 
-            four = spec(1, 1, 1, 1)
+            four = _spec(1, 1, 1, 1)
             yuzuha.fetch_rsymbol(four, [1, 0, 2, 3])
 
             caches = (get_cgbasis_cache(), get_xsymbol_cache(), get_rsymbol_cache())
@@ -230,7 +230,7 @@ class TestCacheRoundTrip:
     def test_store_then_query_returns_the_same_arrays(self):
         with cache_context():
             cache = get_xsymbol_cache()
-            spec_a, spec_b = spec(1, 1, 2), spec(2, 1, 1)
+            spec_a, spec_b = _spec(1, 1, 2), _spec(2, 1, 1)
             contraction = Contraction([2], [0])
 
             assert cache.query(spec_a, spec_b, contraction) is None
@@ -246,7 +246,7 @@ class TestCacheRoundTrip:
     def test_rsymbol_store_then_query(self):
         with cache_context():
             cache = get_rsymbol_cache()
-            four = spec(1, 1, 1, 1)
+            four = _spec(1, 1, 1, 1)
             permutation = [1, 0, 2, 3]
 
             assert cache.query(four, permutation) is None
