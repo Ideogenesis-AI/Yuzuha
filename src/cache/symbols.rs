@@ -86,16 +86,6 @@ pub fn rsymbol_cache() -> &'static RSymbolCache {
     &RSYMBOL_CACHE
 }
 
-fn check_shape(found: &[usize], expected: &[usize]) -> Result<()> {
-    if found == expected {
-        Ok(())
-    } else {
-        Err(YuzuhaError::CacheError(format!(
-            "Cached array has shape {found:?}, expected {expected:?}"
-        )))
-    }
-}
-
 impl XSymbolCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
@@ -249,3 +239,13 @@ impl RSymbolCache {
 }
 
 impl_cache_management!(RSymbolCache);
+
+fn check_shape(found: &[usize], expected: &[usize]) -> Result<()> {
+    if found == expected {
+        Ok(())
+    } else {
+        Err(YuzuhaError::CacheError(format!(
+            "Cached array has shape {found:?}, expected {expected:?}"
+        )))
+    }
+}

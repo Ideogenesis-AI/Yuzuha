@@ -86,14 +86,6 @@ impl DbHandle {
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
-        // A panic while holding the lock cannot leave the connection half
-        // updated, so a poisoned lock is still safe to use.
-        self.conn
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
     fn open(&self, path: &PathBuf) -> Result<Connection> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| {
@@ -162,6 +154,14 @@ impl DbHandle {
     /// Close the connection; the next operation reopens it.
     pub(crate) fn close(&self) {
         *self.lock() = None;
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
+        // A panic while holding the lock cannot leave the connection half
+        // updated, so a poisoned lock is still safe to use.
+        self.conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }
 

@@ -778,22 +778,6 @@ fn compute_xsymbol<'py>(
     Ok(xsymbol_to_py(py, result))
 }
 
-fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
-    (
-        PyArray3::from_owned_array(py, x.data),
-        PyCGSpec { inner: x.spec_c },
-    )
-}
-
-fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
-    (
-        PyArray2::from_owned_array(py, r.data),
-        PyCGSpec {
-            inner: r.spec_permuted,
-        },
-    )
-}
-
 /// Compute X-symbol for tensor network contraction, with caching.
 ///
 /// Returns the same value as ``compute_xsymbol``. The first call for a given
@@ -1115,14 +1099,6 @@ fn clear_symbol_caches() -> PyResult<()> {
     Ok(cache::clear_symbol_caches()?)
 }
 
-fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
-    let dict = PyDict::new(py);
-    dict.set_item("size", stats.size)?;
-    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
-    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
-    Ok(dict)
-}
-
 /// Return statistics for all three caches.
 ///
 /// The keys are ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each mapping to
@@ -1387,62 +1363,6 @@ impl PyTestCacheGuard {
 // Database pre-computation
 // ---------------------------------------------------------------------------
 
-fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
-    PyErr::from(err.clone()).value(py).to_string()
-}
-
-fn spins_to_py(spins: &[RustSpin]) -> Vec<PySpin> {
-    spins.iter().map(|&inner| PySpin { inner }).collect()
-}
-
-/// Convert a startup event to the tuple passed to the Python callback.
-fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<Bound<'py, PyAny>> {
-    use pyo3::IntoPyObjectExt;
-    match event {
-        StartupEvent::Phase { order, total } => ("phase", *order, *total).into_bound_py_any(py),
-        StartupEvent::Progress {
-            order,
-            index,
-            total,
-            spins,
-            shape,
-        } => (
-            "progress",
-            *order,
-            *index,
-            *total,
-            spins_to_py(spins),
-            shape.clone(),
-        )
-            .into_bound_py_any(py),
-        StartupEvent::Skipped {
-            order,
-            spins,
-            error,
-        } => (
-            "skipped",
-            *order,
-            spins_to_py(spins),
-            error_message(py, error),
-        )
-            .into_bound_py_any(py),
-        StartupEvent::Failed {
-            order,
-            spins,
-            error,
-        } => (
-            "failed",
-            *order,
-            spins_to_py(spins),
-            error_message(py, error),
-        )
-            .into_bound_py_any(py),
-        StartupEvent::Done(report) => {
-            ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
-        }
-    }
-}
-
 /// Run the canonical basis pre-computation, reporting events to ``callback``.
 ///
 /// Backs ``yuzuha.startup_database``. Each event is a tuple whose first
@@ -1554,4 +1474,88 @@ fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(format_cache_stats, m)?)?;
     m.add_function(wrap_pyfunction!(startup_database_raw, m)?)?;
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Private helpers
+// ---------------------------------------------------------------------------
+
+fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
+    (
+        PyArray3::from_owned_array(py, x.data),
+        PyCGSpec { inner: x.spec_c },
+    )
+}
+
+fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
+    (
+        PyArray2::from_owned_array(py, r.data),
+        PyCGSpec {
+            inner: r.spec_permuted,
+        },
+    )
+}
+
+fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("size", stats.size)?;
+    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
+    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
+    Ok(dict)
+}
+
+fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
+    PyErr::from(err.clone()).value(py).to_string()
+}
+
+fn spins_to_py(spins: &[RustSpin]) -> Vec<PySpin> {
+    spins.iter().map(|&inner| PySpin { inner }).collect()
+}
+
+/// Convert a startup event to the tuple passed to the Python callback.
+fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<Bound<'py, PyAny>> {
+    use pyo3::IntoPyObjectExt;
+    match event {
+        StartupEvent::Phase { order, total } => ("phase", *order, *total).into_bound_py_any(py),
+        StartupEvent::Progress {
+            order,
+            index,
+            total,
+            spins,
+            shape,
+        } => (
+            "progress",
+            *order,
+            *index,
+            *total,
+            spins_to_py(spins),
+            shape.clone(),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Skipped {
+            order,
+            spins,
+            error,
+        } => (
+            "skipped",
+            *order,
+            spins_to_py(spins),
+            error_message(py, error),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Failed {
+            order,
+            spins,
+            error,
+        } => (
+            "failed",
+            *order,
+            spins_to_py(spins),
+            error_message(py, error),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Done(report) => {
+            ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
+        }
+    }
 }

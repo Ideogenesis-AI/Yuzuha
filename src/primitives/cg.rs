@@ -92,6 +92,14 @@ pub fn clebsch_gordan(
     value
 }
 
+/// Clear the CG coefficient cache (useful for testing)
+pub fn clear_cache() {
+    let mut cache = CG_CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    cache.clear();
+}
+
 /// Check selection rules for CG coefficients
 #[inline]
 fn selection_rules(
@@ -212,14 +220,6 @@ fn factorial_f64(n: i32) -> f64 {
         result *= i as f64;
     }
     result
-}
-
-/// Clear the CG coefficient cache (useful for testing)
-pub fn clear_cache() {
-    let mut cache = CG_CACHE
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    cache.clear();
 }
 
 #[cfg(test)]
