@@ -1454,12 +1454,20 @@ fn startup_database_raw(
     callback: Bound<'_, PyAny>,
 ) -> PyResult<(usize, usize, usize)> {
     let config = StartupConfig::from_doubled(&special_spins, &general_spins)?;
-    let mut callback_error: Option<PyErr> = None;
-    let report = database::startup_database(&config, |event| {
-        if callback_error.is_none() {
-            let delivered = startup_event_to_py(py, event).and_then(|e| callback.call1((e,)));
-            callback_error = delivered.err();
-        }
+    let callback = callback.unbind();
+    let (report, callback_error) = py.detach(|| {
+        let mut callback_error: Option<PyErr> = None;
+        let report = database::startup_database(&config, |event| {
+            if callback_error.is_none() {
+                callback_error = Python::attach(|py| {
+                    let py_event = startup_event_to_py(py, event)?;
+                    callback.bind(py).call1((py_event,))?;
+                    Ok(())
+                })
+                .err();
+            }
+        });
+        (report, callback_error)
     });
     match callback_error {
         Some(err) => Err(err),
