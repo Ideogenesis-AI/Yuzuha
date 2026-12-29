@@ -76,6 +76,9 @@ impl CacheEnvGuard {
         std::fs::create_dir_all(&dir).expect("Failed to create temp dir");
 
         let previous = std::env::var("YUZUHA_CACHE_PATH").ok();
+        // SAFETY: `CACHE_ENV_LOCK` serializes all `CacheEnvGuard` callers against
+        // one another; this test-only helper assumes other parallel tests do not
+        // concurrently mutate or race on process-wide environment variables.
         unsafe {
             std::env::set_var("YUZUHA_CACHE_PATH", &dir);
         }
@@ -95,6 +98,9 @@ impl CacheEnvGuard {
 
 impl Drop for CacheEnvGuard {
     fn drop(&mut self) {
+        // SAFETY: `self._lock` still holds `CACHE_ENV_LOCK` while restoring
+        // `YUZUHA_CACHE_PATH`, serializing all `CacheEnvGuard` mutations (under
+        // the same test-harness assumption as `CacheEnvGuard::new`).
         unsafe {
             match &self.previous {
                 Some(value) => std::env::set_var("YUZUHA_CACHE_PATH", value),

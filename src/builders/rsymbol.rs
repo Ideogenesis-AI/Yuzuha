@@ -111,6 +111,7 @@ impl RSymbol {
 /// # Examples
 ///
 /// ```
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// # use yuzuha::{CGSpec, Edge, Spin};
 /// # use yuzuha::builders::rsymbol::compute_rsymbol;
 /// let j_half = Spin::new(1).unwrap();

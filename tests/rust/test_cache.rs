@@ -244,12 +244,20 @@ fn test_guard_isolates_all_three_databases() {
 
 #[test]
 fn test_set_cache_path_outranks_the_environment() {
+    struct ResetCachePath;
+    impl Drop for ResetCachePath {
+        fn drop(&mut self) {
+            set_cache_path(None);
+        }
+    }
+
     // The override is process-wide, so hold the environment lock to keep
     // other tests that rely on YUZUHA_CACHE_PATH from observing it.
     let env = CacheEnvGuard::new("yuzuha_set_cache_path_test");
     assert_eq!(cache_dir(), env.dir());
 
     let override_dir = env.dir().join("override");
+    let _reset = ResetCachePath;
     set_cache_path(Some(override_dir.clone()));
     assert_eq!(cache_dir(), override_dir);
     assert_eq!(xsymbol_cache().db_path(), override_dir.join("xsymbol.db"));
@@ -259,7 +267,7 @@ fn test_set_cache_path_outranks_the_environment() {
         assert_eq!(cache_dir(), guard.dir(), "the thread-local override wins");
     }
 
-    set_cache_path(None);
+    drop(_reset);
     assert_eq!(cache_dir(), env.dir());
 }
 

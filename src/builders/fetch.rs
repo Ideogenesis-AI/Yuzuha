@@ -39,6 +39,7 @@ use crate::error::Result;
 ///
 /// # Example
 /// ```rust
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// use yuzuha::{fetch_xsymbol, CGSpec, Contraction, Edge, Spin};
 ///
 /// let j_half = Spin::new(1).unwrap();
@@ -83,6 +84,7 @@ pub fn fetch_xsymbol(
 ///
 /// # Example
 /// ```rust
+/// # let _guard = yuzuha::TestCacheGuard::new();
 /// use yuzuha::{fetch_rsymbol, CGSpec, Edge, Spin};
 ///
 /// let j_half = Spin::new(1).unwrap();

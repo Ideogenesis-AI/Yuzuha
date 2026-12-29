@@ -217,6 +217,8 @@ mod tests {
 
     #[test]
     fn test_xsymbol_basic() {
+        let _guard = crate::builders::TestCacheGuard::new();
+
         let j_half = Spin::new(1).unwrap(); // j=1/2
         let j1 = Spin::new(2).unwrap(); // j=1
 
