@@ -60,7 +60,6 @@ class Spin:
     """
 
     def __init__(self, j_doubled: int) -> None: ...
-
     def value(self) -> float:
         """Return the spin as a float ``j = j_doubled / 2``.
 
@@ -116,7 +115,6 @@ class Spin:
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
     def __lt__(self, other: Spin) -> bool: ...
-
 
 # ---------------------------------------------------------------------------
 # Direction
@@ -226,7 +224,6 @@ class Direction:
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
 
-
 # ---------------------------------------------------------------------------
 # Edge
 # ---------------------------------------------------------------------------
@@ -322,7 +319,6 @@ class Edge:
     def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # CGSpec
@@ -469,7 +465,6 @@ class CGSpec:
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
 
-
 # ---------------------------------------------------------------------------
 # Contraction
 # ---------------------------------------------------------------------------
@@ -494,7 +489,6 @@ class Contraction:
     """
 
     def __init__(self, axes_a: list[int], axes_b: list[int]) -> None: ...
-
     @property
     def axes_a(self) -> list[int]:
         """Edge indices to contract from the first CGSpec.
@@ -520,7 +514,6 @@ class Contraction:
     def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # Module-level functions
@@ -562,7 +555,6 @@ def compute_xsymbol(
     """
     ...
 
-
 def compute_rsymbol(
     spec: CGSpec,
     permutation: list[int],
@@ -597,7 +589,6 @@ def compute_rsymbol(
         If computation fails.
     """
     ...
-
 
 def fetch_xsymbol(
     spec_a: CGSpec,
@@ -656,7 +647,6 @@ def fetch_xsymbol(
     """
     ...
 
-
 def fetch_rsymbol(
     spec: CGSpec,
     permutation: list[int],
@@ -702,7 +692,6 @@ def fetch_rsymbol(
     """
     ...
 
-
 def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     """Compute the canonical CG basis tensor for a CGSpec.
 
@@ -744,7 +733,6 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     """
     ...
 
-
 def fs_phase_for_spin(spin: Spin) -> float:
     """Return the Frobenius-Schur indicator ``(-1)^{2j}`` for a spin.
 
@@ -767,7 +755,6 @@ def fs_phase_for_spin(spin: Spin) -> float:
     1.0
     """
     ...
-
 
 def compute_conjugate(spec: CGSpec) -> tuple[float, CGSpec]:
     """Compute the conjugated CGSpec and the cumulated Frobenius-Schur phase.
@@ -809,7 +796,6 @@ def compute_conjugate(spec: CGSpec) -> tuple[float, CGSpec]:
     """
     ...
 
-
 # ---------------------------------------------------------------------------
 # Caches
 # ---------------------------------------------------------------------------
@@ -849,7 +835,6 @@ class CgBasisCache:
     def close(self) -> None:
         """Close the database connection; the next operation reopens it."""
         ...
-
 
 class XSymbolCache:
     """X-symbol cache (``xsymbol.db``).
@@ -894,7 +879,6 @@ class XSymbolCache:
         """Close the database connection; the next operation reopens it."""
         ...
 
-
 class RSymbolCache:
     """R-symbol cache (``rsymbol.db``).
 
@@ -937,7 +921,6 @@ class RSymbolCache:
         """Close the database connection; the next operation reopens it."""
         ...
 
-
 class _TestCacheGuard:
     """Redirects the creating thread's caches to a temporary directory until closed."""
 
@@ -950,41 +933,33 @@ class _TestCacheGuard:
         """Restore the previous cache directory and delete the temporary one."""
         ...
 
-
 def set_cache_path(path: str | os.PathLike[str] | None) -> None:
     """Set the cache directory for the whole process; None removes the override."""
     ...
-
 
 def get_cache_dir() -> Path:
     """Return the directory holding the cache databases for the calling thread."""
     ...
 
-
 def reset_caches() -> None:
     """Close the connections of all three caches, keeping their data."""
     ...
-
 
 def clear_all_caches() -> None:
     """Delete all entries from the canonical basis, X-symbol and R-symbol caches."""
     ...
 
-
 def clear_symbol_caches() -> None:
     """Delete all entries from the X-symbol and R-symbol caches only."""
     ...
-
 
 def get_cache_stats() -> dict[str, dict[str, Any]]:
     """Return statistics for the ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'`` caches."""
     ...
 
-
 def format_cache_stats() -> str:
     """Return the human-readable cache summary printed by ``print_cache_stats``."""
     ...
-
 
 def _startup_database(
     special_spins: list[int],

@@ -37,32 +37,38 @@ import yuzuha
 #  Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def spec3():
     """3-edge spec: in, in, out — j=1 throughout. om_dim=1."""
     j1 = yuzuha.Spin(2)
-    return yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j1),
-        yuzuha.Edge.incoming(j1),
-        yuzuha.Edge.outgoing(j1),
-    ])
+    return yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.outgoing(j1),
+        ]
+    )
 
 
 @pytest.fixture
 def spec4():
     """4-edge spec: in, in, in, out — j=1/2 throughout. om_dim=2."""
     j_half = yuzuha.Spin(1)
-    return yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.outgoing(j_half),
-    ])
+    return yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.outgoing(j_half),
+        ]
+    )
 
 
 # ===========================================================================
 #  Metadata preserved (3-edge)
 # ===========================================================================
+
 
 class TestMetadataPreserved:
     """with_inverted_axes must not change num_external or om_dimension."""
@@ -99,22 +105,23 @@ class TestMetadataPreserved:
 #  Direction flipping (4-edge)
 # ===========================================================================
 
+
 class TestDirectionFlipping:
     """Verify that exactly the specified axes are flipped, others unchanged."""
 
     def test_flip_single_axis(self, spec4):
         result = spec4.with_inverted_axes([0])
         assert result.edges[0].dir.is_outgoing()  # flipped
-        assert result.edges[1].dir.is_incoming()   # unchanged
-        assert result.edges[2].dir.is_incoming()   # unchanged
-        assert result.edges[3].dir.is_outgoing()   # unchanged
+        assert result.edges[1].dir.is_incoming()  # unchanged
+        assert result.edges[2].dir.is_incoming()  # unchanged
+        assert result.edges[3].dir.is_outgoing()  # unchanged
 
     def test_flip_two_axes(self, spec4):
         result = spec4.with_inverted_axes([1, 3])
-        assert result.edges[0].dir.is_incoming()   # unchanged
-        assert result.edges[1].dir.is_outgoing()   # flipped
-        assert result.edges[2].dir.is_incoming()   # unchanged
-        assert result.edges[3].dir.is_incoming()   # flipped
+        assert result.edges[0].dir.is_incoming()  # unchanged
+        assert result.edges[1].dir.is_outgoing()  # flipped
+        assert result.edges[2].dir.is_incoming()  # unchanged
+        assert result.edges[3].dir.is_incoming()  # flipped
 
     def test_flip_all_axes(self, spec4):
         result = spec4.with_inverted_axes([0, 1, 2, 3])
@@ -132,6 +139,7 @@ class TestDirectionFlipping:
 # ===========================================================================
 #  Immutability of original
 # ===========================================================================
+
 
 class TestOriginalUnchanged:
     """with_inverted_axes must return a new spec without mutating the original."""
@@ -154,6 +162,7 @@ class TestOriginalUnchanged:
 #  Double inversion (4-edge)
 # ===========================================================================
 
+
 class TestDoubleInvert:
     """Inverting the same axes twice must restore the original directions."""
 
@@ -174,8 +183,8 @@ class TestDoubleInvert:
 #  Error handling
 # ===========================================================================
 
-class TestErrorHandling:
 
+class TestErrorHandling:
     def test_out_of_bounds_exact(self, spec3):
         with pytest.raises(Exception):
             spec3.with_inverted_axes([3])

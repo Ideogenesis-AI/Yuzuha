@@ -352,33 +352,46 @@ class TestCGSpec:
         """CGSpec objects can be stored in sets and used as dict keys."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         specs = {spec_a, spec_b, spec_a}  # duplicate spec_a
         assert len(specs) == 2
 
         cache = {spec_a: "result_a", spec_b: "result_b"}
-        assert cache[yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])] == "result_a"
+        assert (
+            cache[
+                yuzuha.CGSpec.from_edges(
+                    [
+                        yuzuha.Edge.incoming(j_half),
+                        yuzuha.Edge.incoming(j_half),
+                        yuzuha.Edge.outgoing(j1),
+                    ]
+                )
+            ]
+            == "result_a"
+        )
 
     def test_cgspec_frozen(self):
         """CGSpec instances are immutable: attribute assignment raises AttributeError."""
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(yuzuha.Spin(1)),
-            yuzuha.Edge.incoming(yuzuha.Spin(1)),
-            yuzuha.Edge.outgoing(yuzuha.Spin(2)),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(yuzuha.Spin(1)),
+                yuzuha.Edge.incoming(yuzuha.Spin(1)),
+                yuzuha.Edge.outgoing(yuzuha.Spin(2)),
+            ]
+        )
         with pytest.raises(AttributeError):
             spec.new_attr = 42
 

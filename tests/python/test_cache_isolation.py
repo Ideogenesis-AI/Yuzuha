@@ -30,12 +30,12 @@ import yuzuha
 def test_cache_path_is_isolated(isolated_cache):
     """Verify that tests use an isolated cache path."""
     cache_path = os.environ.get("YUZUHA_CACHE_PATH")
-    
+
     # Cache path should be set to a temporary location
     assert cache_path is not None
     assert "yuzuha_test_cache" in cache_path
     assert ".yuzuha" not in cache_path
-    
+
     # The isolated_cache fixture returns the directory, and YUZUHA_CACHE_PATH
     # should point to the same directory (all caches append their filenames)
     assert str(isolated_cache) == cache_path
@@ -45,21 +45,24 @@ def test_cache_is_shared_across_calls(isolated_cache):
     """Verify that cache is persistent within the same test session."""
     # First computation
     j_half = yuzuha.Spin(1)
-    spec = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-    ])
-    
+    spec = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+        ]
+    )
+
     permutation = [1, 0, 2, 3]
     r_array_1, _ = yuzuha.compute_rsymbol(spec, permutation)
-    
+
     # Second call with same parameters should use cache
     r_array_2, _ = yuzuha.compute_rsymbol(spec, permutation)
-    
+
     # Results should be identical
     import numpy as np
+
     assert np.allclose(r_array_1, r_array_2)
 
 
@@ -67,13 +70,15 @@ def test_different_computations_work(isolated_cache):
     """Verify that different spin configurations work correctly."""
     # Test with different spin values
     j1 = yuzuha.Spin(2)
-    spec = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j1),
-        yuzuha.Edge.incoming(j1),
-        yuzuha.Edge.incoming(j1),
-    ])
-    
+    spec = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.incoming(j1),
+        ]
+    )
+
     permutation = [0, 1, 2]
     r_array, _ = yuzuha.compute_rsymbol(spec, permutation)
-    
+
     assert r_array.shape[0] > 0

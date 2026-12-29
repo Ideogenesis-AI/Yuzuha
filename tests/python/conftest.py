@@ -34,54 +34,53 @@ import pytest
 def isolated_cache():
     """
     Set up an isolated cache directory for the test session.
-    
+
     This fixture automatically runs for the entire test session and ensures
     that all tests use a temporary cache directory instead of the default
     .yuzuha/ location. This provides test isolation and prevents
     interference from previously cached data.
-    
+
     This covers all cache types:
     - cgbasis.db (canonical basis cache)
     - xsymbol.db (X-symbol cache)
     - rsymbol.db (R-symbol cache)
-    
+
     All caches use YUZUHA_CACHE_PATH as a directory and append their
     respective filenames.
-    
+
     The temporary directory is automatically cleaned up after the test
     session completes.
     """
     # Create a unique temporary directory for this test session
     temp_dir = tempfile.mkdtemp(prefix="yuzuha_test_cache_")
     temp_dir_path = Path(temp_dir)
-    
+
     # Set the environment variable to the cache directory
     # All three caches will append their filenames
     old_cache_path = os.environ.get("YUZUHA_CACHE_PATH")
     os.environ["YUZUHA_CACHE_PATH"] = str(temp_dir_path)
-    
+
     print(f"\n✓ Using isolated test cache directory: {temp_dir_path}")
-    
+
     # Import yuzuha here to ensure cache instances pick up the new path
     import yuzuha
+
     yuzuha.reset_caches()
-    
+
     yield temp_dir_path
-    
+
     # Cleanup: reset cache connections
     yuzuha.reset_caches()
-    
+
     # Restore the old environment variable
     if old_cache_path is not None:
         os.environ["YUZUHA_CACHE_PATH"] = old_cache_path
     else:
         os.environ.pop("YUZUHA_CACHE_PATH", None)
-    
+
     # Remove the temporary directory and all its contents
     try:
         shutil.rmtree(temp_dir)
         print(f"\n✓ Cleaned up test cache: {temp_dir}")
     except Exception as e:
         print(f"\n⚠ Warning: Could not clean up test cache {temp_dir}: {e}")
-
-

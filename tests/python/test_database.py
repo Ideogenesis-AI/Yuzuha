@@ -126,7 +126,9 @@ class TestSweep:
 
         attempted = next(m for m in logged if "Total configurations attempted:" in m)
         enumerated = sum(
-            int(m.rsplit(":", 1)[1]) for m in logged if "Total 3rd order" in m or "Total 4th order" in m
+            int(m.rsplit(":", 1)[1])
+            for m in logged
+            if "Total 3rd order" in m or "Total 4th order" in m
         )
         assert int(attempted.rsplit(":", 1)[1]) < enumerated
 

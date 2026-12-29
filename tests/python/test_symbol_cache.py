@@ -39,17 +39,21 @@ class TestXSymbolCaching:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -70,17 +74,21 @@ class TestXSymbolCaching:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -100,19 +108,23 @@ class TestXSymbolCaching:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             # Different contractions
             contraction1 = yuzuha.Contraction([2], [0])
@@ -131,30 +143,38 @@ class TestXSymbolCaching:
             j1 = yuzuha.Spin(2)
 
             # Configuration 1
-            spec_a1 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a1 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b1 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b1 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             # Configuration 2 (different spins but still valid)
-            spec_a2 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a2 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b2 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b2 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -163,6 +183,7 @@ class TestXSymbolCaching:
 
             # Verify both are cached separately
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
             assert cache.size() == 2  # Two distinct cache entries
 
@@ -173,24 +194,30 @@ class TestXSymbolCaching:
             j1 = yuzuha.Spin(2)
 
             # Configuration 1
-            spec_a1 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a1 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
             # Configuration 2 (different directions)
-            spec_a2 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a2 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -200,6 +227,7 @@ class TestXSymbolCaching:
             # Results may be different (different topologies)
             # At minimum, they should be separately cached
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
             assert cache.size() >= 2
 
@@ -208,17 +236,21 @@ class TestXSymbolCaching:
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
 
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
 
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
 
         contraction = yuzuha.Contraction([2], [0])
 
@@ -226,6 +258,7 @@ class TestXSymbolCaching:
         with yuzuha.TestCacheContext():
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
             from yuzuha.cache import get_xsymbol_cache
+
             cache1 = get_xsymbol_cache()
             size1 = cache1.size()
             assert size1 == 1
@@ -233,6 +266,7 @@ class TestXSymbolCaching:
         # Second context (should be empty)
         with yuzuha.TestCacheContext():
             from yuzuha.cache import get_xsymbol_cache
+
             cache2 = get_xsymbol_cache()
             size2 = cache2.size()
             assert size2 == 0
@@ -243,17 +277,21 @@ class TestXSymbolCaching:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -262,6 +300,7 @@ class TestXSymbolCaching:
             # Overwrite the entry with a value no computation would produce;
             # a hit has to return it verbatim.
             from yuzuha.cache import get_xsymbol_cache
+
             sentinel = np.full_like(x1, 42.0)
             get_xsymbol_cache().store(spec_a, spec_b, contraction, sentinel, spec_c)
 
@@ -276,12 +315,14 @@ class TestRSymbolCaching:
         """Test cache miss followed by cache hit for R-symbols."""
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             permutation = [1, 0, 2, 3]
 
@@ -299,12 +340,14 @@ class TestRSymbolCaching:
         """Test that cached values match freshly computed values."""
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             permutation = [1, 0, 2, 3]
 
@@ -322,12 +365,14 @@ class TestRSymbolCaching:
         """Test that different permutations produce different cache entries."""
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             # Different permutations
             permutation1 = [1, 0, 2, 3]  # Swap first two
@@ -338,6 +383,7 @@ class TestRSymbolCaching:
 
             # Verify both are cached separately
             from yuzuha.cache import get_rsymbol_cache
+
             cache = get_rsymbol_cache()
             assert cache.size() == 2  # Two distinct cache entries
 
@@ -348,19 +394,23 @@ class TestRSymbolCaching:
             j1 = yuzuha.Spin(2)
 
             # Configuration 1 (4 spin-1/2)
-            spec1 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec1 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             # Configuration 2 (3 spin-1)
-            spec2 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-            ])
+            spec2 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                ]
+            )
 
             permutation1 = [1, 0, 2, 3]
             permutation2 = [1, 0, 2]
@@ -375,12 +425,14 @@ class TestRSymbolCaching:
         """Test that identity permutation is cached correctly."""
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             permutation = [0, 1, 2, 3]
 
@@ -397,12 +449,14 @@ class TestRSymbolCaching:
     def test_cache_isolation_between_contexts(self):
         """Test that different TestCacheContext instances are isolated."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
 
         permutation = [1, 0, 2, 3]
 
@@ -410,6 +464,7 @@ class TestRSymbolCaching:
         with yuzuha.TestCacheContext():
             yuzuha.fetch_rsymbol(spec, permutation)
             from yuzuha.cache import get_rsymbol_cache
+
             cache1 = get_rsymbol_cache()
             size1 = cache1.size()
             assert size1 == 1
@@ -417,6 +472,7 @@ class TestRSymbolCaching:
         # Second context (should be empty)
         with yuzuha.TestCacheContext():
             from yuzuha.cache import get_rsymbol_cache
+
             cache2 = get_rsymbol_cache()
             size2 = cache2.size()
             assert size2 == 0
@@ -425,11 +481,13 @@ class TestRSymbolCaching:
         """A hit must return the stored entry rather than recompute it."""
         with yuzuha.TestCacheContext():
             j1 = yuzuha.Spin(2)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                ]
+            )
 
             permutation = [1, 2, 0]
 
@@ -438,6 +496,7 @@ class TestRSymbolCaching:
             # Overwrite the entry with a value no computation would produce;
             # a hit has to return it verbatim.
             from yuzuha.cache import get_rsymbol_cache
+
             sentinel = np.full_like(r1, 42.0)
             get_rsymbol_cache().store(spec, permutation, sentinel, spec_permuted)
 
@@ -454,17 +513,21 @@ class TestCacheUtilities:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -472,6 +535,7 @@ class TestCacheUtilities:
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
 
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
             assert cache.size() == 1
 
@@ -483,12 +547,14 @@ class TestCacheUtilities:
         """Test clearing R-symbol cache."""
         with yuzuha.TestCacheContext():
             j_half = yuzuha.Spin(1)
-            spec = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-            ])
+            spec = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                ]
+            )
 
             permutation = [1, 0, 2, 3]
 
@@ -496,6 +562,7 @@ class TestCacheUtilities:
             yuzuha.fetch_rsymbol(spec, permutation)
 
             from yuzuha.cache import get_rsymbol_cache
+
             cache = get_rsymbol_cache()
             assert cache.size() == 1
 
@@ -510,21 +577,26 @@ class TestCacheUtilities:
             j1 = yuzuha.Spin(2)
 
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
             assert cache.size() == 0
 
             # Add one entry
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
@@ -532,11 +604,13 @@ class TestCacheUtilities:
 
             # Add another entry (different contraction)
             contraction2 = yuzuha.Contraction([2], [0])
-            spec_b2 = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j1),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_b2 = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j1),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
             yuzuha.fetch_xsymbol(spec_a, spec_b2, contraction2)
             assert cache.size() == 2
 
@@ -547,17 +621,21 @@ class TestCacheUtilities:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
 
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
 
             contraction = yuzuha.Contraction([2], [0])
 
@@ -566,7 +644,7 @@ class TestCacheUtilities:
 
             # Check that database was created in test context location
             temp_dir = ctx.temp_dir
-            assert (temp_dir / 'xsymbol.db').exists()
+            assert (temp_dir / "xsymbol.db").exists()
 
 
 class TestCacheStats:
@@ -580,32 +658,34 @@ class TestCacheStats:
         """stats() on XSymbolCache must return without deadlocking."""
         with yuzuha.TestCacheContext():
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
             result = cache.stats()
             assert isinstance(result, dict)
-            assert 'size' in result
-            assert 'db_path' in result
-            assert 'db_size_bytes' in result
+            assert "size" in result
+            assert "db_path" in result
+            assert "db_size_bytes" in result
 
     def test_rsymbol_stats_does_not_deadlock(self):
         """stats() on RSymbolCache must return without deadlocking."""
         with yuzuha.TestCacheContext():
             from yuzuha.cache import get_rsymbol_cache
+
             cache = get_rsymbol_cache()
             result = cache.stats()
             assert isinstance(result, dict)
-            assert 'size' in result
-            assert 'db_path' in result
-            assert 'db_size_bytes' in result
+            assert "size" in result
+            assert "db_path" in result
+            assert "db_size_bytes" in result
 
     def test_get_cache_stats_does_not_deadlock(self):
         """get_cache_stats() must return without deadlocking."""
         with yuzuha.TestCacheContext():
             stats = yuzuha.get_cache_stats()
-            assert 'xsymbol' in stats
-            assert 'rsymbol' in stats
-            assert stats['xsymbol']['size'] == 0
-            assert stats['rsymbol']['size'] == 0
+            assert "xsymbol" in stats
+            assert "rsymbol" in stats
+            assert stats["xsymbol"]["size"] == 0
+            assert stats["rsymbol"]["size"] == 0
 
     def test_print_cache_stats_does_not_deadlock(self, capsys):
         """print_cache_stats() must complete without deadlocking."""
@@ -621,38 +701,47 @@ class TestCacheStats:
             j_half = yuzuha.Spin(1)
             j1 = yuzuha.Spin(2)
 
-            spec_a = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ])
-            spec_b = yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ])
+            spec_a = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            )
+            spec_b = yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            )
             contraction = yuzuha.Contraction([2], [0])
 
             from yuzuha.cache import get_xsymbol_cache
+
             cache = get_xsymbol_cache()
 
-            assert cache.stats()['size'] == 0
+            assert cache.stats()["size"] == 0
             yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)
-            assert cache.stats()['size'] == 1
+            assert cache.stats()["size"] == 1
 
 
 def _xsymbol_inputs():
     j_half, j1 = yuzuha.Spin(1), yuzuha.Spin(2)
-    spec_a = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.incoming(j_half),
-        yuzuha.Edge.outgoing(j1),
-    ])
-    spec_b = yuzuha.CGSpec.from_edges([
-        yuzuha.Edge.incoming(j1),
-        yuzuha.Edge.outgoing(j_half),
-        yuzuha.Edge.outgoing(j_half),
-    ])
+    spec_a = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.outgoing(j1),
+        ]
+    )
+    spec_b = yuzuha.CGSpec.from_edges(
+        [
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.outgoing(j_half),
+            yuzuha.Edge.outgoing(j_half),
+        ]
+    )
     return spec_a, spec_b, yuzuha.Contraction([2], [0])
 
 
@@ -696,9 +785,7 @@ class TestContextIsolatesAllCaches:
             yuzuha.fetch_xsymbol(*_xsymbol_inputs())
             assert get_cgbasis_cache().db_path == ctx.temp_dir / "cgbasis.db"
             assert get_cgbasis_cache().size() > 0
-            assert {p.name for p in ctx.temp_dir.iterdir()} >= {
-                "cgbasis.db", "xsymbol.db"
-            }
+            assert {p.name for p in ctx.temp_dir.iterdir()} >= {"cgbasis.db", "xsymbol.db"}
 
         with yuzuha.TestCacheContext():
             assert get_cgbasis_cache().size() == 0
@@ -724,7 +811,7 @@ class TestOnDiskCompatibility:
     @staticmethod
     def _pack_spec(spec):
         spins, dirs = spec.get_spins(), spec.get_directions()
-        return struct.pack(f'{len(spins)}i', *spins), struct.pack(f'{len(dirs)}b', *dirs)
+        return struct.pack(f"{len(spins)}i", *spins), struct.pack(f"{len(dirs)}b", *dirs)
 
     @staticmethod
     def _npy(array):
@@ -745,8 +832,8 @@ class TestOnDiskCompatibility:
                 (
                     *self._pack_spec(spec_a),
                     *self._pack_spec(spec_b),
-                    struct.pack('1I', *contraction.axes_a),
-                    struct.pack('1I', *contraction.axes_b),
+                    struct.pack("1I", *contraction.axes_a),
+                    struct.pack("1I", *contraction.axes_b),
                     self._npy(sentinel),
                     *self._pack_spec(spec_c),
                 ),
@@ -770,7 +857,7 @@ class TestOnDiskCompatibility:
                 "INSERT INTO rsymbol_cache VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     *self._pack_spec(spec),
-                    struct.pack(f'{len(permutation)}I', *permutation),
+                    struct.pack(f"{len(permutation)}I", *permutation),
                     self._npy(sentinel),
                     *self._pack_spec(spec_permuted),
                 ),
@@ -796,7 +883,7 @@ class TestOnDiskCompatibility:
 
             a_spins, a_dirs, axes_a, x_data, c_dirs = row
             assert (a_spins, a_dirs) == self._pack_spec(spec_a)
-            assert axes_a == struct.pack('1I', 2)
+            assert axes_a == struct.pack("1I", 2)
             assert c_dirs == self._pack_spec(spec_c)[1]
             assert np.array_equal(np.load(io.BytesIO(x_data), allow_pickle=False), x)
 
