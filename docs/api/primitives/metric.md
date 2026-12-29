@@ -26,14 +26,14 @@ so the metric is symmetric (\(g^\top = g\)) for integer spins and antisymmetric
 
 To convert an **incoming** edge to an **outgoing** one, contract with \(g\):
 
-$$\tilde{T}^{m'}_{\ldots} = \sum_m g^{(j)}_{m, m'}\, T^{\ldots}_{m}$$
+$$\tilde{T}_{\ldots m'} = \sum_m g^{(j)}_{m', m}\, T^{\ldots m}$$
 
 To go the other way, contract with the inverse:
 
-$$\tilde{T}_{\ldots m'} = \sum_m \left(g^{(j)}\right)^{-1}_{m', m}\, T^{\ldots m}$$
+$$\tilde{T}^{\ldots m'} = \sum_m \left(g^{(j)}\right)^{-1}_{m', m}\, T_{\ldots m}$$
 
-The two directions are not interchangeable. Because \(g^{-1} = (-1)^{2j}\, g^\top\), they
-differ by a sign for half-integer spins, and this is exactly the asymmetry a tensor
+The two directions are not interchangeable. Because \(g^{-1} = g^\top = (-1)^{2j}\, g\),
+they differ by a sign for half-integer spins, and this is exactly the asymmetry a tensor
 network algorithm has to account for when it reverses a bond.
 
 ### Frobenius-Schur Indicator
