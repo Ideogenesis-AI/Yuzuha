@@ -38,8 +38,8 @@ This is well-defined for any group whose irreducible representations are **self-
 3. **Fermionic representations**: If \(g^{(r)}\) is antisymmetric (\(g^\top = -g\)),
    then \(\text{FS}(r) = -1\).
 4. **Identity representation**: \(\text{FS}(\mathbf{1}) = +1\).
-5. **Bond inversion**: Flipping the arrows of a contracted edge pair with
-   representation \(r\) multiplies the X-symbol by \(\text{FS}(r)\).
+5. **Bond inversion**: Supplies the non-trivial sign \(\text{FS}(r)\) in the X-symbol
+   bond-inversion rule; see [Symbol Interface — `compute_x_symbol`](symbols.md#compute_x_symbol).
 
 ### SU(2) Reference
 

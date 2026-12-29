@@ -48,7 +48,12 @@ corresponding index with \(g^{ab}\):
 $$\tilde{T}^{m'}_{\ldots} = g^{(j)\,m'm}\, T_{\ldots m}
 \qquad\text{with}\qquad g^{(j)\,m'm} = \bigl[(g^{(j)})^{-1}\bigr]_{m'm} = (-1)^{2j}\, g^{(j)}_{m'm}$$
 
-The two operations are exact inverses: \(g_{m'k}\, g^{km} = \delta_{m'}^{m}\).
+The two operations are exact inverses: \(g_{m'k}\, g^{km} = \delta_{m'}^{m}\). When
+converting a canonical basis tensor to a non-canonical direction pattern
+([Basis Conventions — Canonical Basis Direction](basis.md#canonical-basis-direction)),
+the domain/codomain transpose on the terminal outgoing edge cancels the \((-1)^{2j}\)
+factor, so the same matrix \(g^{(j)}\) is applied to every deviating edge regardless of
+whether it flips incoming to outgoing or outgoing to incoming.
 
 ## Frobenius-Schur Indicator
 
@@ -82,10 +87,20 @@ other. Using the transpose property \(g^\top = (-1)^{2j}\, g\):
 $$\langle T,\, g S \rangle = \langle g^\top T,\, S \rangle = (-1)^{2j}\, \langle g T,\, S \rangle$$
 
 Each time the metric is transferred across the bond, the contraction acquires a factor
-of \(\text{FS}(j) = (-1)^{2j}\). In practice, this means that computing an X-symbol
-with a bond whose arrows differ from the canonical configuration (e.g. both leading
-edges contracted, or both terminal edges contracted) produces a result that differs from
-the canonical-direction X-symbol by a factor of \(\text{FS}(j)\) per inverted bond.
+of \(\text{FS}(j) = (-1)^{2j}\). For the SU(2) reference canonical pattern (leading
+edges incoming, terminal edge outgoing) with the same \(g^{(j)}\) applied to every
+deviating edge:
+
+- **Same-region pair** (both contracted edges are leading, or both are terminal):
+  exactly one edge deviates from its canonical direction, so flipping the pair transfers
+  \(g^{(j)}\) across the bond and multiplies the X-symbol by \(\text{FS}(j) = (-1)^{2j}\).
+- **Cross-region pair** (one leading edge and one terminal edge): either neither edge
+  deviates or both do simultaneously, so flipping the pair inserts or removes two
+  matching \(g^{(j)}\) factors that cancel by orthogonality
+  (\((g^{(j)})^\top g^{(j)} = I\)), multiplying the X-symbol by \(+1\).
+
+Flipping multiple contracted pairs simultaneously multiplies the X-symbol by the product
+of their per-pair signs.
 
 ## Canonical Conjugate Pattern
 

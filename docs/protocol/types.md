@@ -111,7 +111,7 @@ implementation needs no change to the edge type itself.
 ## `Spec`
 
 A **Spec** (specification) completely describes a CG tensor by recording its external
-edges and the internal representations of its left-associative fusion tree.
+edges and the internal representations of its fusion tree.
 
 ### Requirements
 
@@ -127,8 +127,8 @@ edges and the internal representations of its left-associative fusion tree.
 - **Mutation**: `with_inverted_axes(axes) → Spec` returns a new spec with the
   direction of the specified external edges flipped; internal representations are
   unchanged.
-- **Validity**: A spec is **valid** if for every consecutive pair of internal
-  representations, the triangle (or equivalent fusion) inequality is satisfied.
+- **Validity**: A spec is **valid** if every intermediate coupling along the fusion tree
+  satisfies the symmetry group's fusion rule.
 
 ### SU(2) Implementation
 
@@ -136,6 +136,7 @@ edges and the internal representations of its left-associative fusion tree.
 |---------|------------------|
 | External edges | List of `Edge` objects |
 | Internal representations | List of `Spin` values (one per fusion step) |
+| Fusion tree | Left-associative, governed by the triangle inequality |
 | `from_edges(edges)` | Enumerates all valid internal spin configurations |
 | OM dimension | Number of valid spin paths through the fusion tree |
 

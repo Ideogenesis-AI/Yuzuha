@@ -43,14 +43,10 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
     $$B_\mu(m_0, \ldots, m_{n-1}) = 0 \quad \forall\, \mu$$
 
 4. **Self-consistent fusion tree**: The basis must be constructed from a fixed,
-   documented coupling order applied consistently across all calls. The SU(2) reference
-   implementation uses left-associative coupling; see
-   [Fusion Conventions — Left-Associative Fusion Trees](conventions/fusion.md#left-associative-fusion-trees).
+   documented coupling order applied consistently across all calls.
 
-5. **Self-consistent OM ordering**: OM indices must be assigned consistently across all
-   calls for the same spec. The SU(2) reference implementation uses lexicographic ordering
-   of internal representations; see
-   [Fusion Conventions — OM Ordering](conventions/fusion.md#canonical-ordering-of-internal-representations).
+5. **Self-consistent OM ordering**: OM indices must be assigned deterministically and
+   consistently across all calls for the same spec.
 
 ### Error Conditions
 
@@ -60,6 +56,9 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 | No valid internal coupling exists | `ValueError` |
 
 ### SU(2) Reference
+
+The SU(2) reference implementation uses left-associative fusion trees and lexicographic
+OM ordering; see [SU(2) Conventions — Fusion Conventions](conventions/fusion.md).
 
 ```python
 import yuzuha
@@ -112,8 +111,8 @@ The output `spec_c` has external edges in the following order:
 1. The **uncontracted** edges of spec A, in their original order
 2. The **uncontracted** edges of spec B, in their original order
 
-The internal fusion tree of `spec_c` is determined by the left-associative convention
-applied to this concatenated edge list.
+The internal fusion tree of `spec_c` is determined by the implementation's fusion-tree
+convention applied to this concatenated edge list.
 
 ### Required Properties
 
@@ -131,8 +130,12 @@ applied to this concatenated edge list.
    (one incoming, one outgoing). The X-symbol automatically incorporates any metric
    factors needed for the Frobenius-Schur phase.
 
-4. **Bond inversion phase**: If the direction of contracted pair \((i, k)\) with
-   representation \(j\) is flipped, the X-symbol is multiplied by \((-1)^{2j}\).
+4. **Bond inversion phase**: Flipping the arrows of a contracted pair with self-dual
+   representation \(r\) multiplies the X-symbol by a deterministic sign in
+   \(\{+1, \text{FS}(r)\}\) determined by the positions of the two edges and the
+   implementation's documented arrow-reversal convention (see
+   [Duality Interface — `fs_phase`](duality.md#fs_phase)). Flipping several
+   contracted pairs multiplies the X-symbol by the product of their individual signs.
 
 ### Error Conditions
 
@@ -261,5 +264,5 @@ An implementation passes the symbol conformance tests if:
 | R-symbol unitarity | \(R^\top R = I\) and \(R R^\top = I\) for all valid permutations |
 | R-symbol composition | \(R(\sigma \circ \pi) = R(\sigma) R(\pi)\) |
 | R-symbol inversion | \(R(\pi^{-1}) = R(\pi)^\top\) |
-| Bond inversion phase | X-symbol scales by \((-1)^{2j}\) on arrow flip |
+| Bond inversion phase | Flipping contracted pairs multiplies the X-symbol by the product of the documented per-pair signs |
 | Error raising | `IndexError` for out-of-range indices, `ValueError` for other specified invalid inputs |
