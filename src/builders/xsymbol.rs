@@ -78,6 +78,13 @@ impl XSymbol {
 ///
 /// # Returns
 /// X-symbol with full OM index metadata: X[α, β, γ]
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::IndexOutOfBounds`] if any contraction
+/// axis is out of range, [`crate::error::YuzuhaError::IncompatibleEdges`] or
+/// [`crate::error::YuzuhaError::InvalidContraction`] if the contraction is
+/// invalid, or [`crate::error::YuzuhaError::InvalidCGTSpec`] if any input or
+/// output canonical basis cannot be built.
 pub fn compute_xsymbol(
     spec_a: &CGSpec,
     spec_b: &CGSpec,

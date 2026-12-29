@@ -80,25 +80,41 @@ pub struct StartupReport {
 #[derive(Debug, Clone, PartialEq)]
 pub enum StartupEvent {
     /// A sweep over `total` configurations of the given order begins.
-    Phase { order: usize, total: usize },
+    Phase {
+        /// Number of external edges in this sweep (3 or 4).
+        order: usize,
+        /// Total number of configurations to visit in this phase.
+        total: usize,
+    },
     /// A basis of the given shape is available for `spins`.
     Progress {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// 1-based position within the configurations of this order.
         index: usize,
+        /// Total number of configurations in this phase.
         total: usize,
+        /// External spin configuration.
         spins: Vec<Spin>,
+        /// Shape of the resulting canonical basis tensor.
         shape: Vec<usize>,
     },
     /// `spins` cannot couple to j=0 and was skipped; this is not a failure.
     Skipped {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// External spin configuration that could not couple to j=0.
         spins: Vec<Spin>,
+        /// Validation error explaining why the configuration was skipped.
         error: YuzuhaError,
     },
     /// Building the basis for `spins` failed unexpectedly.
     Failed {
+        /// Number of external edges (3 or 4).
         order: usize,
+        /// External spin configuration whose basis failed to build.
         spins: Vec<Spin>,
+        /// Error returned while constructing the basis.
         error: YuzuhaError,
     },
     /// The sweep is complete.

@@ -32,7 +32,12 @@ pub enum YuzuhaError {
 
     /// Magnetic quantum number out of valid range [-J, +J]
     #[error("Magnetic number {m} out of range for spin J={j}")]
-    InvalidMagneticNumber { j: i32, m: i32 },
+    InvalidMagneticNumber {
+        /// Doubled spin quantum number `2j`
+        j: i32,
+        /// Doubled magnetic quantum number `2m`
+        m: i32,
+    },
 
     /// Contraction specification is invalid
     #[error("Invalid contraction: {0}")]
@@ -52,7 +57,12 @@ pub enum YuzuhaError {
 
     /// Tensor shape mismatch
     #[error("Tensor shape mismatch: expected {expected}, got {actual}")]
-    DimensionMismatch { expected: String, actual: String },
+    DimensionMismatch {
+        /// Expected shape description
+        expected: String,
+        /// Actual shape description
+        actual: String,
+    },
 
     /// Edge index out of bounds
     #[error("Edge index {0} out of bounds (number of edges: {1})")]

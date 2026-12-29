@@ -49,6 +49,7 @@ pub(crate) struct DbHandle {
     conn: Mutex<Option<(PathBuf, Connection)>>,
 }
 
+/// Wrap a SQLite error in [`YuzuhaError::CacheError`] with a short context label.
 pub(crate) fn cache_error(context: &str) -> impl Fn(rusqlite::Error) -> YuzuhaError + '_ {
     move |e| YuzuhaError::CacheError(format!("{context}: {e}"))
 }
@@ -170,16 +171,28 @@ macro_rules! impl_cache_management {
             }
 
             /// Delete all cached entries, keeping the file and schema.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or cleared.
             pub fn clear(&self) -> $crate::error::Result<()> {
                 self.db.clear()
             }
 
             /// Number of cached entries.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn size(&self) -> $crate::error::Result<usize> {
                 self.db.size()
             }
 
             /// Entry count, database path and file size.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn stats(&self) -> $crate::error::Result<$crate::cache::CacheStats> {
                 self.db.stats()
             }

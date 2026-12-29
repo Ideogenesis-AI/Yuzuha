@@ -39,6 +39,11 @@ use ndarray::{Array, ArrayD, Axis, IxDyn};
 ///
 /// # Returns
 /// Array with shape [external_dims..., om_dim]
+///
+/// # Errors
+/// Returns [`YuzuhaError::InvalidCGTSpec`] if `spec` has fewer than two external
+/// edges, if a two-edge spec has unequal spins, or if the fusion tree cannot be
+/// constructed.
 pub fn build_canonical_basis_data(spec: &CGSpec) -> Result<ArrayD<f64>> {
     let n = spec.num_external();
 

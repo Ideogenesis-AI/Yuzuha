@@ -96,6 +96,11 @@ impl XSymbolCache {
     }
 
     /// Look up the X-symbol for contracting `spec_a` with `spec_b`.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key cannot be encoded, the
+    /// database cannot be opened or queried, or the stored entry is malformed
+    /// or has an unexpected shape.
     pub fn query(
         &self,
         spec_a: &CGSpec,
@@ -146,6 +151,10 @@ impl XSymbolCache {
     }
 
     /// Store `xsymbol`, computed with `contraction`, replacing any existing entry.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key or array cannot be
+    /// encoded or the database cannot be opened or written.
     pub fn store(&self, contraction: &Contraction, xsymbol: &XSymbol) -> Result<()> {
         let (a_spins, a_dirs) = encode_spec(&xsymbol.spec_a);
         let (b_spins, b_dirs) = encode_spec(&xsymbol.spec_b);
@@ -182,6 +191,11 @@ impl RSymbolCache {
     }
 
     /// Look up the R-symbol for permuting the edges of `spec`.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key cannot be encoded, the
+    /// database cannot be opened or queried, or the stored entry is malformed
+    /// or has an unexpected shape.
     pub fn query(&self, spec: &CGSpec, permutation: &[usize]) -> Result<Option<RSymbol>> {
         let (spins, dirs) = encode_spec(spec);
         let perm = encode_indices(permutation)?;
@@ -218,6 +232,10 @@ impl RSymbolCache {
     }
 
     /// Store `rsymbol`, replacing any existing entry.
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::CacheError`] if the key or array cannot be
+    /// encoded or the database cannot be opened or written.
     pub fn store(&self, rsymbol: &RSymbol) -> Result<()> {
         let (spins, dirs) = encode_spec(&rsymbol.spec_original);
         let (p_spins, p_dirs) = encode_spec(&rsymbol.spec_permuted);

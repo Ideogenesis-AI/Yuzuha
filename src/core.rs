@@ -204,6 +204,9 @@ impl Direction {
     }
 
     /// Create from sign value
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `sign` is neither `+1` nor `-1`.
     pub fn from_sign(sign: i32) -> Result<Self> {
         match sign {
             1 => Ok(Direction::Incoming),
@@ -308,6 +311,10 @@ impl CGSpec {
     /// # Arguments
     /// * `edges` - External edges in fusion order
     /// * `alphas` - All valid OM configurations
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if any entry in `alphas` does not
+    /// have length `edges.len() - 2` (or `0` when `edges.len() < 3`).
     pub fn new(edges: Vec<Edge>, alphas: Vec<Vec<Spin>>) -> Result<Self> {
         let n = edges.len();
         let expected_alpha_len = if n >= 3 { n - 2 } else { 0 };
@@ -373,6 +380,9 @@ impl CGSpec {
     }
 
     /// Get the spin of a specific edge by index
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if `idx >= self.num_external()`.
     pub fn edge_spin_at(&self, idx: usize) -> Result<Spin> {
         self.edges
             .get(idx)
@@ -468,6 +478,9 @@ impl CGTensor {
     /// Get a view of data for a specific OM configuration
     ///
     /// Returns a view of shape [external_dims...]
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `om_idx >= self.om_dimension()`.
     pub fn om_slice(&self, om_idx: usize) -> Result<ndarray::ArrayViewD<'_, f64>> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
@@ -483,6 +496,11 @@ impl CGTensor {
     }
 
     /// Set data for a specific OM configuration
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `om_idx >= self.om_dimension()`,
+    /// or [`YuzuhaError::DimensionMismatch`] if `slice_data` does not match the
+    /// tensor's external edge dimensions.
     pub fn set_om_slice(
         &mut self,
         om_idx: usize,
@@ -519,6 +537,10 @@ impl CGTensor {
     ///
     /// # Returns
     /// CGTensor containing the canonical basis data
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if the edges cannot couple to
+    /// total spin zero or if fewer than two edges are provided.
     pub fn canonical_basis_from_edges(edges: Vec<Edge>) -> Result<Self> {
         let spec = CGSpec::from_edges(edges)?;
         let data = crate::builders::builders::build_canonical_basis_data(&spec)?;
@@ -534,6 +556,10 @@ impl CGTensor {
     ///
     /// # Returns
     /// CGTensor containing the canonical basis data
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if the canonical basis cannot be
+    /// built for `spec` (e.g. fewer than two external edges).
     pub fn canonical_basis_from_spec(spec: CGSpec) -> Result<Self> {
         let data = crate::builders::builders::build_canonical_basis_data(&spec)?;
         Ok(CGTensor { spec, data })
@@ -611,6 +637,13 @@ impl Contraction {
     }
 
     /// Validate that the contraction is compatible with two CG specs
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if any axis is out of range for
+    /// its spec, [`YuzuhaError::IncompatibleEdges`] if a paired edge has
+    /// mismatched spins, or [`YuzuhaError::InvalidContraction`] if `axes_a` and
+    /// `axes_b` differ in length, contain duplicate axes, or pair edges with the
+    /// same direction.
     pub fn validate(&self, spec_a: &CGSpec, spec_b: &CGSpec) -> Result<()> {
         if self.axes_a.len() != self.axes_b.len() {
             return Err(YuzuhaError::InvalidContraction(format!(
