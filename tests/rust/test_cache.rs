@@ -25,15 +25,15 @@ use std::thread;
 
 use ndarray::Array;
 use yuzuha::cache::{
-    cache_dir, cgbasis_cache, clear_all_caches, clear_symbol_caches, get_cache_stats,
-    rsymbol_cache, set_cache_path, xsymbol_cache, XSymbolCache,
+    XSymbolCache, cache_dir, cgbasis_cache, clear_all_caches, clear_symbol_caches, get_cache_stats,
+    rsymbol_cache, set_cache_path, xsymbol_cache,
 };
 use yuzuha::{
-    build_canonical_basis_data, compute_rsymbol, compute_xsymbol, fetch_rsymbol, fetch_xsymbol,
-    CGSpec, Contraction, Edge, RSymbol, TestCacheGuard, XSymbol,
+    CGSpec, Contraction, Edge, RSymbol, TestCacheGuard, XSymbol, build_canonical_basis_data,
+    compute_rsymbol, compute_xsymbol, fetch_rsymbol, fetch_xsymbol,
 };
 
-use crate::common::{create_spec, j, CacheEnvGuard};
+use crate::common::{CacheEnvGuard, create_spec, j};
 
 fn xsymbol_inputs() -> (CGSpec, CGSpec, Contraction) {
     let spec_a = create_spec(vec![1, 1, 2]);
@@ -47,18 +47,27 @@ fn xsymbol_inputs() -> (CGSpec, CGSpec, Contraction) {
 }
 
 fn rsymbol_inputs() -> (CGSpec, Vec<usize>) {
-    (CGSpec::from_edges(vec![Edge::incoming(j(1)); 4]).unwrap(), vec![1, 0, 2, 3])
+    (
+        CGSpec::from_edges(vec![Edge::incoming(j(1)); 4]).unwrap(),
+        vec![1, 0, 2, 3],
+    )
 }
 
 fn assert_same_xsymbol(found: &XSymbol, expected: &XSymbol) {
-    assert_eq!(found.data, expected.data, "cached data must be bitwise equal");
+    assert_eq!(
+        found.data, expected.data,
+        "cached data must be bitwise equal"
+    );
     assert_eq!(found.spec_a, expected.spec_a);
     assert_eq!(found.spec_b, expected.spec_b);
     assert_eq!(found.spec_c, expected.spec_c);
 }
 
 fn assert_same_rsymbol(found: &RSymbol, expected: &RSymbol) {
-    assert_eq!(found.data, expected.data, "cached data must be bitwise equal");
+    assert_eq!(
+        found.data, expected.data,
+        "cached data must be bitwise equal"
+    );
     assert_eq!(found.spec_original, expected.spec_original);
     assert_eq!(found.spec_permuted, expected.spec_permuted);
     assert_eq!(found.permutation, expected.permutation);
@@ -212,7 +221,10 @@ fn test_guard_isolates_all_three_databases() {
         fetch_xsymbol(&a, &b, &c).unwrap();
         fetch_rsymbol(&rsymbol_inputs().0, &rsymbol_inputs().1).unwrap();
         for name in ["cgbasis.db", "xsymbol.db", "rsymbol.db"] {
-            assert!(guard.dir().join(name).exists(), "{name} must live in the guard's directory");
+            assert!(
+                guard.dir().join(name).exists(),
+                "{name} must live in the guard's directory"
+            );
         }
         guard.dir().to_path_buf()
     };
@@ -248,17 +260,26 @@ fn test_set_cache_path_outranks_the_environment() {
 fn test_corrupted_database_falls_back_to_computation() {
     let guard = TestCacheGuard::new();
     for name in ["cgbasis.db", "xsymbol.db", "rsymbol.db"] {
-        std::fs::write(guard.dir().join(name), b"this is not an SQLite database".repeat(64))
-            .unwrap();
+        std::fs::write(
+            guard.dir().join(name),
+            b"this is not an SQLite database".repeat(64),
+        )
+        .unwrap();
     }
     yuzuha::reset_caches();
 
     let (a, b, c) = xsymbol_inputs();
     assert!(xsymbol_cache().query(&a, &b, &c).is_err());
-    assert_same_xsymbol(&fetch_xsymbol(&a, &b, &c).unwrap(), &compute_xsymbol(&a, &b, &c).unwrap());
+    assert_same_xsymbol(
+        &fetch_xsymbol(&a, &b, &c).unwrap(),
+        &compute_xsymbol(&a, &b, &c).unwrap(),
+    );
 
     let (spec, perm) = rsymbol_inputs();
-    assert_same_rsymbol(&fetch_rsymbol(&spec, &perm).unwrap(), &compute_rsymbol(&spec, &perm).unwrap());
+    assert_same_rsymbol(
+        &fetch_rsymbol(&spec, &perm).unwrap(),
+        &compute_rsymbol(&spec, &perm).unwrap(),
+    );
 }
 
 #[test]
@@ -283,10 +304,16 @@ fn test_cache_at_an_explicit_path() {
     let cache = XSymbolCache::open(&path);
     let (a, b, c) = xsymbol_inputs();
 
-    cache.store(&c, &compute_xsymbol(&a, &b, &c).unwrap()).unwrap();
+    cache
+        .store(&c, &compute_xsymbol(&a, &b, &c).unwrap())
+        .unwrap();
     assert!(path.exists());
     assert_eq!(cache.size().unwrap(), 1);
-    assert_eq!(xsymbol_cache().size().unwrap(), 0, "the global cache is a different file");
+    assert_eq!(
+        xsymbol_cache().size().unwrap(),
+        0,
+        "the global cache is a different file"
+    );
     cache.close();
 }
 

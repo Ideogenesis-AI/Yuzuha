@@ -97,13 +97,13 @@ pub mod bindings;
 
 // Re-export commonly used types
 pub use builders::{
-    build_canonical_basis_data, build_cg3, compute_rsymbol, compute_xsymbol, enumerate_alpha,
-    fetch_rsymbol, fetch_xsymbol, om_dimension, RSymbol, XSymbol,
+    RSymbol, XSymbol, build_canonical_basis_data, build_cg3, compute_rsymbol, compute_xsymbol,
+    enumerate_alpha, fetch_rsymbol, fetch_xsymbol, om_dimension,
 };
 pub use cache::{
-    clear_all_caches, clear_symbol_caches, get_cache_stats, print_cache_stats, reset_caches,
-    set_cache_path, TestCacheGuard,
+    TestCacheGuard, clear_all_caches, clear_symbol_caches, get_cache_stats, print_cache_stats,
+    reset_caches, set_cache_path,
 };
 pub use core::{CGSpec, CGTensor, Contraction, Direction, Edge, MagneticNumber, Spin};
-pub use database::{startup_database, StartupConfig, StartupEvent, StartupReport};
+pub use database::{StartupConfig, StartupEvent, StartupReport, startup_database};
 pub use error::{Result, YuzuhaError};

@@ -22,14 +22,14 @@
 //! because the computed symbols depend only on the edges.
 
 use super::store::{
-    cache_error, decode_spec, deserialize_array, encode_indices, encode_spec,
-    impl_cache_management, serialize_array, DbHandle,
+    DbHandle, cache_error, decode_spec, deserialize_array, encode_indices, encode_spec,
+    impl_cache_management, serialize_array,
 };
 use crate::builders::{RSymbol, XSymbol};
 use crate::core::{CGSpec, Contraction};
 use crate::error::{Result, YuzuhaError};
 use ndarray::{Ix2, Ix3};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 use std::path::PathBuf;
 
 const X_TABLE: &str = "xsymbol_cache";
@@ -101,7 +101,9 @@ impl XSymbolCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
     pub fn open(path: impl Into<PathBuf>) -> Self {
-        XSymbolCache { db: DbHandle::at(path.into(), X_TABLE, X_SCHEMA) }
+        XSymbolCache {
+            db: DbHandle::at(path.into(), X_TABLE, X_SCHEMA),
+        }
     }
 
     /// Look up the X-symbol for contracting `spec_a` with `spec_b`.
@@ -140,7 +142,11 @@ impl XSymbolCache {
         let spec_c = decode_spec(&c_spins, &c_dirs)?;
         check_shape(
             data.shape(),
-            &[spec_a.om_dimension(), spec_b.om_dimension(), spec_c.om_dimension()],
+            &[
+                spec_a.om_dimension(),
+                spec_b.om_dimension(),
+                spec_c.om_dimension(),
+            ],
         )?;
         Ok(Some(XSymbol {
             data,
@@ -165,7 +171,9 @@ impl XSymbolCache {
                  (spec_a_spins, spec_a_dirs, spec_b_spins, spec_b_dirs,
                   contraction_axes_a, contraction_axes_b, x_data, spec_c_spins, spec_c_dirs)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                params![a_spins, a_dirs, b_spins, b_dirs, axes_a, axes_b, data, c_spins, c_dirs],
+                params![
+                    a_spins, a_dirs, b_spins, b_dirs, axes_a, axes_b, data, c_spins, c_dirs
+                ],
             )
             .map_err(cache_error("Failed to insert data"))?;
             Ok(())
@@ -179,7 +187,9 @@ impl RSymbolCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
     pub fn open(path: impl Into<PathBuf>) -> Self {
-        RSymbolCache { db: DbHandle::at(path.into(), R_TABLE, R_SCHEMA) }
+        RSymbolCache {
+            db: DbHandle::at(path.into(), R_TABLE, R_SCHEMA),
+        }
     }
 
     /// Look up the R-symbol for permuting the edges of `spec`.
@@ -206,7 +216,10 @@ impl RSymbolCache {
         };
         let data = deserialize_array::<Ix2>(&data)?;
         let spec_permuted = decode_spec(&p_spins, &p_dirs)?;
-        check_shape(data.shape(), &[spec.om_dimension(), spec_permuted.om_dimension()])?;
+        check_shape(
+            data.shape(),
+            &[spec.om_dimension(), spec_permuted.om_dimension()],
+        )?;
         Ok(Some(RSymbol {
             data,
             spec_original: spec.clone(),

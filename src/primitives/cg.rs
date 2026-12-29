@@ -314,7 +314,10 @@ mod tests {
         // j=1 with j=1 cannot reach j=3.
         let j3 = Spin::new(6).unwrap();
         assert_eq!(delta(1.0, 1.0, 3.0), 0.0);
-        assert_eq!(compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)), 0.0);
+        assert_eq!(
+            compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)),
+            0.0
+        );
     }
 
     #[test]

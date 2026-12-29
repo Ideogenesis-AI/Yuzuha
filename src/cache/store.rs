@@ -89,7 +89,9 @@ impl DbHandle {
     fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
         // A panic while holding the lock cannot leave the connection half
         // updated, so a poisoned lock is still safe to use.
-        self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn open(&self, path: &PathBuf) -> Result<Connection> {
@@ -111,7 +113,10 @@ impl DbHandle {
     pub(crate) fn with_conn<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let mut guard = self.lock();
         let path = self.db_path();
-        if guard.as_ref().is_none_or(|(open_path, _)| *open_path != path) {
+        if guard
+            .as_ref()
+            .is_none_or(|(open_path, _)| *open_path != path)
+        {
             *guard = None;
             let conn = self.open(&path)?;
             *guard = Some((path, conn));
@@ -147,7 +152,11 @@ impl DbHandle {
         // An unlinked file is still readable through the open connection,
         // but it no longer occupies a size on disk under this path.
         let db_size_bytes = std::fs::metadata(&db_path).map(|m| m.len()).unwrap_or(0);
-        Ok(CacheStats { size, db_path, db_size_bytes })
+        Ok(CacheStats {
+            size,
+            db_path,
+            db_size_bytes,
+        })
     }
 
     /// Close the connection; the next operation reopens it.
@@ -211,13 +220,20 @@ pub(crate) fn deserialize_array<D: Dimension>(bytes: &[u8]) -> Result<Array<f64,
 
 /// Doubled spins as consecutive little-endian `i32`.
 pub(crate) fn encode_spins<'a>(spins: impl IntoIterator<Item = &'a Spin>) -> Vec<u8> {
-    spins.into_iter().flat_map(|s| s.twice().to_le_bytes()).collect()
+    spins
+        .into_iter()
+        .flat_map(|s| s.twice().to_le_bytes())
+        .collect()
 }
 
 /// Edge spins and edge direction signs (`+1`/`-1` as `i8`) of a spec.
 pub(crate) fn encode_spec(spec: &CGSpec) -> (Vec<u8>, Vec<u8>) {
     let spins = encode_spins(spec.edges.iter().map(|e| &e.j));
-    let dirs = spec.edges.iter().map(|e| e.dir.sign() as i8 as u8).collect();
+    let dirs = spec
+        .edges
+        .iter()
+        .map(|e| e.dir.sign() as i8 as u8)
+        .collect();
     (spins, dirs)
 }
 
@@ -247,7 +263,10 @@ pub(crate) fn decode_spec(spins: &[u8], dirs: &[u8]) -> Result<CGSpec> {
         .zip(dirs)
         .map(|(spin, &dir)| {
             let twice = i32::from_le_bytes(spin.try_into().expect("chunk of four bytes"));
-            Ok(Edge::new(Spin::new(twice)?, Direction::from_sign(dir as i8 as i32)?))
+            Ok(Edge::new(
+                Spin::new(twice)?,
+                Direction::from_sign(dir as i8 as i32)?,
+            ))
         })
         .collect::<Result<Vec<_>>>()?;
     CGSpec::from_edges(edges)
@@ -256,7 +275,7 @@ pub(crate) fn decode_spec(spins: &[u8], dirs: &[u8]) -> Result<CGSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ndarray::{arr2, Ix2};
+    use ndarray::{Ix2, arr2};
 
     fn spec(doubled: &[i32]) -> CGSpec {
         let n = doubled.len();
@@ -266,7 +285,11 @@ mod tests {
                 .enumerate()
                 .map(|(i, &d)| {
                     let j = Spin::new(d).unwrap();
-                    if i + 1 < n { Edge::incoming(j) } else { Edge::outgoing(j) }
+                    if i + 1 < n {
+                        Edge::incoming(j)
+                    } else {
+                        Edge::outgoing(j)
+                    }
                 })
                 .collect(),
         )

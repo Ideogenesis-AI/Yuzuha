@@ -29,8 +29,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use approx::assert_relative_eq;
 use ndarray::{ArrayD, Axis};
-use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::builders::TestCacheGuard;
+use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::core::{CGSpec, Edge, MagneticNumber, Spin};
 
 /// Serializes the tests that redirect the cache through `YUZUHA_CACHE_PATH`.
@@ -57,7 +57,9 @@ impl CacheEnvGuard {
     pub fn new(prefix: &str) -> Self {
         // A test that panicked while holding the lock poisons it, but it also
         // restored the variable on unwind, so the state is still usable.
-        let lock = CACHE_ENV_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let lock = CACHE_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
 
         // A plain timestamp is not unique enough on a microsecond clock, so a
         // counter distinguishes directories created in the same instant.
@@ -78,7 +80,11 @@ impl CacheEnvGuard {
             std::env::set_var("YUZUHA_CACHE_PATH", &dir);
         }
 
-        CacheEnvGuard { _lock: lock, previous, dir }
+        CacheEnvGuard {
+            _lock: lock,
+            previous,
+            dir,
+        }
     }
 
     /// Directory the cache is redirected to.
@@ -178,7 +184,11 @@ pub fn assert_canonical_basis_orthonormal(edges: Vec<Edge>) {
 
             for i in 0..dim_out {
                 for k in 0..dim_out {
-                    let expected = if alpha == beta && i == k { expected_diag } else { 0.0 };
+                    let expected = if alpha == beta && i == k {
+                        expected_diag
+                    } else {
+                        0.0
+                    };
                     assert_relative_eq!(result[[i, k]], expected, epsilon = 1e-10);
                 }
             }
@@ -193,7 +203,11 @@ pub fn assert_canonical_basis_orthonormal(edges: Vec<Edge>) {
 /// configuration.
 pub fn build_weighted_tensor(basis: &ArrayD<f64>, weights: &[f64]) -> ArrayD<f64> {
     let om_axis = Axis(basis.ndim() - 1);
-    assert_eq!(basis.shape()[om_axis.index()], weights.len(), "one weight per OM index");
+    assert_eq!(
+        basis.shape()[om_axis.index()],
+        weights.len(),
+        "one weight per OM index"
+    );
 
     let mut result_shape = basis.shape().to_vec();
     result_shape.pop();
@@ -222,14 +236,20 @@ pub fn invert_edge_direction_axis(
 
     for m_idx in 0..spin.dimension() {
         let m = MagneticNumber::from_index(m_idx, spin);
-        let phase_jm = if (spin.twice() + m.twice()) % 4 == 0 { 1.0 } else { -1.0 };
+        let phase_jm = if (spin.twice() + m.twice()) % 4 == 0 {
+            1.0
+        } else {
+            -1.0
+        };
         let phase = if from_incoming {
             phase_jm
         } else {
             let phase_2j = if spin.twice() % 2 == 0 { 1.0 } else { -1.0 };
             phase_2j * phase_jm
         };
-        result.index_axis_mut(Axis(axis_idx), m_idx).mapv_inplace(|x| x * phase);
+        result
+            .index_axis_mut(Axis(axis_idx), m_idx)
+            .mapv_inplace(|x| x * phase);
     }
 
     result

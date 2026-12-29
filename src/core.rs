@@ -313,10 +313,7 @@ impl CGSpec {
             }
         }
 
-        Ok(CGSpec {
-            edges,
-            alphas,
-        })
+        Ok(CGSpec { edges, alphas })
     }
 
     /// Create from edges, automatically enumerating all valid OM configurations
@@ -333,22 +330,20 @@ impl CGSpec {
     pub fn from_edges(edges: Vec<Edge>) -> Result<Self> {
         let j_list: Vec<Spin> = edges.iter().map(|e| e.j).collect();
         let alphas = crate::builders::om_basis::enumerate_alpha(&j_list);
-        
+
         if alphas.is_empty() {
-            return Err(YuzuhaError::InvalidCGTSpec(
-                format!(
-                    "Edge spins {:?} do not satisfy SU(2) angular momentum conservation. \
+            return Err(YuzuhaError::InvalidCGTSpec(format!(
+                "Edge spins {:?} do not satisfy SU(2) angular momentum conservation. \
                      Cannot construct valid fusion tree coupling to j=0. \
                      Common causes: an odd number of half-integer spins or incompatible spin values.",
-                    j_list.iter().map(|j| format!("j={}", j)).collect::<Vec<_>>()
-                )
-            ));
+                j_list
+                    .iter()
+                    .map(|j| format!("j={}", j))
+                    .collect::<Vec<_>>()
+            )));
         }
-        
-        Ok(CGSpec {
-            edges,
-            alphas,
-        })
+
+        Ok(CGSpec { edges, alphas })
     }
 
     /// Get the number of external edges
@@ -365,9 +360,7 @@ impl CGSpec {
 
     /// Get the full tensor shape: [external_dims..., om_dim]
     pub fn shape(&self) -> Vec<usize> {
-        let mut shape: Vec<usize> = self.edges.iter()
-            .map(|e| e.dimension())
-            .collect();
+        let mut shape: Vec<usize> = self.edges.iter().map(|e| e.dimension()).collect();
         shape.push(self.om_dimension());
         shape
     }
@@ -398,12 +391,20 @@ impl CGSpec {
             }
         }
         let flip_set: std::collections::HashSet<usize> = axes.iter().copied().collect();
-        let new_edges = self.edges.iter().enumerate().map(|(i, e)| {
-            if flip_set.contains(&i) { e.with_flipped_direction() } else { e.clone() }
-        }).collect();
+        let new_edges = self
+            .edges
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                if flip_set.contains(&i) {
+                    e.with_flipped_direction()
+                } else {
+                    e.clone()
+                }
+            })
+            .collect();
         CGSpec::new(new_edges, self.alphas.clone())
     }
-
 }
 
 /// Clebsch-Gordan (CG) Tensor
@@ -434,7 +435,7 @@ impl CGTensor {
     pub fn new(spec: CGSpec, data: ndarray::ArrayD<f64>) -> Result<Self> {
         let expected_shape = spec.shape();
         let actual_shape = data.shape();
-        
+
         if expected_shape.as_slice() != actual_shape {
             return Err(YuzuhaError::DimensionMismatch {
                 expected: format!("{:?}", expected_shape),
@@ -470,18 +471,27 @@ impl CGTensor {
         }
 
         let n_external = self.num_external();
-        let mut slice_info = vec![ndarray::SliceInfoElem::Slice {
-            start: 0,
-            end: None,
-            step: 1,
-        }; n_external];
+        let mut slice_info = vec![
+            ndarray::SliceInfoElem::Slice {
+                start: 0,
+                end: None,
+                step: 1,
+            };
+            n_external
+        ];
         slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
 
-        Ok(self.data.slice(ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap()))
+        Ok(self.data.slice(
+            ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap(),
+        ))
     }
 
     /// Set data for a specific OM configuration
-    pub fn set_om_slice(&mut self, om_idx: usize, slice_data: ndarray::ArrayViewD<f64>) -> Result<()> {
+    pub fn set_om_slice(
+        &mut self,
+        om_idx: usize,
+        slice_data: ndarray::ArrayViewD<f64>,
+    ) -> Result<()> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
                 "OM index {} out of range (max {})",
@@ -491,14 +501,19 @@ impl CGTensor {
         }
 
         let n_external = self.num_external();
-        let mut slice_info = vec![ndarray::SliceInfoElem::Slice {
-            start: 0,
-            end: None,
-            step: 1,
-        }; n_external];
+        let mut slice_info = vec![
+            ndarray::SliceInfoElem::Slice {
+                start: 0,
+                end: None,
+                step: 1,
+            };
+            n_external
+        ];
         slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
 
-        let mut view = self.data.slice_mut(ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap());
+        let mut view = self.data.slice_mut(
+            ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap(),
+        );
         view.assign(&slice_data);
 
         Ok(())
@@ -805,11 +820,7 @@ mod tests {
         let j2 = Spin::new(2).unwrap();
         let j3 = Spin::new(2).unwrap();
 
-        let edges = vec![
-            Edge::incoming(j1),
-            Edge::incoming(j2),
-            Edge::outgoing(j3),
-        ];
+        let edges = vec![Edge::incoming(j1), Edge::incoming(j2), Edge::outgoing(j3)];
 
         // For 3 edges, need 1 internal spin per alpha
         let j12 = Spin::new(2).unwrap();
@@ -958,7 +969,8 @@ mod tests {
 
         // Write a distinct constant into each OM slice, then read it back.
         for om_idx in 0..om_dim {
-            let filled = ndarray::ArrayD::from_elem(ndarray::IxDyn(&[2, 2, 2, 2]), om_idx as f64 + 1.0);
+            let filled =
+                ndarray::ArrayD::from_elem(ndarray::IxDyn(&[2, 2, 2, 2]), om_idx as f64 + 1.0);
             tensor.set_om_slice(om_idx, filled.view()).unwrap();
         }
 
@@ -1060,15 +1072,23 @@ mod tests {
         .unwrap();
 
         // Edge 2 of A (j=1) matches edge 0 of B (j=1).
-        assert!(Contraction::new(&[2], &[0]).validate(&spec_a, &spec_b).is_ok());
+        assert!(
+            Contraction::new(&[2], &[0])
+                .validate(&spec_a, &spec_b)
+                .is_ok()
+        );
         assert!(Contraction::empty().validate(&spec_a, &spec_b).is_ok());
 
         // Edge 0 of A is j=1/2 while edge 0 of B is j=1.
-        let err = Contraction::new(&[0], &[0]).validate(&spec_a, &spec_b).unwrap_err();
+        let err = Contraction::new(&[0], &[0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
         assert!(matches!(err, YuzuhaError::IncompatibleEdges(1, 2)));
 
         // An out-of-range axis surfaces through edge_spin_at.
-        let err = Contraction::new(&[9], &[0]).validate(&spec_a, &spec_b).unwrap_err();
+        let err = Contraction::new(&[9], &[0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
         assert!(matches!(err, YuzuhaError::IndexOutOfBounds(9, 3)));
     }
 }

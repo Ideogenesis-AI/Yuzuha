@@ -22,8 +22,8 @@
 //!
 //! **IMPORTANT**: All tests enforce angular momentum conservation (total j = 0)
 
-use yuzuha::core::{CGSpec, Edge};
 use yuzuha::YuzuhaError;
+use yuzuha::core::{CGSpec, Edge};
 
 use crate::common::j;
 
@@ -49,7 +49,7 @@ mod test_fourth_order {
 
         assert_eq!(spec.num_external(), 4);
         assert_eq!(spec.om_dimension(), 2);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
         }
@@ -129,7 +129,7 @@ mod test_fourth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 4);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
         }
@@ -154,7 +154,7 @@ mod test_fourth_order {
 
         // Should have high multiplicity
         assert!(spec.om_dimension() >= 5);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
         }
@@ -178,11 +178,11 @@ mod test_fifth_order {
         ];
 
         let result = CGSpec::from_edges(edges);
-        
+
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(matches!(err, YuzuhaError::InvalidCGTSpec(_)));
-        
+
         // Check that error message mentions SU(2) and angular momentum
         let err_msg = format!("{}", err);
         assert!(err_msg.contains("SU(2)"));
@@ -206,7 +206,7 @@ mod test_fifth_order {
 
         assert_eq!(spec.num_external(), 5);
         assert_eq!(spec.om_dimension(), 6);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 3);
         }
@@ -228,7 +228,7 @@ mod test_fifth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.om_dimension(), 1);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 3);
             // First two should always be j=0, j=1
@@ -253,7 +253,7 @@ mod test_fifth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 5);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 3);
         }
@@ -278,7 +278,7 @@ mod test_fifth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 5);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 3);
         }
@@ -308,7 +308,7 @@ mod test_sixth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 6);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
         }
@@ -333,7 +333,7 @@ mod test_sixth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 6);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
         }
@@ -358,7 +358,7 @@ mod test_sixth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.om_dimension(), 1);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
             // First three should always be j=0
@@ -382,7 +382,7 @@ mod test_sixth_order {
         ];
 
         let result = CGSpec::from_edges(edges);
-        
+
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(matches!(err, YuzuhaError::InvalidCGTSpec(_)));
@@ -403,7 +403,7 @@ mod test_sixth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 6);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
         }
@@ -427,7 +427,7 @@ mod test_sixth_order {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.num_external(), 6);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
         }
@@ -473,7 +473,7 @@ mod test_special_cases {
 
         // Should have some valid configurations
         assert!(spec.om_dimension() >= 1);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
         }
@@ -484,10 +484,7 @@ mod test_special_cases {
         // [j=2, j=2] → total j=0
         // j2⊗j2 = {j0,j1,j2,j3,j4}
         // Only j=0 satisfies constraint
-        let edges = vec![
-            Edge::incoming(j(4)),
-            Edge::incoming(j(4)),
-        ];
+        let edges = vec![Edge::incoming(j(4)), Edge::incoming(j(4))];
 
         let spec = CGSpec::from_edges(edges).unwrap();
 
@@ -537,7 +534,7 @@ mod test_manually_verified {
 
         assert_eq!(spec.om_dimension(), 2);
         assert_eq!(spec.alphas.len(), 2);
-        
+
         assert_eq!(spec.alphas[0], vec![j(0), j(1)]); // [j=0, j=1/2]
         assert_eq!(spec.alphas[1], vec![j(2), j(1)]); // [j=1, j=1/2]
     }
@@ -562,7 +559,7 @@ mod test_manually_verified {
         let spec = CGSpec::from_edges(edges).unwrap();
 
         assert_eq!(spec.om_dimension(), 3);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 2);
         }
@@ -585,7 +582,7 @@ mod test_manually_verified {
 
         // Should have multiple configurations
         assert!(spec.om_dimension() >= 5);
-        
+
         for alpha in &spec.alphas {
             assert_eq!(alpha.len(), 4);
         }

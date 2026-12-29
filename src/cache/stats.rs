@@ -79,7 +79,11 @@ mod tests {
     use super::*;
 
     fn stats(size: usize, path: &str, bytes: u64) -> CacheStats {
-        CacheStats { size, db_path: PathBuf::from(path), db_size_bytes: bytes }
+        CacheStats {
+            size,
+            db_path: PathBuf::from(path),
+            db_size_bytes: bytes,
+        }
     }
 
     #[test]

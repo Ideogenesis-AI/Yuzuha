@@ -48,7 +48,10 @@ impl StartupConfig {
     /// [`YuzuhaError::InvalidSpin`] if any value is negative.
     pub fn from_doubled(special: &[i32], general: &[i32]) -> Result<Self> {
         let spins = |values: &[i32]| values.iter().map(|&v| Spin::new(v)).collect::<Result<_>>();
-        Ok(StartupConfig { special_spins: spins(special)?, general_spins: spins(general)? })
+        Ok(StartupConfig {
+            special_spins: spins(special)?,
+            general_spins: spins(general)?,
+        })
     }
 }
 
@@ -79,11 +82,25 @@ pub enum StartupEvent {
     /// A sweep over `total` configurations of the given order begins.
     Phase { order: usize, total: usize },
     /// A basis of the given shape is available for `spins`.
-    Progress { order: usize, index: usize, total: usize, spins: Vec<Spin>, shape: Vec<usize> },
+    Progress {
+        order: usize,
+        index: usize,
+        total: usize,
+        spins: Vec<Spin>,
+        shape: Vec<usize>,
+    },
     /// `spins` cannot couple to j=0 and was skipped; this is not a failure.
-    Skipped { order: usize, spins: Vec<Spin>, error: YuzuhaError },
+    Skipped {
+        order: usize,
+        spins: Vec<Spin>,
+        error: YuzuhaError,
+    },
     /// Building the basis for `spins` failed unexpectedly.
-    Failed { order: usize, spins: Vec<Spin>, error: YuzuhaError },
+    Failed {
+        order: usize,
+        spins: Vec<Spin>,
+        error: YuzuhaError,
+    },
     /// The sweep is complete.
     Done(StartupReport),
 }
@@ -116,7 +133,11 @@ pub fn startup_database(
     config: &StartupConfig,
     on_event: impl FnMut(&StartupEvent),
 ) -> StartupReport {
-    run_sweep(config, |spec| Ok(build_canonical_basis_data(spec)?.shape().to_vec()), on_event)
+    run_sweep(
+        config,
+        |spec| Ok(build_canonical_basis_data(spec)?.shape().to_vec()),
+        on_event,
+    )
 }
 
 fn third_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
@@ -155,7 +176,13 @@ fn canonical_spec(spins: &[Spin]) -> Result<CGSpec> {
         spins
             .iter()
             .enumerate()
-            .map(|(i, &j)| if i + 1 < n { Edge::incoming(j) } else { Edge::outgoing(j) })
+            .map(|(i, &j)| {
+                if i + 1 < n {
+                    Edge::incoming(j)
+                } else {
+                    Edge::outgoing(j)
+                }
+            })
             .collect(),
     )
 }
@@ -168,7 +195,10 @@ fn run_sweep(
 ) -> StartupReport {
     let mut report = StartupReport::default();
 
-    for (order, configs) in [(3, third_order_configs(config)), (4, fourth_order_configs(config))] {
+    for (order, configs) in [
+        (3, third_order_configs(config)),
+        (4, fourth_order_configs(config)),
+    ] {
         let total = configs.len();
         on_event(&StartupEvent::Phase { order, total });
 
@@ -177,15 +207,29 @@ fn run_sweep(
                 Ok(shape) => {
                     report.attempted += 1;
                     report.succeeded += 1;
-                    on_event(&StartupEvent::Progress { order, index: i + 1, total, spins, shape });
+                    on_event(&StartupEvent::Progress {
+                        order,
+                        index: i + 1,
+                        total,
+                        spins,
+                        shape,
+                    });
                 }
                 Err(error @ YuzuhaError::InvalidCGTSpec(_)) => {
-                    on_event(&StartupEvent::Skipped { order, spins, error });
+                    on_event(&StartupEvent::Skipped {
+                        order,
+                        spins,
+                        error,
+                    });
                 }
                 Err(error) => {
                     report.attempted += 1;
                     report.failed += 1;
-                    on_event(&StartupEvent::Failed { order, spins, error });
+                    on_event(&StartupEvent::Failed {
+                        order,
+                        spins,
+                        error,
+                    });
                 }
             }
         }
@@ -198,7 +242,7 @@ fn run_sweep(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cache::{cgbasis_cache, TestCacheGuard};
+    use crate::cache::{TestCacheGuard, cgbasis_cache};
 
     fn narrow() -> StartupConfig {
         StartupConfig::from_doubled(&[1], &[1, 2]).unwrap()
@@ -207,9 +251,20 @@ mod tests {
     #[test]
     fn test_default_config() {
         let config = StartupConfig::default();
-        assert_eq!(config.special_spins.iter().map(Spin::twice).collect::<Vec<_>>(), [1, 2]);
         assert_eq!(
-            config.general_spins.iter().map(Spin::twice).collect::<Vec<_>>(),
+            config
+                .special_spins
+                .iter()
+                .map(Spin::twice)
+                .collect::<Vec<_>>(),
+            [1, 2]
+        );
+        assert_eq!(
+            config
+                .general_spins
+                .iter()
+                .map(Spin::twice)
+                .collect::<Vec<_>>(),
             [1, 2, 3, 4, 5, 6]
         );
     }
@@ -245,11 +300,19 @@ mod tests {
             })
             .collect();
         assert_eq!(phases, [3, 4]);
-        assert!(events.iter().any(|e| matches!(e, StartupEvent::Skipped { .. })));
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, StartupEvent::Skipped { .. }))
+        );
         assert_eq!(events.last(), Some(&StartupEvent::Done(report)));
 
-        let enumerated = third_order_configs(&narrow()).len() + fourth_order_configs(&narrow()).len();
-        assert!(report.attempted < enumerated, "skipped configurations are not attempted");
+        let enumerated =
+            third_order_configs(&narrow()).len() + fourth_order_configs(&narrow()).len();
+        assert!(
+            report.attempted < enumerated,
+            "skipped configurations are not attempted"
+        );
     }
 
     #[test]
