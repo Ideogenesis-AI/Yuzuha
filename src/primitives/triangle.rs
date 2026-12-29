@@ -60,6 +60,8 @@ pub fn triangle_check(j1: Spin, j2: Spin, j3: Spin) -> bool {
 ///
 /// # Returns
 /// Vector of allowed resultant spins, in ascending order
+// The internal `expect` constructs spins from `|2*j1 - 2*j2| >= 0`, which cannot fail.
+#[allow(clippy::missing_panics_doc)]
 pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
     let j1_val = j1.twice();
     let j2_val = j2.twice();
@@ -79,6 +81,7 @@ pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
 
 /// Get the minimum allowed spin from coupling j₁ and j₂
 #[inline]
+#[allow(clippy::missing_panics_doc)] // `|2*j1 - 2*j2|` is always non-negative.
 pub fn min_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let min = (j1.twice() - j2.twice()).abs();
     Spin::new(min).expect("|2*j1 - 2*j2| is non-negative")
@@ -86,6 +89,7 @@ pub fn min_coupled_spin(j1: Spin, j2: Spin) -> Spin {
 
 /// Get the maximum allowed spin from coupling j₁ and j₂
 #[inline]
+#[allow(clippy::missing_panics_doc)] // Sum of two non-negative doubled spins cannot be negative.
 pub fn max_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let max = j1.twice() + j2.twice();
     Spin::new(max).expect("sum of two non-negative doubled spins is non-negative")

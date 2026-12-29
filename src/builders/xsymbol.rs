@@ -85,6 +85,8 @@ impl XSymbol {
 /// [`crate::error::YuzuhaError::InvalidContraction`] if the contraction is
 /// invalid, or [`crate::error::YuzuhaError::InvalidCGTSpec`] if any input or
 /// output canonical basis cannot be built.
+// The internal `expect` reshapes a contraction whose rank is guaranteed to be 3.
+#[allow(clippy::missing_panics_doc)]
 pub fn compute_xsymbol(
     spec_a: &CGSpec,
     spec_b: &CGSpec,

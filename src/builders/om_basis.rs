@@ -40,6 +40,8 @@ use std::collections::HashMap;
 ///
 /// # Returns
 /// Vector of all valid internal spin tuples, sorted lexicographically
+// The internal `expect` constructs `Spin(0)`, which cannot fail.
+#[allow(clippy::missing_panics_doc)]
 pub fn enumerate_alpha(j_list: &[Spin]) -> Vec<Vec<Spin>> {
     let n = j_list.len();
 

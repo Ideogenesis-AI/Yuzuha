@@ -126,6 +126,8 @@ impl RSymbol {
 /// let permutation = vec![1, 0, 2, 3];
 /// let r_symbol = compute_rsymbol(&spec, &permutation).unwrap();
 /// ```
+// The internal `expect` reshapes a contraction whose rank is guaranteed to be 2.
+#[allow(clippy::missing_panics_doc)]
 pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> {
     // Validate permutation
     validate_permutation(spec, permutation)?;
