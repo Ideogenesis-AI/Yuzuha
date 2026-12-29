@@ -104,7 +104,7 @@ class TestInvalidInput:
 
 
 class TestInvalidIndices:
-    """Out-of-range edge indices raise IndexError; invalid permutations raise ValueError."""
+    """Out-of-range axes raise IndexError; invalid permutations raise ValueError."""
 
     def test_inverted_axis_out_of_bounds(self):
         s = spec(1, 1, 2)

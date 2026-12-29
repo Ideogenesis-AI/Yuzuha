@@ -241,7 +241,7 @@ impl fmt::Display for Direction {
 /// Edge of a tensor in the category-theoretic sense
 ///
 /// Each edge has a spin quantum number and arrow direction.
-/// Edges are identified by their position/index in the edge list.
+/// Edges are identified by their axis position in the edge list.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Edge {
     /// Spin quantum number (doubled)
@@ -366,7 +366,7 @@ impl CGSpec {
         self.edges.len()
     }
 
-    /// Get the orthonormal multiplicity dimension (number of valid OM configurations)
+    /// Get the outer multiplicity dimension (number of valid OM configurations)
     #[inline]
     pub fn om_dimension(&self) -> usize {
         self.alphas.len()
@@ -379,15 +379,15 @@ impl CGSpec {
         shape
     }
 
-    /// Get the spin of a specific edge by index
+    /// Get the spin of the edge at the given axis
     ///
     /// # Errors
-    /// Returns [`YuzuhaError::IndexOutOfBounds`] if `idx >= self.num_external()`.
-    pub fn edge_spin_at(&self, idx: usize) -> Result<Spin> {
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if `axis >= self.num_external()`.
+    pub fn edge_spin_at(&self, axis: usize) -> Result<Spin> {
         self.edges
-            .get(idx)
+            .get(axis)
             .map(|edge| edge.j)
-            .ok_or(YuzuhaError::IndexOutOfBounds(idx, self.edges.len()))
+            .ok_or(YuzuhaError::IndexOutOfBounds(axis, self.edges.len()))
     }
 
     /// Return a new CGSpec with the edge directions at the given axes flipped.
@@ -396,10 +396,10 @@ impl CGSpec {
     /// only on spin values, not directions.
     ///
     /// # Arguments
-    /// * `axes` - Indices of edges whose direction should be flipped.
+    /// * `axes` - Axes of edges whose direction should be flipped.
     ///
     /// # Errors
-    /// Returns an error if any axis index is out of bounds.
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if any axis is out of bounds.
     pub fn with_inverted_axes(&self, axes: &[usize]) -> Result<Self> {
         let n = self.edges.len();
         for &ax in axes {
@@ -589,9 +589,9 @@ impl CGTensor {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Contraction {
-    /// Edge indices from tensor A to contract
+    /// Axes from tensor A to contract
     pub axes_a: Vec<usize>,
-    /// Edge indices from tensor B to contract (must have same length as axes_a)
+    /// Axes from tensor B to contract (must have same length as axes_a)
     pub axes_b: Vec<usize>,
 }
 
@@ -599,8 +599,8 @@ impl Contraction {
     /// Create a new contraction specification (numpy tensordot style)
     ///
     /// # Arguments
-    /// * `axes_a` - Edge indices from tensor A
-    /// * `axes_b` - Edge indices from tensor B
+    /// * `axes_a` - Axes from tensor A
+    /// * `axes_b` - Axes from tensor B
     ///
     /// # Panics
     /// Panics if the two arrays have different lengths.

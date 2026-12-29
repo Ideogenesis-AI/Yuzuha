@@ -147,7 +147,7 @@ fn invert_edge_direction_full_basis(tensor: &mut ArrayD<f64>, axis: usize, j: Sp
 /// Returns the raw (unnormalized) fusion-tree tensor for a single OM configuration.
 ///
 /// Normalization (dividing by `sqrt(dim(j_last))`) is applied by the caller
-/// (`compute_canonical_basis_data`) after this function returns.
+/// (`build_canonical_basis_data`) after this function returns.
 ///
 /// # Arguments
 /// * `spec` - CG specification (directions are ignored; call site handles inversions)
@@ -220,8 +220,7 @@ fn build_fusion_tree_recursive(edges: &[crate::core::Edge], alpha: &[Spin]) -> R
     // For n=4: alpha[0] = j_01 (coupling of first 2 edges)
     // For n=5: alpha[1] = j_012 (coupling of first 3 edges)
 
-    // Base case for recursion: n = 4
-    // Build tensor for first 3 edges (which is handled by build_cg3)
+    // Base case for recursion: n = 4 (build CG3 for the first 2 edges)
     let left_tensor = if n == 4 {
         // For n=4, alpha has 2 elements: [j_01, j_012]
         // We need to build CG3 for first 2 edges: e0 ⊗ e1 → alpha[0]
@@ -345,7 +344,7 @@ mod tests {
         let j1 = crate::core::Spin::new(2).unwrap();
         let spec = CGSpec::from_edges(vec![Edge::incoming(j1), Edge::incoming(j1)]).unwrap();
 
-        // n=2 is now supported — should succeed
+        // n=2 is the minimum supported edge count
         assert!(build_canonical_basis_data(&spec).is_ok());
     }
 
@@ -485,7 +484,7 @@ mod tests {
 
         let j1 = Spin::new(2).unwrap();
 
-        // n = 1 is still invalid
+        // n = 1 is invalid
         let edges_1 = vec![Edge::incoming(j1)];
         let spec_1 = CGSpec::from_edges(edges_1).unwrap();
         let alpha_1 = &spec_1.alphas[0];

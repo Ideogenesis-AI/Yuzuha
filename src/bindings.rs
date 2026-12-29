@@ -22,7 +22,9 @@
 
 use std::path::PathBuf;
 
-use numpy::{PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3};
+use numpy::{
+    PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArrayDyn,
+};
 use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -322,7 +324,7 @@ impl PyDirection {
     }
 }
 
-/// Python wrapper for Edge (tensor index)
+/// Python wrapper for Edge (spin with direction)
 ///
 /// Represents a tensor edge with a spin quantum number and direction.
 ///
@@ -565,7 +567,7 @@ impl PyCGSpec {
     /// Parameters
     /// ----------
     /// axes : list[int]
-    ///     Indices of edges whose direction should be flipped.
+    ///     Axes of edges whose direction should be flipped.
     ///
     /// Returns
     /// -------
@@ -575,7 +577,7 @@ impl PyCGSpec {
     /// Raises
     /// ------
     /// IndexError
-    ///     If any axis index is out of bounds.
+    ///     If any axis is out of bounds.
     ///
     /// Examples
     /// --------
@@ -641,9 +643,9 @@ impl PyContraction {
     /// Parameters
     /// ----------
     /// axes_a : list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     /// axes_b : list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     ///
     /// Returns
     /// -------
@@ -673,7 +675,7 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     #[getter]
     fn axes_a(&self) -> Vec<usize> {
         self.inner.axes_a.clone()
@@ -684,7 +686,7 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     #[getter]
     fn axes_b(&self) -> Vec<usize> {
         self.inner.axes_b.clone()
@@ -854,8 +856,8 @@ fn fetch_xsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -901,8 +903,8 @@ fn fetch_rsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -1135,8 +1137,8 @@ impl<T> std::ops::Deref for Handle<T> {
     }
 }
 
-/// Add the methods shared by the three cache classes, which wrap a ``Handle``,
-/// to a class's single ``#[pymethods]`` block.
+/// Add the methods shared by the three cache classes, which wrap a `Handle`,
+/// to a class's single `#[pymethods]` block.
 macro_rules! cache_class_methods {
     (impl $ty:ident { $($item:tt)* }) => {
         #[pymethods]
@@ -1208,7 +1210,7 @@ impl PyCgBasisCache {
     }
 
     /// Store a canonical basis for the given external spins.
-    fn store(&self, spins: Vec<PyRef<PySpin>>, data: numpy::PyReadonlyArrayDyn<f64>) -> PyResult<()> {
+    fn store(&self, spins: Vec<PyRef<PySpin>>, data: PyReadonlyArrayDyn<f64>) -> PyResult<()> {
         let spins: Vec<RustSpin> = spins.iter().map(|s| s.inner).collect();
         Ok(self.inner.store(&spins, &data.as_array().to_owned())?)
     }

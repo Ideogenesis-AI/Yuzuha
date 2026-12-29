@@ -98,14 +98,14 @@ impl RSymbol {
 ///
 /// # Arguments
 /// * `spec` - Original CG specification
-/// * `permutation` - Permutation of external edge indices (must be a valid permutation)
+/// * `permutation` - Permutation of external axes (must be a valid permutation)
 ///
 /// # Returns
 /// R-symbol matrix with shape [om_original, om_permuted]
 ///
 /// # Errors
 /// Returns an error if:
-/// - The permutation is invalid (wrong length, invalid indices, etc.)
+/// - The permutation is invalid (wrong length, invalid axes, etc.)
 /// - The canonical basis cannot be built
 ///
 /// # Examples
@@ -191,18 +191,18 @@ pub(crate) fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Resu
         )));
     }
 
-    // Check that all indices are valid and unique
+    // Check that all axes are valid and unique
     let mut seen = vec![false; n];
-    for &idx in permutation {
-        if idx >= n {
-            return Err(crate::error::YuzuhaError::IndexOutOfBounds(idx, n));
+    for &axis in permutation {
+        if axis >= n {
+            return Err(crate::error::YuzuhaError::IndexOutOfBounds(axis, n));
         }
-        if seen[idx] {
+        if seen[axis] {
             return Err(crate::error::YuzuhaError::InvalidCGTSpec(format!(
-                "Permutation axis {idx} appears more than once"
+                "Permutation axis {axis} appears more than once"
             )));
         }
-        seen[idx] = true;
+        seen[axis] = true;
     }
 
     Ok(())
@@ -212,8 +212,8 @@ pub(crate) fn validate_permutation(spec: &CGSpec, permutation: &[usize]) -> Resu
 fn build_permuted_spec(spec: &CGSpec, permutation: &[usize]) -> Result<CGSpec> {
     let mut permuted_edges = Vec::with_capacity(spec.edges.len());
 
-    for &idx in permutation {
-        permuted_edges.push(spec.edges[idx].clone());
+    for &axis in permutation {
+        permuted_edges.push(spec.edges[axis].clone());
     }
 
     CGSpec::from_edges(permuted_edges)
@@ -393,13 +393,13 @@ mod tests {
         assert!(validate_permutation(&spec, &[0, 1]).is_err());
         assert!(validate_permutation(&spec, &[0, 1, 2, 3, 4]).is_err());
 
-        // Invalid: out of range index
+        // Invalid: out of range axis
         assert!(matches!(
             validate_permutation(&spec, &[0, 1, 2, 4]),
             Err(crate::error::YuzuhaError::IndexOutOfBounds(4, 4))
         ));
 
-        // Invalid: duplicate index
+        // Invalid: duplicate axis
         assert!(validate_permutation(&spec, &[0, 0, 2, 3]).is_err());
     }
 

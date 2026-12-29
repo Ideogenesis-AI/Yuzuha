@@ -18,7 +18,7 @@
 //! Triangle rules for SU(2) angular momentum coupling
 //!
 //! The triangle inequality constrains which angular momenta can couple:
-//! |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂, with j₁ + j₂ + j₃ even
+//! |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂, with j₁ + j₂ + j₃ ∈ ℤ (i.e. doubled sum 2j₁ + 2j₂ + 2j₃ even).
 
 use crate::core::Spin;
 
@@ -26,7 +26,7 @@ use crate::core::Spin;
 ///
 /// For SU(2), three spins can couple if:
 /// - |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂
-/// - j₁ + j₂ + j₃ is even (integer)
+/// - j₁ + j₂ + j₃ is an integer (equivalently, the doubled sum 2j₁ + 2j₂ + 2j₃ is even)
 ///
 /// # Arguments
 /// * `j1`, `j2`, `j3` - The three spin quantum numbers
@@ -93,7 +93,7 @@ pub fn max_coupled_spin(j1: Spin, j2: Spin) -> Spin {
 
 /// Count the number of allowed coupled spins
 ///
-/// For j₁ and j₂, this returns the dimension of the outer multiplicity space.
+/// Returns the number of admissible irreps j₃ in j₁ ⊗ j₂.
 #[inline]
 pub fn num_allowed_spins(j1: Spin, j2: Spin) -> usize {
     let min = (j1.twice() - j2.twice()).abs();

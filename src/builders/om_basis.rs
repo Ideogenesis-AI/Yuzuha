@@ -27,7 +27,7 @@ use std::collections::HashMap;
 /// Enumerate all allowed internal spin tuples (alpha) for a left-associative fusion tree
 ///
 /// For n external edges with spins J[0..n-1], this generates all valid tuples:
-/// alpha = [J₁₂, J₁₂₃, ..., J₁...ₙ₋₂]
+/// alpha = [J₁₂, J₁₂₃, ..., J₁...ₙ₋₁]
 ///
 /// where each intermediate spin satisfies triangle inequalities.
 ///
@@ -224,17 +224,11 @@ mod tests {
 
         let alphas = enumerate_alpha(&j_list);
 
-        // j=1/2 ⊗ j=1/2 = j=0 ⊕ j=1 (2 for first fusion)
-        // Each can fuse with third j=1/2:
-        //   j=0 ⊗ j=1/2 = j=1/2 (1 option)
-        //   j=1 ⊗ j=1/2 = j=1/2 ⊕ j=3/2 (2 options)
-        // Total: 1 + 2 = 3 intermediate states before last fusion
-        // Each fuses with fourth j=1/2:
-        //   j=1/2 ⊗ j=1/2 = j=0 ⊕ j=1 (2 options each)
-        // But we need to count carefully...
-
-        // Actually, let's verify the count
-        assert!(!alphas.is_empty());
+        // j=1/2 ⊗ j=1/2 = j=0 ⊕ j=1 (2 options for alpha[0]).
+        // Coupling with the third j=1/2 yields j=1/2 (from alpha[0]=0) and
+        // j=1/2 ⊕ j=3/2 (from alpha[0]=1); only the j=1/2 paths can couple
+        // with the fourth j=1/2 to j=0, giving 2 valid alpha tuples.
+        assert_eq!(alphas.len(), 2);
 
         // Each alpha should have length 2 (n-2 = 4-2 = 2)
         for alpha in &alphas {
@@ -267,7 +261,7 @@ mod tests {
     fn test_om_dimension() {
         let j1 = Spin::new(2).unwrap();
 
-        // 2 edges: dimension 1 (j2⊗j2 can give j0)
+        // 2 edges: dimension 1 (j=1 ⊗ j=1 can couple to j=0)
         assert_eq!(om_dimension(&[j1, j1]), 1);
 
         // 3 edges with j_total=0 constraint: dimension 1

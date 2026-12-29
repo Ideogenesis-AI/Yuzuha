@@ -30,8 +30,8 @@ contractions = yuzuha.Contraction([2, 3], [0, 1])
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `axes_a` | `list[int]` | Edge indices from spec A to contract |
-| `axes_b` | `list[int]` | Edge indices from spec B to contract |
+| `axes_a` | `list[int]` | Axes from spec A to contract |
+| `axes_b` | `list[int]` | Axes from spec B to contract |
 
 ### Validation
 

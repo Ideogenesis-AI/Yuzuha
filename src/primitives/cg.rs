@@ -206,7 +206,7 @@ fn delta(j1: f64, j2: f64, j3: f64) -> f64 {
     (num / denom).sqrt()
 }
 
-/// Factorial function (works with half-integers via doubling)
+/// Compute `n!` as `f64` for non-negative integer `n`
 fn factorial_f64(n: i32) -> f64 {
     if n < 0 {
         return 0.0;

@@ -21,7 +21,7 @@ Tests for CGSpec.with_inverted_axes.
 CGSpec.with_inverted_axes(axes: list[int]) -> CGSpec
   - Returns a new CGSpec with edge directions at the given axes flipped.
   - Spins and OM configurations (alphas) are unchanged.
-  - Raises ValueError for any out-of-bounds axis index.
+  - Raises IndexError for any out-of-bounds axis.
 
 Fixtures:
   - 3-edge spec (j=1, in/in/out): used for metadata-only assertions.

@@ -403,7 +403,7 @@ class CGSpec:
         Parameters
         ----------
         axes : list[int]
-            Indices of edges whose direction should be flipped
+            Axes of edges whose direction should be flipped
             (``Incoming`` ↔ ``Outgoing``).
 
         Returns
@@ -414,7 +414,7 @@ class CGSpec:
         Raises
         ------
         IndexError
-            If any axis index is out of bounds.
+            If any axis is out of bounds.
 
         Examples
         --------
@@ -443,9 +443,9 @@ class Contraction:
     Parameters
     ----------
     axes_a : list[int]
-        Edge indices from the first CGSpec to contract.
+        Axes of edges to contract from the first CGSpec.
     axes_b : list[int]
-        Edge indices from the second CGSpec to contract.
+        Axes of edges to contract from the second CGSpec.
 
     Raises
     ------
@@ -464,22 +464,22 @@ class Contraction:
     def __init__(self, axes_a: list[int], axes_b: list[int]) -> None: ...
     @property
     def axes_a(self) -> list[int]:
-        """Edge indices to contract from the first CGSpec.
+        """Axes of edges to contract from the first CGSpec.
 
         Returns
         -------
         list[int]
-            Axis indices into spec A.
+            Axes into spec A.
         """
 
     @property
     def axes_b(self) -> list[int]:
-        """Edge indices to contract from the second CGSpec.
+        """Axes of edges to contract from the second CGSpec.
 
         Returns
         -------
         list[int]
-            Axis indices into spec B.
+            Axes into spec B.
         """
 
     def __eq__(self, other: object) -> bool: ...
@@ -519,7 +519,7 @@ def compute_xsymbol(
     Raises
     ------
     IndexError
-        If any contraction axis index is out of bounds.
+        If any contraction axis is out of bounds.
     ValueError
         If the contraction is invalid (incompatible spins, same-direction
         edges, or duplicate axes).
@@ -541,8 +541,8 @@ def compute_rsymbol(
     spec : CGSpec
         The CGSpec whose edges are to be permuted.
     permutation : list[int]
-        Permutation of external edge indices. ``permutation[i]`` is the
-        index in the original spec that moves to position ``i`` in the
+        Permutation of external axes. ``permutation[i]`` is the
+        axis in the original spec that moves to position ``i`` in the
         permuted spec.
 
     Returns
@@ -556,9 +556,9 @@ def compute_rsymbol(
     Raises
     ------
     IndexError
-        If any permutation index is out of bounds.
+        If any permutation axis is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length or duplicate indices).
+        If the permutation is invalid (wrong length or duplicate axes).
     RuntimeError
         If computation fails.
     """
@@ -595,7 +595,7 @@ def fetch_xsymbol(
     Raises
     ------
     IndexError
-        If any contraction axis index is out of bounds.
+        If any contraction axis is out of bounds.
     ValueError
         If the contraction is invalid (incompatible spins, same-direction
         edges, or duplicate axes).
@@ -638,8 +638,8 @@ def fetch_rsymbol(
     spec : CGSpec
         The CGSpec whose edges are to be permuted.
     permutation : list[int]
-        Permutation of external edge indices. ``permutation[i]`` is the
-        index in the original spec that moves to position ``i`` in the
+        Permutation of external axes. ``permutation[i]`` is the
+        axis in the original spec that moves to position ``i`` in the
         permuted spec.
 
     Returns
@@ -653,9 +653,9 @@ def fetch_rsymbol(
     Raises
     ------
     IndexError
-        If any permutation index is out of bounds.
+        If any permutation axis is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length or duplicate indices).
+        If the permutation is invalid (wrong length or duplicate axes).
     RuntimeError
         If computation fails.
 

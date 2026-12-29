@@ -245,14 +245,14 @@ pub(crate) fn encode_spec(spec: &CGSpec) -> (Vec<u8>, Vec<u8>) {
     (spins, dirs)
 }
 
-/// Indices as consecutive little-endian `u32`.
-pub(crate) fn encode_indices(indices: &[usize]) -> Result<Vec<u8>> {
-    let mut bytes = Vec::with_capacity(4 * indices.len());
-    for &i in indices {
-        let i = u32::try_from(i).map_err(|_| {
-            YuzuhaError::CacheError(format!("Axis {i} does not fit the cache key"))
+/// Axes as consecutive little-endian `u32`.
+pub(crate) fn encode_axes(axes: &[usize]) -> Result<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(4 * axes.len());
+    for &axis in axes {
+        let axis = u32::try_from(axis).map_err(|_| {
+            YuzuhaError::CacheError(format!("Axis {axis} does not fit the cache key"))
         })?;
-        bytes.extend_from_slice(&i.to_le_bytes());
+        bytes.extend_from_slice(&axis.to_le_bytes());
     }
     Ok(bytes)
 }
@@ -330,7 +330,7 @@ mod tests {
         assert_eq!(spins, [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
         assert_eq!(dirs, [1, 1, 0xff]);
         // struct.pack('2I', 2, 0)
-        assert_eq!(encode_indices(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(encode_axes(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
     }
 
     #[test]

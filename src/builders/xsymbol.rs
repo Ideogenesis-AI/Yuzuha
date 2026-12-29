@@ -171,14 +171,14 @@ fn build_output_spec(
     // Collect uncontracted edges from A and B
     let mut output_edges = Vec::new();
 
-    for (idx, edge) in spec_a.edges.iter().enumerate() {
-        if !contracted_a.contains(&idx) {
+    for (axis, edge) in spec_a.edges.iter().enumerate() {
+        if !contracted_a.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
 
-    for (idx, edge) in spec_b.edges.iter().enumerate() {
-        if !contracted_b.contains(&idx) {
+    for (axis, edge) in spec_b.edges.iter().enumerate() {
+        if !contracted_b.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
@@ -229,8 +229,8 @@ mod tests {
         let j_half = Spin::new(1).unwrap(); // j=1/2
         let j1 = Spin::new(2).unwrap(); // j=1
 
-        // Need at least 3 edges for canonical basis
-        // Use j=1/2 ⊗ j=1/2 ⊗ j=1 which can couple to j=0
+        // Two 3-edge specs (j=1/2 ⊗ j=1/2 → j=1 and j=1 → j=1/2 ⊗ j=1/2)
+        // contracted over the shared j=1 edge.
         let spec_a = CGSpec::from_edges(vec![
             Edge::incoming(j_half),
             Edge::incoming(j_half),
