@@ -64,7 +64,7 @@ fn unique_suffix() -> String {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos(),
         COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     )

@@ -155,7 +155,7 @@ fn third_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
 }
 
 fn fourth_order_configs(config: &StartupConfig) -> BTreeSet<Vec<Spin>> {
-    let h = Spin::new(1).expect("j=1/2 is valid");
+    let h = Spin::new(1).expect("1 is non-negative");
     let mut configs = BTreeSet::new();
     for &a in &config.general_spins {
         for &b in &config.general_spins {

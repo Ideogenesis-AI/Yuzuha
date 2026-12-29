@@ -138,10 +138,11 @@ pub fn compute_xsymbol(
         &basis_c_external_axes,
     );
 
-    // x_tensor now has shape [om_a, om_b, om_c]
+    // Contracting all external axes of `contracted` and `basis_c` leaves only
+    // the three OM axes (om_a, om_b, om_c), so the tensor is always 3D.
     let x_data = x_tensor
         .into_dimensionality::<ndarray::Ix3>()
-        .expect("X-symbol should be 3-dimensional");
+        .expect("contracting all external axes leaves only the three OM axes");
 
     Ok(XSymbol {
         data: x_data,

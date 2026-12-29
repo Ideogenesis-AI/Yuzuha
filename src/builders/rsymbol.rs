@@ -161,11 +161,11 @@ pub fn compute_rsymbol(spec: &CGSpec, permutation: &[usize]) -> Result<RSymbol> 
         &external_axes,
     );
 
-    // r_tensor now has shape [om_original, om_permuted]
-    // Convert to Array2 (it should already be 2D)
+    // Contracting all external axes of the two basis tensors leaves only the
+    // two OM axes (om_original, om_permuted), so the tensor is always 2D.
     let r_data = r_tensor
         .into_dimensionality::<ndarray::Ix2>()
-        .expect("R-symbol should be 2-dimensional");
+        .expect("contracting all external axes leaves only the two OM axes");
 
     Ok(RSymbol {
         data: r_data,

@@ -365,6 +365,19 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
 
     let mut result = Array::zeros(IxDyn(&out_shape));
 
+    // Ensure contiguous standard (C-order) slices once outside the loops.
+    let a_std = a.as_standard_layout();
+    let b_std = b.as_standard_layout();
+    let a_slice = a_std
+        .as_slice()
+        .expect("standard-layout array is contiguous in memory");
+    let b_slice = b_std
+        .as_slice()
+        .expect("standard-layout array is contiguous in memory");
+    let out_slice = result
+        .as_slice_mut()
+        .expect("newly allocated C-order array is contiguous in memory");
+
     // Compute strides for efficient indexing
     let a_outer_size: usize = a_shape[..a_ndim - 1].iter().product();
     let b_inner_size: usize = b_shape[1..].iter().product();
@@ -377,18 +390,18 @@ fn contract_last_with_first(a: &ArrayD<f64>, b: &ArrayD<f64>) -> Result<ArrayD<f
             for k in 0..contract_dim {
                 // Get value from a
                 let a_flat_idx = a_outer_idx * contract_dim + k;
-                let a_val = a.as_slice().unwrap()[a_flat_idx];
+                let a_val = a_slice[a_flat_idx];
 
                 // Get value from b
                 let b_flat_idx = k * b_inner_size + b_inner_idx;
-                let b_val = b.as_slice().unwrap()[b_flat_idx];
+                let b_val = b_slice[b_flat_idx];
 
                 sum += a_val * b_val;
             }
 
             // Store in result
             let out_flat_idx = a_outer_idx * b_inner_size + b_inner_idx;
-            result.as_slice_mut().unwrap()[out_flat_idx] = sum;
+            out_slice[out_flat_idx] = sum;
         }
     }
 

@@ -48,7 +48,7 @@ pub fn enumerate_alpha(j_list: &[Spin]) -> Vec<Vec<Spin>> {
         return vec![Vec::new()];
     }
 
-    let j_target = Spin::new(0).unwrap(); // Angular momentum conservation: total j = 0
+    let j_target = Spin::new(0).expect("spin 0 is non-negative"); // Angular momentum conservation: total j = 0
     let mut alphas = Vec::new();
 
     // Recursive enumeration

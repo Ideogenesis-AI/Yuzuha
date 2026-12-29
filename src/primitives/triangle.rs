@@ -70,8 +70,7 @@ pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
     let mut result = Vec::new();
     let mut j = min_j;
     while j <= max_j {
-        // Safety: j is guaranteed to be non-negative
-        result.push(Spin::new(j).unwrap());
+        result.push(Spin::new(j).expect("j >= |2*j1 - 2*j2| >= 0"));
         j += 2;
     }
 
@@ -82,14 +81,14 @@ pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
 #[inline]
 pub fn min_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let min = (j1.twice() - j2.twice()).abs();
-    Spin::new(min).unwrap()
+    Spin::new(min).expect("|2*j1 - 2*j2| is non-negative")
 }
 
 /// Get the maximum allowed spin from coupling j₁ and j₂
 #[inline]
 pub fn max_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let max = j1.twice() + j2.twice();
-    Spin::new(max).unwrap()
+    Spin::new(max).expect("sum of two non-negative doubled spins is non-negative")
 }
 
 /// Count the number of allowed coupled spins
