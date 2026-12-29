@@ -173,10 +173,10 @@ mod test_fifth_order {
             Edge::incoming(j(1)),
         ];
 
-        let result = CGSpec::from_edges(edges);
+        let outcome = CGSpec::from_edges(edges);
 
-        assert!(result.is_err());
-        let err = result.unwrap_err();
+        assert!(outcome.is_err());
+        let err = outcome.unwrap_err();
         assert!(matches!(err, YuzuhaError::InvalidCGTSpec(_)));
 
         // Check that error message mentions SU(2) and angular momentum
@@ -370,10 +370,10 @@ mod test_sixth_order {
             Edge::incoming(j(2)),
         ];
 
-        let result = CGSpec::from_edges(edges);
+        let outcome = CGSpec::from_edges(edges);
 
-        assert!(result.is_err());
-        let err = result.unwrap_err();
+        assert!(outcome.is_err());
+        let err = outcome.unwrap_err();
         assert!(matches!(err, YuzuhaError::InvalidCGTSpec(_)));
     }
 

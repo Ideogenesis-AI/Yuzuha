@@ -446,11 +446,11 @@ fn test_xsymbol_single_contraction_large() {
 }
 
 // =============================================================================
-// Two-index contracted outcome (consistency: direct contraction vs X-symbol)
+// Two-edge contracted outcome (consistency: direct contraction vs X-symbol)
 // =============================================================================
 
 #[test]
-fn test_xsymbol_two_index_consistency_out_out() {
+fn test_xsymbol_two_edge_consistency_out_out() {
     // spec_c free edges: out (from A edge 3) + out (from B edge 3)
     // Contracted axes 0,1,2: in (A) × out (B) — correct invariant pairing
     let _guard = TestCacheGuard::new();
@@ -480,7 +480,7 @@ fn test_xsymbol_two_index_consistency_out_out() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_out_in() {
+fn test_xsymbol_two_edge_consistency_out_in() {
     // spec_c free edges: out (from A edge 3) + in (from B edge 3)
     // Contracted axes 0,1,2: in (A) × out (B)
     let _guard = TestCacheGuard::new();
@@ -510,7 +510,7 @@ fn test_xsymbol_two_index_consistency_out_in() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_in_out() {
+fn test_xsymbol_two_edge_consistency_in_out() {
     // spec_c free edges: in (from A edge 3) + out (from B edge 3) — canonical (in, out)
     // Contracted axes 0,1,2: out (A) × in (B)
     let _guard = TestCacheGuard::new();
@@ -540,7 +540,7 @@ fn test_xsymbol_two_index_consistency_in_out() {
 }
 
 #[test]
-fn test_xsymbol_two_index_consistency_in_in() {
+fn test_xsymbol_two_edge_consistency_in_in() {
     // spec_c free edges: in (from A edge 3) + in (from B edge 3)
     // Contracted axes 0,1,2: out (A) × in (B)
     let _guard = TestCacheGuard::new();

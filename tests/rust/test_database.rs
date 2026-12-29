@@ -69,48 +69,46 @@ fn test_concurrent_cache_writes() {
         let handle = thread::spawn(move || {
             let spec = &specs_clone[i];
 
-            // First computation - should cache the result
-            let result1 =
-                build_canonical_basis_data(spec).expect("Failed to build canonical basis");
+            // First computation - should cache the basis
+            let basis1 = build_canonical_basis_data(spec).expect("Failed to build canonical basis");
 
             // Second computation - should read from cache
-            let result2 =
-                build_canonical_basis_data(spec).expect("Failed to build canonical basis");
+            let basis2 = build_canonical_basis_data(spec).expect("Failed to build canonical basis");
 
-            // Results should be identical
-            assert_eq!(result1.shape(), result2.shape());
-            assert_eq!(result1.as_slice(), result2.as_slice());
+            // Both reads should be identical
+            assert_eq!(basis1.shape(), basis2.shape());
+            assert_eq!(basis1.as_slice(), basis2.as_slice());
 
-            result1
+            basis1
         });
         handles.push(handle);
     }
 
-    // Wait for all threads to complete and collect results
-    let results: Vec<_> = handles
+    // Wait for all threads to complete and collect cached bases
+    let cached_bases: Vec<_> = handles
         .into_iter()
         .map(|h| h.join().expect("Thread panicked"))
         .collect();
 
-    // Verify each result against an independent fresh computation in an
+    // Verify each cached basis against an independent fresh computation in an
     // isolated cache so a corrupted SQLite write cannot pass self-comparison.
     let _fresh_guard = TestCacheGuard::new();
-    for (i, cached_result) in results.iter().enumerate() {
+    for (i, cached_basis) in cached_bases.iter().enumerate() {
         let spec = &specs[i];
-        let fresh_result =
+        let fresh_basis =
             build_canonical_basis_data(spec).expect("Failed to recompute canonical basis");
 
         // Verify shape matches
         assert_eq!(
-            cached_result.shape(),
-            fresh_result.shape(),
+            cached_basis.shape(),
+            fresh_basis.shape(),
             "Shape mismatch for spec {:?}",
             spec.edges.iter().map(|e| e.j.twice()).collect::<Vec<_>>()
         );
 
         // Verify all values match exactly
-        let cached_slice = cached_result.as_slice().unwrap();
-        let fresh_slice = fresh_result.as_slice().unwrap();
+        let cached_slice = cached_basis.as_slice().unwrap();
+        let fresh_slice = fresh_basis.as_slice().unwrap();
 
         for (j, (&cached_val, &fresh_val)) in
             cached_slice.iter().zip(fresh_slice.iter()).enumerate()
@@ -125,16 +123,16 @@ fn test_concurrent_cache_writes() {
             );
         }
 
-        // Verify results are non-trivial (not all zeros)
+        // Verify basis is non-trivial (not all zeros)
         let sum: f64 = cached_slice.iter().map(|x| x.abs()).sum();
-        assert!(sum > 1e-10, "Result should not be all zeros");
+        assert!(sum > 1e-10, "Basis should not be all zeros");
     }
 }
 
 /// Test concurrent reads from cache
 ///
 /// First populates the cache, then spawns multiple threads that simultaneously
-/// read the same cached data. Verifies that all threads get consistent results.
+/// read the same cached data. Verifies that all threads get consistent bases.
 #[test]
 fn test_concurrent_cache_reads() {
     // Every thread must reach the same database, so the cache is redirected
@@ -144,7 +142,7 @@ fn test_concurrent_cache_reads() {
 
     // Pre-populate cache with some data
     let spec = create_spec(vec![2, 2, 2]); // Three j=1 spins
-    let expected_result =
+    let expected_basis =
         build_canonical_basis_data(&spec).expect("Failed to build canonical basis");
 
     // Spawn multiple threads to read the same data
@@ -159,23 +157,23 @@ fn test_concurrent_cache_reads() {
         handles.push(handle);
     }
 
-    // Wait for all threads and verify results are identical
+    // Wait for all threads and verify outputs are identical
     for handle in handles {
-        let result = handle.join().expect("Thread panicked");
+        let basis = handle.join().expect("Thread panicked");
 
         // Verify shape
-        assert_eq!(result.shape(), expected_result.shape());
+        assert_eq!(basis.shape(), expected_basis.shape());
 
         // Verify all values match exactly
-        let result_slice = result.as_slice().unwrap();
-        let expected_slice = expected_result.as_slice().unwrap();
+        let basis_slice = basis.as_slice().unwrap();
+        let expected_slice = expected_basis.as_slice().unwrap();
 
-        for (i, (&result_val, &expected_val)) in
-            result_slice.iter().zip(expected_slice.iter()).enumerate()
+        for (i, (&basis_val, &expected_val)) in
+            basis_slice.iter().zip(expected_slice.iter()).enumerate()
         {
             assert!(
-                (result_val - expected_val).abs() < 1e-12,
-                "Value mismatch at index {i}: result={result_val}, expected={expected_val}"
+                (basis_val - expected_val).abs() < 1e-12,
+                "Value mismatch at index {i}: actual={basis_val}, expected={expected_val}"
             );
         }
     }

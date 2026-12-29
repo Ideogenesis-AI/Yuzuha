@@ -72,20 +72,20 @@ fn test_xsymbol_fsymbol_consistency() {
         let cg3_left_inverted = invert_edge_direction_axis(&cg3_left, 2, j_01, false);
 
         // Contract: last axis of left (j_01, now incoming) with last axis of right (j_01, outgoing)
-        let mut result =
+        let mut contracted =
             ndarray_einsum::tensordot(&cg3_left_inverted, &cg3_right, &[Axis(2)], &[Axis(2)]);
 
         // Invert e3 from incoming to outgoing to match canonical basis direction
-        result = invert_edge_direction_axis(&result, 3, j_half, true);
+        contracted = invert_edge_direction_axis(&contracted, 3, j_half, true);
 
         // Normalize by sqrt(2j+1) of the intermediate spin j_01
         let norm = (j_01.dimension() as f64).sqrt();
-        result.mapv_inplace(|x| x / norm);
+        contracted.mapv_inplace(|x| x / norm);
 
         // Permute e1 and e2 (swap axes 1 and 2)
-        result.swap_axes(1, 2);
+        contracted.swap_axes(1, 2);
 
-        binary_basis.push(result);
+        binary_basis.push(contracted);
     }
 
     // Verify both bases have unit Frobenius norm

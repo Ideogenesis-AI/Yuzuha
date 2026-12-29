@@ -40,7 +40,7 @@ fn test_cg_symmetries() {
     let cg2 = clebsch_gordan(j_half, m_up, j_half, m_down, j1, m0);
     assert_relative_eq!(cg2, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
 
-    // Test ⟨1/2,-1/2; 1/2,1/2 | 1,0⟩ should have opposite sign for triplet
+    // Test ⟨1/2,-1/2; 1/2,1/2 | 1,0⟩ has the same sign as ⟨1/2,1/2; 1/2,-1/2 | 1,0⟩ for the symmetric triplet
     let cg3 = clebsch_gordan(j_half, m_down, j_half, m_up, j1, m0);
     assert_relative_eq!(cg3, 1.0 / 2.0_f64.sqrt(), epsilon = 1e-10);
 }
