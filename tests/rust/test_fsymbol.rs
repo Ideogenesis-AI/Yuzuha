@@ -96,8 +96,8 @@ fn test_xsymbol_fsymbol_consistency() {
         let frob_norm_sq: f64 = slice.mapv(|x| x * x).sum();
         assert_relative_eq!(frob_norm_sq.sqrt(), 1.0, epsilon = 1e-10);
     }
-    for binary_idx in 0..binary_basis.len() {
-        let frob_norm_sq: f64 = binary_basis[binary_idx].mapv(|x| x * x).sum();
+    for tensor in &binary_basis {
+        let frob_norm_sq: f64 = tensor.mapv(|x| x * x).sum();
         assert_relative_eq!(frob_norm_sq.sqrt(), 1.0, epsilon = 1e-10);
     }
 
@@ -212,13 +212,9 @@ fn test_rsymbol_fsymbol_consistency() {
     assert_eq!(dim_alpha, 2);
     assert_eq!(dim_binary, 2);
 
-    for i in 0..dim_alpha {
-        for j in 0..dim_binary {
-            assert_relative_eq!(
-                r_symbol.get(i, j).unwrap(),
-                expected_f[i][j],
-                epsilon = 1e-10
-            );
+    for (i, row) in expected_f.iter().enumerate() {
+        for (j, &expected) in row.iter().enumerate() {
+            assert_relative_eq!(r_symbol.get(i, j).unwrap(), expected, epsilon = 1e-10);
         }
     }
 }

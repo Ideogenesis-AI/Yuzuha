@@ -825,15 +825,15 @@ fn test_completeness_all_pairs() {
                     let mut sum = 0.0;
 
                     // Sum over all allowed j3
-                    let j_min = ((j1.twice() as i32 - j2.twice() as i32).abs()) as i32;
-                    let j_max = (j1.twice() + j2.twice()) as i32;
+                    let j_min = (j1.twice() - j2.twice()).abs();
+                    let j_max = j1.twice() + j2.twice();
 
                     for twice_j3 in (j_min..=j_max).step_by(2) {
                         if let Ok(j3) = Spin::new(twice_j3) {
                             let m3_val = m1_val + m2_val;
 
                             // Check if m3 is valid for j3
-                            if m3_val.abs() <= j3.twice() as i32 {
+                            if m3_val.abs() <= j3.twice() {
                                 let m3 = MagneticNumber::new_unchecked(m3_val);
                                 let cg = clebsch_gordan(j1, m1, j2, m2, j3, m3);
                                 sum += cg * cg;

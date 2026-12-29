@@ -21,6 +21,7 @@
 //! construction, and X-symbol and R-symbol computation, uncached and cached.
 
 pub mod atomic;
+#[expect(clippy::module_inception)]
 pub mod builders;
 pub mod dualize;
 pub mod fetch;

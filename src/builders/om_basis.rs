@@ -234,7 +234,7 @@ mod tests {
         // But we need to count carefully...
 
         // Actually, let's verify the count
-        assert!(alphas.len() > 0);
+        assert!(!alphas.is_empty());
 
         // Each alpha should have length 2 (n-2 = 4-2 = 2)
         for alpha in &alphas {

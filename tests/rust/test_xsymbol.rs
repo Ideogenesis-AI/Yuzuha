@@ -27,7 +27,7 @@ use yuzuha::builders::builders::build_canonical_basis_data;
 use yuzuha::builders::xsymbol::compute_xsymbol;
 use yuzuha::core::{CGSpec, Contraction, Edge, Spin};
 
-use crate::common::build_weighted_tensor;
+use crate::common::{build_weighted_tensor, contract_weights};
 
 /// Test X-symbol by comparing two ways of computing the same contracted tensor:
 /// 1. Direct contraction: Contract CGTensor_A with CGTensor_B
@@ -87,21 +87,9 @@ fn test_xsymbol_consistency() {
 
     // Compute X-symbol
     let xsymbol = compute_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
-    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
-
-    assert_eq!(dim_alpha, dim_a);
-    assert_eq!(dim_beta, dim_b);
 
     // Compute w_c via X-symbol: w_c[gamma] = sum_{alpha,beta} w_a[alpha] * w_b[beta] * X[alpha,beta,gamma]
-    let mut w_c = vec![0.0; dim_gamma];
-    for gamma in 0..dim_gamma {
-        for alpha in 0..dim_alpha {
-            for beta in 0..dim_beta {
-                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
-                w_c[gamma] += w_a[alpha] * w_b[beta] * x_val;
-            }
-        }
-    }
+    let w_c = contract_weights(&xsymbol, &w_a, &w_b);
 
     // Build basis_c and CGTensor C'
     let basis_c = build_canonical_basis_data(&xsymbol.spec_c).unwrap();
@@ -174,18 +162,9 @@ fn test_xsymbol_larger_spins() {
 
     // Compute X-symbol
     let xsymbol = compute_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
-    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
 
     // Compute w_c
-    let mut w_c = vec![0.0; dim_gamma];
-    for gamma in 0..dim_gamma {
-        for alpha in 0..dim_alpha {
-            for beta in 0..dim_beta {
-                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
-                w_c[gamma] += w_a[alpha] * w_b[beta] * x_val;
-            }
-        }
-    }
+    let w_c = contract_weights(&xsymbol, &w_a, &w_b);
 
     // Build basis_c and CGTensor C'
     let basis_c = build_canonical_basis_data(&xsymbol.spec_c).unwrap();
@@ -260,18 +239,9 @@ fn test_xsymbol_multiple_contractions() {
 
     // Compute X-symbol
     let xsymbol = compute_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
-    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
 
     // Compute w_c
-    let mut w_c = vec![0.0; dim_gamma];
-    for gamma in 0..dim_gamma {
-        for alpha in 0..dim_alpha {
-            for beta in 0..dim_beta {
-                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
-                w_c[gamma] += w_a[alpha] * w_b[beta] * x_val;
-            }
-        }
-    }
+    let w_c = contract_weights(&xsymbol, &w_a, &w_b);
 
     // Build basis_c and CGTensor C'
     let basis_c = build_canonical_basis_data(&xsymbol.spec_c).unwrap();
@@ -627,8 +597,8 @@ fn run_consistency_test(
     let w_b: Vec<f64> = (0..dim_b).map(|_| rng.gen_range(-1.0..1.0)).collect();
 
     // Build basis tensors
-    let basis_a = build_canonical_basis_data(&spec_a).unwrap();
-    let basis_b = build_canonical_basis_data(&spec_b).unwrap();
+    let basis_a = build_canonical_basis_data(spec_a).unwrap();
+    let basis_b = build_canonical_basis_data(spec_b).unwrap();
 
     // Build CGTensors
     let cg_tensor_a = build_weighted_tensor(&basis_a, &w_a);
@@ -638,22 +608,10 @@ fn run_consistency_test(
     let cg_tensor_c = ndarray_einsum::tensordot(&cg_tensor_a, &cg_tensor_b, axes_a, axes_b);
 
     // Compute X-symbol
-    let xsymbol = compute_xsymbol(&spec_a, &spec_b, &contraction).unwrap();
-    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
-
-    assert_eq!(dim_alpha, dim_a);
-    assert_eq!(dim_beta, dim_b);
+    let xsymbol = compute_xsymbol(spec_a, spec_b, contraction).unwrap();
 
     // Compute w_c via X-symbol
-    let mut w_c = vec![0.0; dim_gamma];
-    for gamma in 0..dim_gamma {
-        for alpha in 0..dim_alpha {
-            for beta in 0..dim_beta {
-                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
-                w_c[gamma] += w_a[alpha] * w_b[beta] * x_val;
-            }
-        }
-    }
+    let w_c = contract_weights(&xsymbol, &w_a, &w_b);
 
     // Build basis_c and CGTensor C'
     let basis_c = build_canonical_basis_data(&xsymbol.spec_c).unwrap();

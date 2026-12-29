@@ -21,7 +21,7 @@
 //! Module-specific scaffolding stays in the module that uses it.
 
 // Each integration module uses a different subset of these.
-#![allow(dead_code)]
+#![expect(dead_code)]
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -29,8 +29,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use approx::assert_relative_eq;
 use ndarray::{ArrayD, Axis};
-use yuzuha::builders::TestCacheGuard;
 use yuzuha::builders::builders::build_canonical_basis_data;
+use yuzuha::builders::{TestCacheGuard, XSymbol};
 use yuzuha::core::{CGSpec, Edge, MagneticNumber, Spin};
 
 /// Serializes the tests that redirect the cache through `YUZUHA_CACHE_PATH`.
@@ -215,9 +215,29 @@ pub fn build_weighted_tensor(basis: &ArrayD<f64>, weights: &[f64]) -> ArrayD<f64
 
     for (alpha, &weight) in weights.iter().enumerate() {
         let slice = basis.index_axis(om_axis, alpha);
-        result = result + &(slice.to_owned() * weight);
+        result += &(slice.to_owned() * weight);
     }
     result
+}
+
+/// Contract OM weight vectors through an X-symbol.
+///
+/// Produces `w_c[gamma] = sum_{alpha, beta} w_a[alpha] * w_b[beta] * X[alpha, beta, gamma]`.
+pub fn contract_weights(xsymbol: &XSymbol, w_a: &[f64], w_b: &[f64]) -> Vec<f64> {
+    let (dim_alpha, dim_beta, dim_gamma) = xsymbol.dimensions();
+    assert_eq!(dim_alpha, w_a.len());
+    assert_eq!(dim_beta, w_b.len());
+
+    let mut w_c = vec![0.0; dim_gamma];
+    for (gamma, w_c_val) in w_c.iter_mut().enumerate() {
+        for (alpha, &w_a_val) in w_a.iter().enumerate() {
+            for (beta, &w_b_val) in w_b.iter().enumerate() {
+                let x_val = xsymbol.get(alpha, beta, gamma).unwrap();
+                *w_c_val += w_a_val * w_b_val * x_val;
+            }
+        }
+    }
+    w_c
 }
 
 /// Reverse one tensor axis through the invariant metric.

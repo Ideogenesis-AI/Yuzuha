@@ -258,15 +258,14 @@ mod test_fifth_order {
             assert_eq!(alpha.len(), 3);
         }
 
-        // May have some valid configurations
-        assert!(spec.om_dimension() >= 0);
+        // [0, 1/2, 1, 3/2, 2]: paths (1/2, 1/2, 2) and (1/2, 3/2, 2)
+        assert_eq!(spec.om_dimension(), 2);
     }
 
     #[test]
     fn test_five_high_spins() {
         // [j=3/2, j=2, j=2, j=2, j=3/2] → total j=0
-        // Two half-integer spins (even count) + three j=2
-        // ODD total number → parity issue
+        // Two half-integer spins (even count) + three j=2 → valid total j=0
         let edges = vec![
             Edge::incoming(j(3)),
             Edge::incoming(j(4)),
@@ -283,8 +282,7 @@ mod test_fifth_order {
             assert_eq!(alpha.len(), 3);
         }
 
-        // Should have some configurations
-        assert!(spec.om_dimension() >= 0);
+        assert_eq!(spec.om_dimension(), 13);
     }
 }
 
@@ -408,7 +406,7 @@ mod test_sixth_order {
             assert_eq!(alpha.len(), 4);
         }
 
-        assert!(spec.om_dimension() >= 0);
+        assert_eq!(spec.om_dimension(), 6);
     }
 
     #[test]

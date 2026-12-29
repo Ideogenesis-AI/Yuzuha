@@ -445,7 +445,7 @@ mod tests {
     }
 
     #[test]
-    fn test_build_canonical_basis_data_two_edges_errors() {
+    fn test_build_canonical_basis_data_two_edges_succeeds() {
         let _guard = TestCacheGuard::new();
 
         let j1 = crate::core::Spin::new(2).unwrap();

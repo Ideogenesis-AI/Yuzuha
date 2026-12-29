@@ -80,7 +80,7 @@
 //! - [`core`]: Core data structures (Spin, Edge, CGSpec, CGTensor, etc.)
 //! - [`primitives`]: CG coefficients, metric, triangle rules
 //! - [`builders`]: OM enumeration, atomic builders (CG3, connectors),
-//!                 canonical basis construction, X-symbol and R-symbol computation
+//!   canonical basis construction, X-symbol and R-symbol computation
 //! - [`cache`]: Cache location, the three SQLite caches, statistics and test isolation
 //! - [`database`]: Pre-population of the canonical basis cache at startup
 

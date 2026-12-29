@@ -370,7 +370,7 @@ impl CGSpec {
         self.edges
             .get(idx)
             .map(|edge| edge.j)
-            .ok_or_else(|| YuzuhaError::IndexOutOfBounds(idx, self.edges.len()))
+            .ok_or(YuzuhaError::IndexOutOfBounds(idx, self.edges.len()))
     }
 
     /// Return a new CGSpec with the edge directions at the given axes flipped.
