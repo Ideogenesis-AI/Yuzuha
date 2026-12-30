@@ -1,5 +1,86 @@
 # Changelog
 
+## 0.3.1 — December 30, 2026
+
+### What's New
+
+#### Contraction Validation
+
+`Contraction::validate` previously checked only that paired edges carried the same spin.
+It now also requires the two axis lists to have the same length, every axis to lie in
+range, each axis to appear at most once, and each contracted pair to carry opposite
+arrow directions. `compute_xsymbol` and `fetch_xsymbol` enforce these rules in both
+languages, matching the pairing conditions the protocol already specified:
+
+```python
+# Opposite arrows and matching spins: accepted
+yuzuha.compute_xsymbol(spec_a, spec_b, yuzuha.Contraction([2], [0]))
+```
+
+A pair of edges with the same direction, or a repeated axis, now raises `ValueError`.
+Valid contractions return the same values as in v0.3.0.
+
+#### Exception Types for Invalid Axes
+
+An out-of-range edge axis now raises `IndexError` from `compute_xsymbol`,
+`fetch_xsymbol`, `compute_rsymbol`, `fetch_rsymbol`, and `CGSpec.with_inverted_axes`.
+Previously those calls raised `RuntimeError` for an inverted or contracted axis, and
+`ValueError` for a permutation axis. A mismatched pair of spins now raises `ValueError`;
+v0.3.0 raised `RuntimeError` for that case. `fetch_xsymbol` and `fetch_rsymbol` validate
+their inputs before reading the cache, so a stored entry cannot satisfy a call that
+the matching `compute_*` function would reject. Caches written by v0.3.0 remain
+readable; any stored entry for a now-rejected contraction is left unread.
+
+#### GIL During Database Pre-computation
+
+`startup_database` now releases the GIL while it fills the canonical basis cache, so
+Python threads can proceed during the sweep. The progress callback still runs under the
+GIL.
+
+#### PEP 561 Type Information
+
+The Python package now ships a `py.typed` marker, so type checkers use the bundled
+`yuzuha.pyi` stubs.
+
+#### Contributor Tooling and Packaging
+
+The crate is formatted with rustfmt and checked with Clippy; the Python sources are
+formatted with Ruff and checked with Mypy. Development, lint and documentation
+dependencies live in PEP 735 dependency groups, installable with
+`pip install -e . --group dev --group lint`. `AGENTS.md` records the contributor
+conventions. The redundant `homepage` field has been removed from `Cargo.toml`.
+
+#### Documentation
+
+The metric inverse, the Condon-Shortley highest-weight magnetic number, and the
+X-symbol bond-inversion phase rules have been corrected. The protocol pages state their
+requirements in place, every Python example outside this changelog now runs as written,
+and the API pages record `IndexError` for out-of-range axes.
+
+### Statistics
+
+- **51 commits** since v0.3.0
+- **679 tests** (440 Python + 239 Rust), compared with 673 (431 Python + 242 Rust)
+- **Line coverage** 98.0% Rust crate, 100% Python package
+
+### API Changes
+
+Observable behavior changes for invalid inputs. Valid calls keep their signatures and
+return values.
+
+| Symbol | Kind | Change |
+|--------|------|--------|
+| `compute_xsymbol`, `fetch_xsymbol` | function | reject same-direction pairs and duplicate axes; out-of-range axes raise `IndexError`; mismatched spins raise `ValueError` |
+| `compute_rsymbol`, `fetch_rsymbol` | function | an out-of-range permutation axis raises `IndexError` |
+| `CGSpec.with_inverted_axes` | method | an out-of-range axis raises `IndexError` |
+| `yuzuha::core::Contraction::validate` | method | checks length, bounds, duplicate axes, matching spins, and opposite directions |
+| `yuzuha.py.typed` | marker | added |
+
+The `dev` and `docs` extras have moved to dependency groups, so
+`pip install yuzuha[docs]` no longer installs the documentation tools.
+
+---
+
 ## 0.3.0 — December 10, 2026
 
 ### What's New
