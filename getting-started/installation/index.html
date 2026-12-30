@@ -2133,8 +2133,8 @@ source using <a href="https://www.maturin.rs/">Maturin</a>.</p>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Build and install in development mode (editable install)</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>maturin<span class="w"> </span>develop<span class="w"> </span>--release
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Or install with test dependencies</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Or install with test dependencies (pip &gt;= 25.1; with uv: uv sync --group dev)</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--group<span class="w"> </span>dev
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>maturin<span class="w"> </span>develop<span class="w"> </span>--release
 </code></pre></div>
 <p>The <code>--release</code> flag enables Rust optimizations; omit it for faster compile times during
@@ -2174,32 +2174,37 @@ store the SQLite databases for X-symbol, R-symbol, and canonical-basis caches. Y
 override this location:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Via environment variable</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">YUZUHA_CACHE_PATH</span><span class="o">=</span>/path/to/cache
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Or programmatically</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>import<span class="w"> </span>yuzuha
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>yuzuha.set_cache_path<span class="o">(</span><span class="s1">'/path/to/cache'</span><span class="o">)</span>
+</code></pre></div>
+<p>Or set the cache path programmatically in Python:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">cache_dir</span><span class="p">:</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="c1"># Replace cache_dir with your preferred cache directory</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">set_cache_path</span><span class="p">(</span><span class="n">cache_dir</span><span class="p">)</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">set_cache_path</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># restore default resolution</span>
 </code></pre></div>
 <p>See <a href="../../api/caching/cache/">Cache Management</a> for details.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="python-version">Python Version<a class="headerlink" href="#python-version" title="Permanent link">&para;</a></h3>
 <p>Ensure you are using Python 3.11 or higher:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>python<span class="w"> </span>--version
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>--version
 </code></pre></div>
 <h3 id="numpy-version">NumPy Version<a class="headerlink" href="#numpy-version" title="Permanent link">&para;</a></h3>
 <p>Yuzuha requires NumPy 2.0 or higher for the ABI-stable extension interface:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>numpy
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>numpy
 </code></pre></div>
 <h3 id="rust-build-errors">Rust Build Errors<a class="headerlink" href="#rust-build-errors" title="Permanent link">&para;</a></h3>
 <p>Source builds need Rust 1.85 or higher, the first release that supports edition 2024.
 Check the compiler, and install a current stable release if it is behind:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>rustc<span class="w"> </span>--version
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>rustup<span class="w"> </span>update<span class="w"> </span>stable
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>rustc<span class="w"> </span>--version
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>rustup<span class="w"> </span>update<span class="w"> </span>stable
 </code></pre></div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once installed, continue with:</p>
 <ul>
 <li><strong><a href="../core-concepts/">Core Concepts</a></strong>: Understand spins, edges, CG specifications, and
-  the OM index</li>
+  the outer-multiplicity (OM) index</li>
 <li><strong><a href="../../api/">API Reference</a></strong>: Detailed documentation for all types and functions</li>
 </ul>
 

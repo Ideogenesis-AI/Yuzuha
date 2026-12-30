@@ -2114,9 +2114,9 @@
 <h1 id="duality-interface">Duality Interface<a class="headerlink" href="#duality-interface" title="Permanent link">&para;</a></h1>
 <p>This page specifies the required function signatures, mathematical properties, and
 error conditions for the two duality functions of the Yuzuha Protocol.
-These functions formalise how representations and CG tensors behave under arrow
+These functions formalize how representations and CG tensors behave under arrow
 reversal, and underpin the Frobenius-Schur phase bookkeeping needed for physically
-consistent dualisation in tensor network contractions.</p>
+consistent dualization in tensor network contractions.</p>
 <hr />
 <h2 id="fs_phase"><code>fs_phase</code><a class="headerlink" href="#fs_phase" title="Permanent link">&para;</a></h2>
 <h3 id="signature">Signature<a class="headerlink" href="#signature" title="Permanent link">&para;</a></h3>
@@ -2124,7 +2124,7 @@ consistent dualisation in tensor network contractions.</p>
 </code></pre></div>
 <h3 id="semantics">Semantics<a class="headerlink" href="#semantics" title="Permanent link">&para;</a></h3>
 <p>The <strong>Frobenius-Schur (FS) phase</strong> of a representation <span class="arithmatex">\(r\)</span> is defined by the
-behaviour of the invariant metric <span class="arithmatex">\(g^{(r)}\)</span> under self-composition:</p>
+behavior of the invariant metric <span class="arithmatex">\(g^{(r)}\)</span> under self-composition:</p>
 <div class="arithmatex">\[\left(g^{(r)}\right)^2 = \text{FS}(r)\cdot I\]</div>
 <p>This is well-defined for any group whose irreducible representations are <strong>self-dual</strong>
 (i.e. every irrep <span class="arithmatex">\(r\)</span> is isomorphic to its dual <span class="arithmatex">\(\bar{r}\)</span>), since in that case
@@ -2140,8 +2140,8 @@ behaviour of the invariant metric <span class="arithmatex">\(g^{(r)}\)</span> un
 <li><strong>Fermionic representations</strong>: If <span class="arithmatex">\(g^{(r)}\)</span> is antisymmetric (<span class="arithmatex">\(g^\top = -g\)</span>),
    then <span class="arithmatex">\(\text{FS}(r) = -1\)</span>.</li>
 <li><strong>Identity representation</strong>: <span class="arithmatex">\(\text{FS}(\mathbf{1}) = +1\)</span>.</li>
-<li><strong>Bond inversion</strong>: Flipping the arrows of a contracted edge pair with
-   representation <span class="arithmatex">\(r\)</span> multiplies the X-symbol by <span class="arithmatex">\(\text{FS}(r)\)</span>.</li>
+<li><strong>Bond inversion</strong>: Supplies the non-trivial sign <span class="arithmatex">\(\text{FS}(r)\)</span> in the X-symbol
+   bond-inversion rule; see <a href="../symbols/#compute_x_symbol">Symbol Interface — <code>compute_x_symbol</code></a>.</li>
 </ol>
 <h3 id="su2-reference">SU(2) Reference<a class="headerlink" href="#su2-reference" title="Permanent link">&para;</a></h3>
 <p>For SU(2) with <span class="arithmatex">\(\text{rep} = \text{Spin}(n)\)</span> (i.e. <span class="arithmatex">\(j = n/2\)</span>):</p>
@@ -2177,7 +2177,7 @@ edge directions while keeping the same representation labels. The function also 
 a scalar <strong>conjugate phase</strong> <span class="arithmatex">\(\phi \in \{+1, -1\}\)</span>.</p>
 <p>The phase encodes the discrepancy between the actual arrow configuration of <span class="arithmatex">\(S\)</span> and
 the implementation's chosen <strong>canonical conjugate pattern</strong> — a fixed reference
-direction assignment used to define the normalised dual tensor. Different implementations
+direction assignment used to define the normalized dual tensor. Different implementations
 may adopt different canonical patterns; some may always return <span class="arithmatex">\(\phi = +1\)</span> by
 absorbing the sign into the basis convention.</p>
 <h3 id="required-properties_1">Required Properties<a class="headerlink" href="#required-properties_1" title="Permanent link">&para;</a></h3>

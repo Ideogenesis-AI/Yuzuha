@@ -1956,7 +1956,7 @@
 <h1 id="triangle-rules">Triangle Rules<a class="headerlink" href="#triangle-rules" title="Permanent link">&para;</a></h1>
 <p>The triangle rules decide which spin triplets can couple at all, and so they decide the
 shape of everything downstream: they allow <code>CGSpec.from_edges</code> to enumerate internal
-spin paths, they fix a spec's outer-multiplicity dimension, and they are what a
+spin paths, they fix a spec's outer-multiplicity (OM) dimension, and they are what a
 <code>Contraction</code> is validated against. Like the CG coefficients, they live in the Rust layer
 and have no Python binding.</p>
 <h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
@@ -1994,11 +1994,11 @@ raises <code>ValueError</code>.</p>
 <tbody>
 <tr>
 <td><code>triangle_check(j1, j2, j3)</code></td>
-<td>Returns <code>Ok(())</code> or <code>Err(YuzuhaError)</code></td>
+<td>Returns <code>true</code> if the three spins satisfy the triangle inequality</td>
 </tr>
 <tr>
 <td><code>allowed_triangle(j1, j2)</code></td>
-<td>Iterator over valid <span class="arithmatex">\(j_3\)</span> values</td>
+<td>Returns a <code>Vec&lt;Spin&gt;</code> of valid <span class="arithmatex">\(j_3\)</span> values in ascending order</td>
 </tr>
 <tr>
 <td><code>min_coupled_spin(j1, j2)</code></td>

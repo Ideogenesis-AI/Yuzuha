@@ -2021,11 +2021,16 @@ corresponding index with <span class="arithmatex">\(g_{ab}\)</span>:</p>
 corresponding index with <span class="arithmatex">\(g^{ab}\)</span>:</p>
 <div class="arithmatex">\[\tilde{T}^{m'}_{\ldots} = g^{(j)\,m'm}\, T_{\ldots m}
 \qquad\text{with}\qquad g^{(j)\,m'm} = \bigl[(g^{(j)})^{-1}\bigr]_{m'm} = (-1)^{2j}\, g^{(j)}_{m'm}\]</div>
-<p>The two operations are exact inverses: <span class="arithmatex">\(g_{m'k}\, g^{km} = \delta_{m'}^{m}\)</span>.</p>
+<p>The two operations are exact inverses: <span class="arithmatex">\(g_{m'k}\, g^{km} = \delta_{m'}^{m}\)</span>. When
+converting a canonical basis tensor to a non-canonical direction pattern
+(<a href="../basis/#canonical-basis-direction">Basis Conventions — Canonical Basis Direction</a>),
+the domain/codomain transpose on the terminal outgoing edge cancels the <span class="arithmatex">\((-1)^{2j}\)</span>
+factor, so the same matrix <span class="arithmatex">\(g^{(j)}\)</span> is applied to every deviating edge regardless of
+whether it flips incoming to outgoing or outgoing to incoming.</p>
 <h2 id="frobenius-schur-indicator">Frobenius-Schur Indicator<a class="headerlink" href="#frobenius-schur-indicator" title="Permanent link">&para;</a></h2>
 <p>The general definition of the Frobenius-Schur (FS) phase is given in
 <a href="../../duality/#fs_phase">Duality Interface — <code>fs_phase</code></a>. For SU(2) with spin <span class="arithmatex">\(j\)</span>
-the formula specialises to:</p>
+the formula specializes to:</p>
 <div class="arithmatex">\[\text{FS}(j) = (-1)^{2j}\]</div>
 <p>This equals <span class="arithmatex">\(+1\)</span> for integer spin (bosonic) representations and <span class="arithmatex">\(-1\)</span> for
 half-integer spin (fermionic) representations. The FS indicator governs the phase
@@ -2035,18 +2040,30 @@ accumulated when a contracted edge pair has its arrows flipped (bond inversion).
 contracts an incoming (upper) edge of one tensor against an outgoing (lower) edge of
 the other:</p>
 <div class="arithmatex">\[\langle T, S \rangle = T^m\, S_m\]</div>
-<p>When both edges of a bond share the same direction — for example, two leading edges
-(both incoming) are contracted together — a metric must be inserted to form a valid
-pairing. Contracting <span class="arithmatex">\(T\)</span> and <span class="arithmatex">\(S\)</span> along a bond with a metric insertion on <span class="arithmatex">\(S\)</span>:</p>
+<p>When both edges of a bond share the same <strong>canonical</strong> direction — for example, two
+leading edges (both canonically incoming) are contracted together — one of the two edges
+must deviate from its canonical direction so that the actual contracted pair carries
+opposite arrows, which inserts a metric factor on that side. Contracting <span class="arithmatex">\(T\)</span> and <span class="arithmatex">\(S\)</span>
+along a bond with a metric insertion on <span class="arithmatex">\(S\)</span>:</p>
 <div class="arithmatex">\[\langle T,\, g S \rangle = T^m\, g_{mn}\, S^n\]</div>
 <p><strong>Bond inversion</strong> means moving the metric insertion from one side of the bond to the
 other. Using the transpose property <span class="arithmatex">\(g^\top = (-1)^{2j}\, g\)</span>:</p>
 <div class="arithmatex">\[\langle T,\, g S \rangle = \langle g^\top T,\, S \rangle = (-1)^{2j}\, \langle g T,\, S \rangle\]</div>
 <p>Each time the metric is transferred across the bond, the contraction acquires a factor
-of <span class="arithmatex">\(\text{FS}(j) = (-1)^{2j}\)</span>. In practice, this means that computing an X-symbol
-with a bond whose arrows differ from the canonical configuration (e.g. both leading
-edges contracted, or both terminal edges contracted) produces a result that differs from
-the canonical-direction X-symbol by a factor of <span class="arithmatex">\(\text{FS}(j)\)</span> per inverted bond.</p>
+of <span class="arithmatex">\(\text{FS}(j) = (-1)^{2j}\)</span>. For the SU(2) reference canonical pattern (leading
+edges incoming, terminal edge outgoing) with the same <span class="arithmatex">\(g^{(j)}\)</span> applied to every
+deviating edge:</p>
+<ul>
+<li><strong>Same-region pair</strong> (both contracted edges are leading, or both are terminal):
+  exactly one edge deviates from its canonical direction, so flipping the pair transfers
+  <span class="arithmatex">\(g^{(j)}\)</span> across the bond and multiplies the X-symbol by <span class="arithmatex">\(\text{FS}(j) = (-1)^{2j}\)</span>.</li>
+<li><strong>Cross-region pair</strong> (one leading edge and one terminal edge): either neither edge
+  deviates or both do simultaneously, so flipping the pair inserts or removes two
+  matching <span class="arithmatex">\(g^{(j)}\)</span> factors that cancel by orthogonality
+  (<span class="arithmatex">\((g^{(j)})^\top g^{(j)} = I\)</span>), multiplying the X-symbol by <span class="arithmatex">\(+1\)</span>.</li>
+</ul>
+<p>Flipping multiple contracted pairs simultaneously multiplies the X-symbol by the product
+of their per-pair signs.</p>
 <h2 id="canonical-conjugate-pattern">Canonical Conjugate Pattern<a class="headerlink" href="#canonical-conjugate-pattern" title="Permanent link">&para;</a></h2>
 <p>The general contract for <code>compute_conjugate</code> is given in
 <a href="../../duality/#compute_conjugate">Duality Interface — <code>compute_conjugate</code></a>. For the SU(2)

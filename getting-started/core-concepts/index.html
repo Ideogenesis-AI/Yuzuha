@@ -2091,17 +2091,18 @@ intermediate spins <span class="arithmatex">\(\alpha_1, \ldots, \alpha_{n-2}\)</
 multiplicity (OM) index</strong> <span class="arithmatex">\(\mu\)</span>. The OM dimension is the number of such valid paths.</p>
 <p>The OM index appears as the last axis of canonical basis tensors and as axes of
 X-symbol and R-symbol matrices.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># 4th-order spec with non-trivial OM</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># 4th-order spec with non-trivial OM</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">j1</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">])</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">om_dimension</span><span class="p">())</span>  <span class="c1"># 3 — three internal spins couple j=1 x j=1 down to j=1</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">])</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">om_dimension</span><span class="p">())</span>  <span class="c1"># 3 — three internal spins couple j=1 x j=1 down to j=1</span>
 </code></pre></div>
 <p>Four edges is the smallest order at which this can happen, and even then only if the
 spins permit more than one path. A 3rd-order spec always has OM dimension 1, because its
@@ -2113,8 +2114,18 @@ magnetic-quantum-number basis. It is computed from the CG coefficients along the
 left-associative fusion tree, then normalized so that the OM slices are orthonormal —
 each slice is a unit vector over the magnetic indices, which is not the normalization of
 the bare CG coefficients themselves.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># (*external_dims, om_dim)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">j1</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">])</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># (3, 3, 3, 3, 3) — (*external_dims, om_dim)</span>
 </code></pre></div>
 <p>The canonical basis is the fundamental object from which X-symbols and R-symbols
 are derived.</p>

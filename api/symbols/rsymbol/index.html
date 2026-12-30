@@ -2054,7 +2054,7 @@
 
 
 <h1 id="r-symbol">R-Symbol<a class="headerlink" href="#r-symbol" title="Permanent link">&para;</a></h1>
-<p>The R-symbol is the transformation a CG tensor's outer-multiplicity index undergoes when
+<p>The R-symbol is the transformation a CG tensor's outer-multiplicity (OM) index undergoes when
 its external edges are permuted. Permuting the axes of a symmetry-constrained tensor is
 not a pure reindexing — the fusion tree is rebuilt in a different order — and the
 R-symbol is the matrix that carries the reduced blocks from the old OM basis to the new
@@ -2120,8 +2120,8 @@ permutation of tensor edges. It is computed afresh on every call;
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Permutation of external edge indices. Must be a valid permutation
-(each index from 0 to num_external-1 appears exactly once).</p>
+                <p>Permutation of external axes. Must be a valid permutation
+(each axis from 0 to num_external-1 appears exactly once).</p>
               </div>
             </td>
             <td>
@@ -2170,21 +2170,21 @@ permutation of tensor edges. It is computed afresh on every call;
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><span title="IndexError">IndexError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the permutation is invalid.</p>
+                <p>If any permutation axis is out of bounds.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If computation fails.</p>
+                <p>If the permutation is invalid (wrong length or duplicate axes).</p>
               </div>
             </td>
           </tr>
@@ -2219,7 +2219,7 @@ canonical basis:</p>
 to a <span class="arithmatex">\(1 \times 1\)</span> matrix holding the permutation phase <span class="arithmatex">\(\pm 1\)</span>; for higher OM
 dimensions it is a genuine orthogonal rotation of the multiplicity space.</p>
 <h3 id="permutation-convention">Permutation Convention<a class="headerlink" href="#permutation-convention" title="Permanent link">&para;</a></h3>
-<p>The permutation is given as a list of <strong>source</strong> indices: <code>permutation[i]</code> is the position
+<p>The permutation is given as a list of <strong>source</strong> axes: <code>permutation[i]</code> is the position
 in the <strong>original</strong> spec whose edge moves to position <code>i</code> of the permuted spec, so that
 <code>spec_permuted.edges[i] == spec.edges[permutation[i]]</code>. This is the same convention
 NumPy's <code>transpose</code> uses, which makes the two safe to apply in tandem to a tensor and its
@@ -2256,15 +2256,36 @@ gives the transpose:</p>
 <p>Together these make a sequence of axis permutations collapsible into a single matrix,
 which is the practical reason for caching R-symbols with <code>fetch_rsymbol</code> to avoid
 recomputing them per permutation step:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">r</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">r</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span>  <span class="c1"># j = 3/2</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">])</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">r</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">r</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
 </code></pre></div>
 <h3 id="caching">Caching<a class="headerlink" href="#caching" title="Permanent link">&para;</a></h3>
 <p><code>compute_rsymbol</code> computes the R-symbol afresh on every call; only the canonical bases it
 builds along the way are cached. <code>fetch_rsymbol</code> takes the same arguments and returns the
 same value, but stores the result in <code>.yuzuha/rsymbol.db</code> on the first call for a given
 <code>(spec, permutation)</code> pair and reads it back on later calls:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span>  <span class="c1"># j = 3/2</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">])</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
 </code></pre></div>
 <p>The Rust crate exposes both functions under the same names.</p>
 
@@ -2329,8 +2350,8 @@ written is bypassed, so cache failures never raise.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Permutation of external edge indices. Must be a valid permutation
-(each index from 0 to num_external-1 appears exactly once).</p>
+                <p>Permutation of external axes. Must be a valid permutation
+(each axis from 0 to num_external-1 appears exactly once).</p>
               </div>
             </td>
             <td>
@@ -2375,21 +2396,21 @@ written is bypassed, so cache failures never raise.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><span title="IndexError">IndexError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the permutation is invalid.</p>
+                <p>If any permutation axis is out of bounds.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If computation fails.</p>
+                <p>If the permutation is invalid (wrong length or duplicate axes).</p>
               </div>
             </td>
           </tr>
@@ -2421,8 +2442,8 @@ written is bypassed, so cache failures never raise.</p>
 <p>The permuted spec is returned alongside the matrix for convenience, because its internal
 fusion tree is re-derived from the permuted edge order and will not in general match the
 internal spins of the original.</p>
-<p>An invalid permutation raises <code>ValueError</code>: wrong length, an out-of-range index, or a
-repeated index.</p>
+<p>An out-of-range permutation axis raises <code>IndexError</code>; wrong length or a repeated axis
+raises <code>ValueError</code>.</p>
 
 
 

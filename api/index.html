@@ -1908,7 +1908,7 @@ produce symbols.</p>
 <tr>
 <td><a href="symbols/rsymbol/">compute_rsymbol</a></td>
 <td><code>(ndarray, CGSpec)</code></td>
-<td>Permutation transformation on the OM space; shape <code>(om_in, om_out)</code></td>
+<td>Permutation transformation on the outer-multiplicity (OM) space; shape <code>(om_in, om_out)</code></td>
 </tr>
 <tr>
 <td><a href="symbols/xsymbol/#caching">fetch_xsymbol</a></td>
@@ -2064,8 +2064,9 @@ contents matter — in deployments, tests, or when inspecting what has accumulat
   a new object</li>
 <li><strong>Transparent caching</strong>: Cache lookups and stores are invisible to the caller; the
   same result is returned regardless of whether the cache was hit</li>
-<li><strong>Fail loudly</strong>: Invalid inputs (bad permutations, incompatible contractions, triangle
-  violations) raise <code>ValueError</code> to avoid silently returning wrong results</li>
+<li><strong>Fail loudly</strong>: Invalid inputs raise <code>IndexError</code> for out-of-range axes and
+  <code>ValueError</code> for structural or conservation violations (bad permutations, incompatible
+  contractions, triangle violations) to avoid silently returning wrong results</li>
 <li><strong>Thread-safe caching</strong>: All database operations are protected by mutexes</li>
 </ul>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

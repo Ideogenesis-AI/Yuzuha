@@ -2456,7 +2456,7 @@ implementation needs no change to the edge type itself.</p>
 <hr />
 <h2 id="spec"><code>Spec</code><a class="headerlink" href="#spec" title="Permanent link">&para;</a></h2>
 <p>A <strong>Spec</strong> (specification) completely describes a CG tensor by recording its external
-edges and the internal representations of its left-associative fusion tree.</p>
+edges and the internal representations of its fusion tree.</p>
 <h3 id="requirements_3">Requirements<a class="headerlink" href="#requirements_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>External edges</strong>: An ordered list of <code>Edge</code> values; length <span class="arithmatex">\(n \geq 2\)</span>.</li>
@@ -2466,13 +2466,14 @@ edges and the internal representations of its left-associative fusion tree.</p>
   a given set of external edges.</li>
 <li><strong>Derived quantities</strong>:</li>
 <li><code>num_external() → int</code>: number of external edges</li>
-<li><code>om_dimension() → int</code>: number of valid internal coupling paths (OM dimension)</li>
+<li><code>om_dimension() → int</code>: number of valid internal coupling paths (outer-multiplicity
+    (OM) dimension)</li>
 <li><code>shape → tuple[int, ...]</code>: tuple of representation dimensions, one per edge</li>
 <li><strong>Mutation</strong>: <code>with_inverted_axes(axes) → Spec</code> returns a new spec with the
   direction of the specified external edges flipped; internal representations are
   unchanged.</li>
-<li><strong>Validity</strong>: A spec is <strong>valid</strong> if for every consecutive pair of internal
-  representations, the triangle (or equivalent fusion) inequality is satisfied.</li>
+<li><strong>Validity</strong>: A spec is <strong>valid</strong> if every intermediate coupling along the fusion tree
+  satisfies the symmetry group's fusion rule.</li>
 </ul>
 <h3 id="su2-implementation_3">SU(2) Implementation<a class="headerlink" href="#su2-implementation_3" title="Permanent link">&para;</a></h3>
 <table>
@@ -2490,6 +2491,10 @@ edges and the internal representations of its left-associative fusion tree.</p>
 <tr>
 <td>Internal representations</td>
 <td>List of <code>Spin</code> values (one per fusion step)</td>
+</tr>
+<tr>
+<td>Fusion tree</td>
+<td>Left-associative, governed by the triangle inequality</td>
 </tr>
 <tr>
 <td><code>from_edges(edges)</code></td>
@@ -2511,15 +2516,15 @@ the triangle inequality. The rest of the <code>Spec</code> interface is identica
 <h3 id="requirements_4">Requirements<a class="headerlink" href="#requirements_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Fields</strong>:</li>
-<li><code>axes_a: list[int]</code> — indices into spec A's edge list</li>
-<li><code>axes_b: list[int]</code> — indices into spec B's edge list</li>
+<li><code>axes_a: list[int]</code> — axes into spec A's edge list</li>
+<li><code>axes_b: list[int]</code> — axes into spec B's edge list</li>
 <li><strong>Length equality</strong>: <code>len(axes_a) == len(axes_b)</code></li>
 <li><strong>Pair validity</strong>: For each pair <span class="arithmatex">\((i, k)\)</span>:</li>
 <li>The representation of edge <span class="arithmatex">\(i\)</span> in spec A equals the representation of edge
     <span class="arithmatex">\(k\)</span> in spec B</li>
 <li>The direction of edge <span class="arithmatex">\(i\)</span> in spec A is opposite to the direction of edge <span class="arithmatex">\(k\)</span>
     in spec B (one incoming, one outgoing)</li>
-<li><strong>No duplicates</strong>: Each index appears at most once in <code>axes_a</code> and at most once
+<li><strong>No duplicates</strong>: Each axis appears at most once in <code>axes_a</code> and at most once
   in <code>axes_b</code>.</li>
 </ul>
 <h3 id="su2-implementation_4">SU(2) Implementation<a class="headerlink" href="#su2-implementation_4" title="Permanent link">&para;</a></h3>
@@ -2546,7 +2551,7 @@ the triangle inequality. The rest of the <code>Spec</code> interface is identica
 </tbody>
 </table>
 <h3 id="generalization-notes_4">Generalization Notes<a class="headerlink" href="#generalization-notes_4" title="Permanent link">&para;</a></h3>
-<p><code>Contraction</code> is the most group-agnostic of the five types: it holds only integer indices.
+<p><code>Contraction</code> is the most group-agnostic of the five types: it holds only integer axes.
 The pair-validity conditions generalize without restatement, since representation matching
 is defined by <code>RepLabel</code> equality and the direction condition involves no group data at
 all. An SU(N) implementation reuses the type verbatim.</p>

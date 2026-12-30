@@ -2122,10 +2122,26 @@ their outputs for the same inputs.</p>
 mechanism for test code to use an isolated, temporary cache so that tests do not
 interfere with production data or with each other.</p>
 <p>In the SU(2) reference implementation, this is provided by <code>TestCacheContext</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">with</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">TestCacheContext</span><span class="p">():</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="c1"># All cache operations use a unique temporary directory</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Temporary cache cleaned up on exit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">spec_a</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">])</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">spec_b</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="p">])</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">contraction</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Contraction</span><span class="p">([</span><span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="k">with</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">TestCacheContext</span><span class="p">():</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="c1"># All cache operations use a unique temporary directory</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="n">x</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="c1"># Temporary cache cleaned up on exit</span>
 </code></pre></div>
 <p>The Rust crate provides the same isolation as <code>yuzuha::TestCacheGuard</code>, which redirects
 the current thread's caches until it is dropped.</p>
@@ -2212,7 +2228,7 @@ call whether to involve the cache.</p>
 so. Arrow directions are absent because a spec deviating from the canonical arrow pattern
 is served from the same stored tensor with the metric applied on retrieval, and the
 internal representation sequence is absent because it is enumerated from the external
-spins. One row therefore holds every OM slice for a given
+spins. One row therefore holds every outer-multiplicity (OM) slice for a given
 spin tuple. A key may always be narrowed this way when the omitted components are
 functions of the ones retained; what the protocol forbids is a key so narrow that two
 distinct results could collide in it.</p>

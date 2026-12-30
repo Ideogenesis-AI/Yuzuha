@@ -2077,7 +2077,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Edge indices from the first CGSpec to contract.</p>
+                <p>Axes of edges to contract from the first CGSpec.</p>
               </div>
             </td>
             <td>
@@ -2093,11 +2093,34 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Edge indices from the second CGSpec to contract.</p>
+                <p>Axes of edges to contract from the second CGSpec.</p>
               </div>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>axes_a</code> and <code>axes_b</code> do not have the same length.</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -2148,7 +2171,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
 
     <div class="doc doc-contents ">
 
-        <p>Edge indices to contract from the first CGSpec.</p>
+        <p>Axes of edges to contract from the first CGSpec.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -2166,7 +2189,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Axis indices into spec A.</p>
+                <p>Axes into spec A.</p>
               </div>
             </td>
           </tr>
@@ -2195,7 +2218,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
 
     <div class="doc doc-contents ">
 
-        <p>Edge indices to contract from the second CGSpec.</p>
+        <p>Axes of edges to contract from the second CGSpec.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -2213,7 +2236,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Axis indices into spec B.</p>
+                <p>Axes into spec B.</p>
               </div>
             </td>
           </tr>
@@ -2235,7 +2258,7 @@ opposite arrow directions, which makes the contraction a legal SU(2) pairing.</p
 
 </div><h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
 <p>Each pair <span class="arithmatex">\((i, k)\)</span> indicates that edge <span class="arithmatex">\(i\)</span> of the first tensor (spec A) is contracted
-with edge <span class="arithmatex">\(k\)</span> of the second tensor (spec B). The two index lists are given separately
+with edge <span class="arithmatex">\(k\)</span> of the second tensor (spec B). The two axis lists are given separately
 and matched up position by position:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
@@ -2258,12 +2281,12 @@ and matched up position by position:</p>
 <tr>
 <td><code>axes_a</code></td>
 <td><code>list[int]</code></td>
-<td>Edge indices from spec A to contract</td>
+<td>Axes from spec A to contract</td>
 </tr>
 <tr>
 <td><code>axes_b</code></td>
 <td><code>list[int]</code></td>
-<td>Edge indices from spec B to contract</td>
+<td>Axes from spec B to contract</td>
 </tr>
 </tbody>
 </table>
@@ -2271,16 +2294,18 @@ and matched up position by position:</p>
 <p>A <code>Contraction</code> is <strong>valid</strong> if:</p>
 <ol>
 <li><code>axes_a</code> and <code>axes_b</code> have the same length</li>
-<li>Each index in <code>axes_a</code> is in range <code>[0, spec_a.num_external())</code></li>
-<li>Each index in <code>axes_b</code> is in range <code>[0, spec_b.num_external())</code></li>
+<li>Each axis in <code>axes_a</code> is in range <code>[0, spec_a.num_external())</code></li>
+<li>Each axis in <code>axes_b</code> is in range <code>[0, spec_b.num_external())</code></li>
 <li>For every pair <span class="arithmatex">\((i, k)\)</span>: the spin of edge <span class="arithmatex">\(i\)</span> in spec A equals the spin of edge
    <span class="arithmatex">\(k\)</span> in spec B</li>
 <li>For every pair <span class="arithmatex">\((i, k)\)</span>: the direction of edge <span class="arithmatex">\(i\)</span> in spec A is opposite to the
    direction of edge <span class="arithmatex">\(k\)</span> in spec B (one incoming, one outgoing)</li>
+<li>Each axis appears at most once in <code>axes_a</code> and at most once in <code>axes_b</code></li>
 </ol>
-<p>Condition 1 is enforced by the constructor, since it needs nothing but the two lists.
-The remaining conditions depend on the specs being contracted and are therefore checked
-by <code>compute_xsymbol</code>, which raises <code>ValueError</code> on a violation.</p>
+<p>Condition 1 is enforced by the constructor, raising <code>ValueError</code>. The remaining
+conditions are checked by <code>compute_xsymbol</code> and <code>fetch_xsymbol</code>, which raise <code>IndexError</code>
+for out-of-range axes (conditions 2–3) and <code>ValueError</code> for spin, direction, or
+duplicate-axis violations (conditions 4–6).</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../symbols/xsymbol/">compute_xsymbol</a>: Uses <code>Contraction</code> to produce an X-symbol</li>
@@ -2291,9 +2316,12 @@ by <code>compute_xsymbol</code>, which raises <code>ValueError</code> on a viola
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <p><code>Contraction</code> objects are immutable and hashable, support <code>==</code> comparison, and can be
 reused across any number of <code>compute_xsymbol</code> calls with compatible specs.</p>
-<p>The order of the pairs matters. The pair at position 0 is treated as the first
-contraction, which feeds through to the edge order and hence the internal fusion tree of
-the output spec <span class="arithmatex">\(C\)</span>.</p>
+<p>Each pair <code>(axes_a[p], axes_b[p])</code> matches one axis of spec A with one axis of spec B.
+The output spec <span class="arithmatex">\(C\)</span> keeps the uncontracted edges of <span class="arithmatex">\(A\)</span> followed by the uncontracted
+edges of <span class="arithmatex">\(B\)</span> in their original order, so reordering the pairs in a <code>Contraction</code> (while
+keeping each pair's correspondence intact) does not change <span class="arithmatex">\(C\)</span>. However, <code>Contraction</code>
+equality, hashing, and <code>xsymbol.db</code> cache keys do depend on pair order, so reordered
+<code>Contraction</code> objects do not compare equal or share a cache entry.</p>
 
 
 

@@ -2098,10 +2098,9 @@ bypassed.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The canonical basis transformation matrix. Shape depends on the CGSpec:
-<ul>
-<li>For n external edges with spins j_i, shape is [d_1, d_2, ..., d_n, om_dim] where d_i = 2*j_i + 1 is the dimension of the i-th edge, and om_dim is the outer multiplicity dimension.</li>
-</ul></p>
+                <p>Real array of shape <code>(d_0, d_1, ..., d_{n-1}, om_dim)</code> and dtype
+<code>float64</code>, where <code>d_i = 2*j_i + 1</code> is the dimension of the i-th
+edge and <code>om_dim</code> is the outer multiplicity dimension.</p>
               </div>
             </td>
           </tr>
@@ -2128,16 +2127,6 @@ bypassed.</p>
               </div>
             </td>
           </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If computation fails.</p>
-              </div>
-            </td>
-          </tr>
       </tbody>
     </table>
 
@@ -2148,11 +2137,12 @@ bypassed.</p>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">... </span>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">),</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">... </span>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">),</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">... </span>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">... </span><span class="p">])</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="go">(2, 2, 2, 2)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">... </span>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">),</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">... </span>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j_half</span><span class="p">),</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="gp">... </span><span class="p">])</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="go">(2, 2, 2, 2, 2)</span>
 </code></pre></div>
 
 
@@ -2166,11 +2156,11 @@ bypassed.</p>
   edge, equal to its representation dimension</li>
 <li><code>om_dim</code> is <code>spec.om_dimension()</code> — the number of valid internal spin paths</li>
 </ul>
-<p>Each slice <code>basis[..., mu]</code> is the CG tensor for OM index <span class="arithmatex">\(\mu\)</span>, built by contracting
-Clebsch-Gordan coefficients along the left-associative fusion tree described in
-<a href="../../../getting-started/core-concepts/">Core Concepts</a>. Edges whose direction deviates
-from the canonical pattern are corrected by contracting with the invariant metric, so the
-array returned is always the basis for the spec as given.</p>
+<p>Each slice <code>basis[..., mu]</code> is the CG tensor for outer-multiplicity (OM) index <span class="arithmatex">\(\mu\)</span>,
+built by contracting Clebsch-Gordan coefficients along the left-associative fusion tree
+described in <a href="../../../getting-started/core-concepts/">Core Concepts</a>. Edges whose direction
+deviates from the canonical pattern are corrected by contracting with the invariant metric,
+so the array returned is always the basis for the spec as given.</p>
 <h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -2207,6 +2197,8 @@ from the stored tensor by applying the metric. The cache is populated on first u
 persists across Python sessions; <code>startup_database()</code> pre-computes it for the spin
 configurations most commonly needed, trading startup time for predictable latency later.</p>
 <h3 id="auxiliary-functions">Auxiliary Functions<a class="headerlink" href="#auxiliary-functions" title="Permanent link">&para;</a></h3>
+<p>The two duality helpers derived from the invariant metric are documented under
+<a href="../../primitives/metric/">Metric Tensor</a>:</p>
 <table>
 <thead>
 <tr>

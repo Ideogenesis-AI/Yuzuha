@@ -2593,11 +2593,11 @@ contracts it with the metric, which sends <span class="arithmatex">\(m \to -m\)<
 flips the sign that edge carries in the sum. The law therefore holds in the same form for
 every arrow pattern, not merely the canonical one.</p>
 <h3 id="arrow-reversal">Arrow Reversal<a class="headerlink" href="#arrow-reversal" title="Permanent link">&para;</a></h3>
-<p>Flipping a direction is not a relabeling — the tensor data has to be transformed with the
-invariant metric <span class="arithmatex">\(g\)</span>. Reversal from incoming to outgoing contracts with <span class="arithmatex">\(g\)</span>; reversal
-from outgoing to incoming contracts with <span class="arithmatex">\(g^{-1} = (-1)^{2j}\, g\)</span>, which is <span class="arithmatex">\(+g\)</span> for
-integer spins and <span class="arithmatex">\(-g\)</span> for half-integer spins. That sign is the Frobenius-Schur phase,
-which justifies <code>Direction</code> as part of the cache key of every symbol.</p>
+<p>Flipping a direction is not a relabeling — the tensor data must be transformed with the
+invariant metric <span class="arithmatex">\(g\)</span>, and reversing incoming to outgoing differs from the reverse
+transformation by the Frobenius-Schur phase for half-integer spins (see
+<a href="../../primitives/metric/">Metric Tensor</a>). That sign asymmetry is why <code>Direction</code> is part
+of the cache key of every symbol.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../edge/">Edge</a>: Pairs <code>Direction</code> with a <code>Spin</code></li>

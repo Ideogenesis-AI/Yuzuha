@@ -2027,7 +2027,7 @@ useful with the following, which separates a convention mismatch from a genuine 
 <p>The usual GitHub flow applies:</p>
 <ol>
 <li>Fork the repository on GitHub</li>
-<li>Create a branch for your change</li>
+<li>Create a branch from <code>develop</code> for your change</li>
 <li>Make your changes, adding tests where appropriate</li>
 <li>Run the test suite and ensure it passes</li>
 <li>Open a pull request with a clear description of your changes</li>
@@ -2045,8 +2045,8 @@ the Python layer.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Ideogenesis-AI/Yuzuha.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>Yuzuha
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Install dev dependencies</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Install dev and lint dependency groups (pip &gt;= 25.1; with uv: uv sync --group dev --group lint)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--group<span class="w"> </span>lint
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># Build the Rust extension</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>maturin<span class="w"> </span>develop<span class="w"> </span>--release
@@ -2077,17 +2077,20 @@ only reach the public API. <code>resolve_cache_dir</code> in <code>src/cache/pat
 <p><strong><code>tests/rust/</code></strong> holds tests of mathematical properties that span several functions:
 orthonormality of the canonical basis, unitarity of R-symbols, F-symbol and X-symbol
 consistency between equivalent contraction paths, Clebsch-Gordan values checked against
-published tables, and concurrency behaviour. These tests exercise the crate the way a
+published tables, and concurrency behavior. These tests exercise the crate the way a
 downstream user would, through <code>yuzuha::</code> imports only.</p>
 <p>Shared fixtures for the integration suite belong in <code>tests/rust/common.rs</code>. New
 integration files must be registered in <code>tests/rust.rs</code>, which is the single entry point
-Cargo compiles.</p>
+Cargo compiles. Tests must never write to the default <code>.yuzuha/</code> cache: Rust tests that
+reach a cache hold a <code>TestCacheGuard</code>, while the Python suite is redirected by
+<code>tests/python/conftest.py</code> (with <code>TestCacheContext</code> available when a test needs a fresh
+cache of its own).</p>
 <h3 id="test-coverage">Test Coverage<a class="headerlink" href="#test-coverage" title="Permanent link">&para;</a></h3>
 <p>The project holds <em>production line coverage</em> above 95% for the Rust library, the Python
 bindings, and the Python package independently. Production coverage excludes lines inside
 inline <code>#[cfg(test)]</code> modules, so a file cannot raise its score by testing its own test
 code.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># One-off tooling setup; Coverage.py comes with the dev extras</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># One-off tooling setup; Coverage.py comes with the dev dependency group</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>cargo<span class="w"> </span>install<span class="w"> </span>cargo-llvm-cov
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>rustup<span class="w"> </span>component<span class="w"> </span>add<span class="w"> </span>llvm-tools-preview
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
@@ -2112,21 +2115,25 @@ extension is slow and writes profile data on every run.</p>
 <p>When adding code, check the uncovered lines instead of the percentage. A few lines are
 genuinely unreachable and are expected to stay uncovered: the <code>?</code> arms on the infallible
 <code>build_cg3</code> in <code>src/builders/builders.rs</code>, and the <code>InvalidMagneticNumber</code>,
-<code>TriangleViolation</code> and <code>InvalidContraction</code> conversion arms in <code>src/bindings.rs</code>, which
-nothing in the crate ever constructs on a path reachable from Python.</p>
+<code>TriangleViolation</code>, and <code>EdgeNotFound</code>/<code>DimensionMismatch</code> conversion arms in
+<code>src/bindings.rs</code>, which nothing in the crate ever constructs on a path reachable from
+Python.</p>
 <h2 id="code-style">Code Style<a class="headerlink" href="#code-style" title="Permanent link">&para;</a></h2>
-<p>Formatting is not checked automatically, so run the formatter yourself before opening a
-pull request without relying on review to catch it:</p>
+<p>Run the formatters, linters, and documentation checks before opening a pull request:</p>
 <ul>
-<li><strong>Rust</strong>: <code>rustfmt</code> defaults, applied with <code>cargo fmt</code></li>
-<li><strong>Python</strong>: PEP 8, with the surrounding file's existing conventions taking precedence
-  where they differ</li>
+<li><strong>Rust</strong>: <code>cargo fmt --all</code>, <code>cargo clippy --all-targets --all-features -- -D warnings</code>,
+  and <code>RUSTDOCFLAGS="-D warnings" cargo doc --no-deps</code></li>
+<li><strong>Python</strong>: <code>ruff format .</code>, <code>ruff check .</code>, and <code>mypy</code> (configured in <code>pyproject.toml</code>,
+  installable via the <code>lint</code> dependency group)</li>
+<li><strong>Docs</strong>: <code>mkdocs serve</code> to preview the documentation site locally (installable via the
+  <code>docs</code> dependency group)</li>
 </ul>
 <h2 id="areas-for-contribution">Areas for Contribution<a class="headerlink" href="#areas-for-contribution" title="Permanent link">&para;</a></h2>
 <p>Contributions are welcome anywhere, but these are the areas where help would make the
 most difference right now:</p>
 <ul>
-<li><strong>Performance</strong>: Algorithmic improvements to CG basis construction or OM enumeration</li>
+<li><strong>Performance</strong>: Algorithmic improvements to CG basis construction or outer-multiplicity
+  (OM) enumeration</li>
 <li><strong>Testing</strong>: Additional edge cases or stress tests</li>
 <li><strong>Documentation</strong>: Corrections, clarifications, or additional examples</li>
 <li><strong>Feature requests</strong>: New utility functions, additional cache backends, etc.</li>

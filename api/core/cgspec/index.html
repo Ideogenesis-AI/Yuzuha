@@ -2458,7 +2458,7 @@ they depend only on spin values, not directions.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Indices of edges whose direction should be flipped
+                <p>Axes of edges whose direction should be flipped
 (<code>Incoming</code> ↔ <code>Outgoing</code>).</p>
               </div>
             </td>
@@ -2504,11 +2504,11 @@ they depend only on spin values, not directions.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><span title="IndexError">IndexError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If any axis index is out of bounds.</p>
+                <p>If any axis is out of bounds.</p>
               </div>
             </td>
           </tr>
@@ -2599,13 +2599,23 @@ of them is their count, through <code>om_dimension()</code>.</p>
 </table>
 <h3 id="axis-inversion">Axis Inversion<a class="headerlink" href="#axis-inversion" title="Permanent link">&para;</a></h3>
 <p><code>with_inverted_axes(axes)</code> creates a new <code>CGSpec</code> with the edge directions at the given
-axis indices flipped (<code>Incoming ↔ Outgoing</code>). The internal spin configurations are
+axes flipped (<code>Incoming ↔ Outgoing</code>). The internal spin configurations are
 preserved, because they depend only on the spin values and not on the arrows:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Flip the direction of edge 0</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">spec_inv</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">with_inverted_axes</span><span class="p">([</span><span class="mi">0</span><span class="p">])</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Flip multiple edges</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">spec_inv2</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">with_inverted_axes</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">])</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># Flip the direction of edge 0</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">spec_inv</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">with_inverted_axes</span><span class="p">([</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># Flip multiple edges</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">spec_inv2</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">with_inverted_axes</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
 </code></pre></div>
 <p>Tensor network algorithms use this when a contracted pair has to be re-expressed with its
 arrows reversed. The method supplies the flipped spec; the caller is responsible for the

@@ -2291,7 +2291,7 @@ implementation that gets the basis right has largely determined the other two.</
 <p>Where:
 <ul>
 <li><code>spec.shape</code> = <code>(dim_0, dim_1, ..., dim_{n-1})</code> — one factor per external edge</li>
-<li><code>spec.om_dimension()</code> = <code>om_dim</code> — the OM dimension</li>
+<li><code>spec.om_dimension()</code> = <code>om_dim</code> — the outer-multiplicity (OM) dimension</li>
 <li>The return type is a real-valued <span class="arithmatex">\(n+1\)</span>-dimensional array of <code>float64</code></li>
 </ul></p>
 <h3 id="semantics">Semantics<a class="headerlink" href="#semantics" title="Permanent link">&para;</a></h3>
@@ -2316,15 +2316,11 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 </li>
 <li>
 <p><strong>Self-consistent fusion tree</strong>: The basis must be constructed from a fixed,
-   documented coupling order applied consistently across all calls. The SU(2) reference
-   implementation uses left-associative coupling; see
-   <a href="../conventions/fusion/#left-associative-fusion-trees">Fusion Conventions — Left-Associative Fusion Trees</a>.</p>
+   documented coupling order applied consistently across all calls.</p>
 </li>
 <li>
-<p><strong>Self-consistent OM ordering</strong>: OM indices must be assigned consistently across all
-   calls for the same spec. The SU(2) reference implementation uses lexicographic ordering
-   of internal representations; see
-   <a href="../conventions/fusion/#canonical-ordering-of-internal-representations">Fusion Conventions — OM Ordering</a>.</p>
+<p><strong>Self-consistent OM ordering</strong>: OM indices must be assigned deterministically and
+   consistently across all calls for the same spec.</p>
 </li>
 </ol>
 <h3 id="error-conditions">Error Conditions<a class="headerlink" href="#error-conditions" title="Permanent link">&para;</a></h3>
@@ -2347,10 +2343,21 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 </tbody>
 </table>
 <h3 id="su2-reference">SU(2) Reference<a class="headerlink" href="#su2-reference" title="Permanent link">&para;</a></h3>
+<p>The SU(2) reference implementation uses left-associative fusion trees and lexicographic
+OM ordering; see <a href="../conventions/fusion/">SU(2) Conventions — Fusion Conventions</a>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># shape: (*spec.shape, spec.om_dimension())</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># dtype: float64</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">])</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">basis</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">canonical_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># shape: (*external_dims, spec.om_dimension())</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># dtype: float64</span>
 </code></pre></div>
 <hr />
 <h2 id="compute_x_symbol"><code>compute_x_symbol</code><a class="headerlink" href="#compute_x_symbol" title="Permanent link">&para;</a></h2>
@@ -2380,8 +2387,8 @@ the other two symbol functions are defined in terms of, so fixing it fixes them.
 <li>The <strong>uncontracted</strong> edges of spec A, in their original order</li>
 <li>The <strong>uncontracted</strong> edges of spec B, in their original order</li>
 </ol>
-<p>The internal fusion tree of <code>spec_c</code> is determined by the left-associative convention
-applied to this concatenated edge list.</p>
+<p>The internal fusion tree of <code>spec_c</code> is determined by the implementation's fusion-tree
+convention applied to this concatenated edge list.</p>
 <h3 id="required-properties_1">Required Properties<a class="headerlink" href="#required-properties_1" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
@@ -2400,8 +2407,12 @@ is a rectangular tensor; no general unitarity or orthonormality is guaranteed.</
    factors needed for the Frobenius-Schur phase.</p>
 </li>
 <li>
-<p><strong>Bond inversion phase</strong>: If the direction of contracted pair <span class="arithmatex">\((i, k)\)</span> with
-   representation <span class="arithmatex">\(j\)</span> is flipped, the X-symbol is multiplied by <span class="arithmatex">\((-1)^{2j}\)</span>.</p>
+<p><strong>Bond inversion phase</strong>: Flipping the arrows of a contracted pair with self-dual
+   representation <span class="arithmatex">\(r\)</span> multiplies the X-symbol by a deterministic sign in
+   <span class="arithmatex">\(\{+1, \text{FS}(r)\}\)</span> determined by the positions of the two edges and the
+   implementation's documented arrow-reversal convention (see
+   <a href="../duality/#fs_phase">Duality Interface — <code>fs_phase</code></a>). Flipping several
+   contracted pairs multiplies the X-symbol by the product of their individual signs.</p>
 </li>
 </ol>
 <h3 id="error-conditions_1">Error Conditions<a class="headerlink" href="#error-conditions_1" title="Permanent link">&para;</a></h3>
@@ -2418,8 +2429,8 @@ is a rectangular tensor; no general unitarity or orthonormality is guaranteed.</
 <td><code>ValueError</code></td>
 </tr>
 <tr>
-<td>Any index out of range</td>
-<td><code>ValueError</code></td>
+<td>Any axis out of range</td>
+<td><code>IndexError</code></td>
 </tr>
 <tr>
 <td>Representation mismatch on a pair</td>
@@ -2427,6 +2438,10 @@ is a rectangular tensor; no general unitarity or orthonormality is guaranteed.</
 </tr>
 <tr>
 <td>Direction mismatch on a pair (both same direction)</td>
+<td><code>ValueError</code></td>
+</tr>
+<tr>
+<td>Duplicate axis in <code>axes_a</code> or <code>axes_b</code></td>
 <td><code>ValueError</code></td>
 </tr>
 <tr>
@@ -2438,9 +2453,23 @@ is a rectangular tensor; no general unitarity or orthonormality is guaranteed.</
 <h3 id="su2-reference_1">SU(2) Reference<a class="headerlink" href="#su2-reference_1" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># x_array.shape: (om_a, om_b, om_c)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># x_array.dtype: float64</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">spec_a</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">])</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">spec_b</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="p">])</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">contraction</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Contraction</span><span class="p">([</span><span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># x_array.shape: (om_a, om_b, om_c)</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="c1"># x_array.dtype: float64</span>
 </code></pre></div>
 <hr />
 <h2 id="compute_r_symbol"><code>compute_r_symbol</code><a class="headerlink" href="#compute_r_symbol" title="Permanent link">&para;</a></h2>
@@ -2500,11 +2529,11 @@ That is, <code>spec_permuted.edge_at(i) == spec.edge_at(p[i])</code>.</p>
 <td><code>ValueError</code></td>
 </tr>
 <tr>
-<td>Any index out of range <code>[0, n)</code></td>
-<td><code>ValueError</code></td>
+<td>Any axis out of range <code>[0, n)</code></td>
+<td><code>IndexError</code></td>
 </tr>
 <tr>
-<td>Repeated index in permutation</td>
+<td>Repeated axis in permutation</td>
 <td><code>ValueError</code></td>
 </tr>
 </tbody>
@@ -2512,9 +2541,18 @@ That is, <code>spec_permuted.edge_at(i) == spec.edge_at(p[i])</code>.</p>
 <h3 id="su2-reference_2">SU(2) Reference<a class="headerlink" href="#su2-reference_2" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">permutation</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># r_array.shape: (om_original, om_permuted)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># r_array.dtype: float64</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span>  <span class="c1"># j = 3/2</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">])</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">permutation</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">r_array</span><span class="p">,</span> <span class="n">spec_permuted</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">compute_rsymbol</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">permutation</span><span class="p">)</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># r_array.shape: (om_original, om_permuted)</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># r_array.dtype: float64</span>
 </code></pre></div>
 <hr />
 <h2 id="conformance-test-summary">Conformance Test Summary<a class="headerlink" href="#conformance-test-summary" title="Permanent link">&para;</a></h2>
@@ -2549,11 +2587,11 @@ That is, <code>spec_permuted.edge_at(i) == spec.edge_at(p[i])</code>.</p>
 </tr>
 <tr>
 <td>Bond inversion phase</td>
-<td>X-symbol scales by <span class="arithmatex">\((-1)^{2j}\)</span> on arrow flip</td>
+<td>Flipping contracted pairs multiplies the X-symbol by the product of the documented per-pair signs</td>
 </tr>
 <tr>
 <td>Error raising</td>
-<td><code>ValueError</code> for all specified invalid inputs</td>
+<td><code>IndexError</code> for out-of-range axes, <code>ValueError</code> for other specified invalid inputs</td>
 </tr>
 </tbody>
 </table>

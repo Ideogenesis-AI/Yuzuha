@@ -2055,7 +2055,7 @@
 
 <h1 id="x-symbol">X-Symbol<a class="headerlink" href="#x-symbol" title="Permanent link">&para;</a></h1>
 <p>The X-symbol is the recoupling coefficient for contracting two CG tensors: it says how
-the outer-multiplicity indices of the two inputs combine into the outer-multiplicity
+the outer-multiplicity (OM) indices of the two inputs combine into the outer-multiplicity
 index of the result. It is the symbol a tensor network contraction actually needs, since
 contracting the symmetry-constrained parts of two tensors reduces to a dense contraction
 of their reduced blocks followed by multiplication with this coefficient.</p>
@@ -2186,21 +2186,22 @@ cache.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><span title="IndexError">IndexError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the contraction specification is invalid.</p>
+                <p>If any contraction axis is out of bounds.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If computation fails.</p>
+                <p>If the contraction is invalid (incompatible spins, same-direction
+edges, or duplicate axes).</p>
               </div>
             </td>
           </tr>
@@ -2269,8 +2270,8 @@ rectangular tensor with no unitarity or orthonormality property to rely on — u
 <p>The returned <code>spec_c</code> describes the output CG tensor. Its edges are the <strong>uncontracted</strong>
 edges of spec A followed by the <strong>uncontracted</strong> edges of spec B, each group keeping the
 relative order it had in its original spec. Its internal fusion tree then follows from
-the left-associative convention applied to that concatenated edge list, so the
-order of the pairs in the <code>Contraction</code> is significant.</p>
+the left-associative convention applied to that concatenated edge list, independent of
+the order in which pairs are listed in the <code>Contraction</code>.</p>
 <h3 id="computation-procedure">Computation Procedure<a class="headerlink" href="#computation-procedure" title="Permanent link">&para;</a></h3>
 <p>The projection onto spec C distinguishes the X-symbol from a plain tensor
 contraction, and it requires a third basis to be built:</p>
@@ -2288,8 +2289,25 @@ contraction, and it requires a third basis to be built:</p>
 builds along the way are cached. <code>fetch_xsymbol</code> takes the same arguments and returns the
 same value, but stores the result in <code>.yuzuha/xsymbol.db</code> on the first call for a given
 <code>(spec_a, spec_b, contraction)</code> triple and reads it back on later calls:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>  <span class="c1"># computes and stores</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>  <span class="c1"># cache hit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yuzuha</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">jhalf</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># j = 1/2</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">j1</span>    <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Spin</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># j = 1</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">spec_a</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">])</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">spec_b</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">CGSpec</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">incoming</span><span class="p">(</span><span class="n">j1</span><span class="p">),</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">yuzuha</span><span class="o">.</span><span class="n">Edge</span><span class="o">.</span><span class="n">outgoing</span><span class="p">(</span><span class="n">jhalf</span><span class="p">),</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="p">])</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">contraction</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">Contraction</span><span class="p">([</span><span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>  <span class="c1"># computes and stores</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">x_array</span><span class="p">,</span> <span class="n">spec_c</span> <span class="o">=</span> <span class="n">yuzuha</span><span class="o">.</span><span class="n">fetch_xsymbol</span><span class="p">(</span><span class="n">spec_a</span><span class="p">,</span> <span class="n">spec_b</span><span class="p">,</span> <span class="n">contraction</span><span class="p">)</span>  <span class="c1"># cache hit</span>
 </code></pre></div>
 <p>Prefer <code>fetch_xsymbol</code> when the same contractions recur, as they do across the sweeps of a
 tensor network algorithm. The Rust crate exposes both functions under the same names.</p>
@@ -2416,21 +2434,22 @@ written is bypassed, so cache failures never raise.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><span title="IndexError">IndexError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the contraction specification is invalid.</p>
+                <p>If any contraction axis is out of bounds.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If computation fails.</p>
+                <p>If the contraction is invalid (incompatible spins, same-direction
+edges, or duplicate axes).</p>
               </div>
             </td>
           </tr>
@@ -2470,12 +2489,14 @@ written is bypassed, so cache failures never raise.</p>
   of the X-symbol interface</li>
 </ul>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
-<p>Both the direction of the contracted edges and the Frobenius-Schur phase <span class="arithmatex">\((-1)^{2j}\)</span>
-for arrow-reversed pairs are handled automatically through the invariant metric. Flipping
-the arrows of a contracted pair of spin <span class="arithmatex">\(j\)</span> therefore scales the X-symbol by
-<span class="arithmatex">\((-1)^{2j}\)</span>.</p>
-<p>An invalid contraction raises <code>ValueError</code>: index out of range, mismatched spins on a
-pair, or two edges of the same direction paired together.</p>
+<p>Both the direction of the contracted edges and any Frobenius-Schur phase from arrow
+reversal are handled automatically through the invariant metric; see
+<a href="../../primitives/metric/">Metric Tensor</a> and
+<a href="../../../protocol/conventions/arrows/#bond-inversion">Arrow Conventions</a> for the
+bond-inversion phase rules.</p>
+<p>An out-of-range axis raises <code>IndexError</code>; other contraction errors (mismatched
+spins on a pair, two edges of the same direction paired together, or duplicate axes)
+raise <code>ValueError</code>.</p>
 
 
 

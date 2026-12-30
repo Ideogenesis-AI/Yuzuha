@@ -2012,7 +2012,7 @@ the cache fills itself on first use either way, and the results are identical.</
 
 
 <a href="#yuzuha.startup_database" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">startup_database</span><span class="p">(</span><span class="n">logger</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Logger</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">log_level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">,</span> <span class="n">special_spins</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">general_spins</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">startup_database</span><span class="p">(</span><span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">log_level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">,</span> <span class="n">special_spins</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">general_spins</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2176,20 +2176,15 @@ progress through a callback instead of a logger:</p>
 <ul>
 <li>the number of configurations to process</li>
 <li>a running count, every 10 configurations</li>
-<li>any configuration skipped for a triangle inequality violation</li>
 <li>a final tally of successes and failures</li>
 </ul>
-<p>Pass <code>log_level=logging.WARNING</code> to silence all of it, or <code>logger=</code> to route it into an
+<p>Configurations skipped for a triangle inequality violation are logged at <code>DEBUG</code> level.
+Pass <code>log_level=logging.WARNING</code> to silence all of it, or <code>logger=</code> to route it into an
 application's own logging setup.</p>
 <h3 id="database-location">Database Location<a class="headerlink" href="#database-location" title="Permanent link">&para;</a></h3>
-<p>The canonical basis cache is written to <code>cgbasis.db</code> in the Yuzuha cache directory,
-resolved in the same priority order as the symbol caches:</p>
-<ol>
-<li>Thread-local test override, for test isolation</li>
-<li>Process-wide override set by <code>set_cache_path</code></li>
-<li><code>YUZUHA_CACHE_PATH</code> environment variable</li>
-<li>Default: <code>.yuzuha/</code> in the current working directory</li>
-</ol>
+<p>The canonical basis cache is written to <code>cgbasis.db</code> in the shared Yuzuha cache
+directory, using the same path-resolution priority order as the symbol caches; see
+<a href="../cache/#cache-path">Cache Management — Cache Path</a>.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../cache/">Cache Management</a>: Control cache paths and inspect statistics</li>

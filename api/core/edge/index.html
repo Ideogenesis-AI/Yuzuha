@@ -2265,6 +2265,11 @@ object from a doubled integer:</p>
 having to compare against a <code>Direction</code> value. The edge's dimension is not stored
 separately: it is <code>j.dimension()</code>, the number <span class="arithmatex">\(2j + 1\)</span> of magnetic quantum number
 states, and it becomes one axis of the canonical basis array.</p>
+<p>When you assemble a <code>CGSpec</code>, the order of its edges determines both the axis order of
+every tensor built from that spec and the left-associative fusion sequence of its internal
+spins. When two specs are paired through a <a href="../contraction/">Contraction</a>, each contracted
+pair must match edges with equal spins and opposite directions (one incoming and one
+outgoing), so both fields participate directly in validation and symbol caching.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../spin/">Spin</a>: Representation label</li>

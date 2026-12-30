@@ -1907,7 +1907,7 @@ numbers.</p>
 <li><strong>Real-valued</strong>: All CG coefficients are real numbers.</li>
 <li><strong>Orthonormality</strong>: <span class="arithmatex">\(\displaystyle\sum_{m_1, m_2} C^{j_3 m_3}_{j_1 m_1, j_2 m_2}\, C^{j_3' m_3'}_{j_1 m_1, j_2 m_2} = \delta_{j_3 j_3'}\,\delta_{m_3 m_3'}\)</span></li>
 <li><strong>Phase choice</strong>: The Condon-Shortley phase convention fixes the relative signs
-   of CG coefficients so that the <span class="arithmatex">\(m_1 = j_1\)</span>, <span class="arithmatex">\(m_2 = j_2 - j_3 + j_1\)</span>
+   of CG coefficients so that the <span class="arithmatex">\(m_1 = j_1\)</span>, <span class="arithmatex">\(m_2 = j_3 - j_1\)</span>
    coefficient (highest available) is positive.</li>
 </ol>
 <p>For SU(N) with <span class="arithmatex">\(N &gt; 2\)</span>, the analogous reduced matrix elements (Wigner coefficients)
@@ -1915,8 +1915,9 @@ must be defined with an analogous real, orthonormal, and positivity-compatible p
 convention. The precise generalization is group-specific and must be documented in the
 conforming implementation.</p>
 <h2 id="canonical-basis-normalization">Canonical Basis Normalization<a class="headerlink" href="#canonical-basis-normalization" title="Permanent link">&para;</a></h2>
-<p>The canonical basis tensor <span class="arithmatex">\(B_\mu\)</span> for OM index <span class="arithmatex">\(\mu\)</span> must be normalized so that
-the set <span class="arithmatex">\(\{B_\mu\}\)</span> forms an <strong>orthonormal</strong> basis of the CG tensor space:</p>
+<p>The canonical basis tensor <span class="arithmatex">\(B_\mu\)</span> for outer-multiplicity (OM) index <span class="arithmatex">\(\mu\)</span> must be
+normalized so that the set <span class="arithmatex">\(\{B_\mu\}\)</span> forms an <strong>orthonormal</strong> basis of the CG tensor
+space:</p>
 <div class="arithmatex">\[\langle B_\mu | B_\nu \rangle \equiv \sum_{m_1, \ldots, m_n} B_\mu(m_1, \ldots, m_n)\, B_\nu(m_1, \ldots, m_n) = \delta_{\mu\nu}\]</div>
 <p><strong>3rd-order normalization</strong>: For a 3rd-order tensor (<span class="arithmatex">\(n = 3\)</span>), the OM dimension is always
 1. The single basis element <span class="arithmatex">\(B_0\)</span> acquires a normalization factor relative to the
