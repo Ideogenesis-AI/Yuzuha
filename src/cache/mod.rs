@@ -36,11 +36,11 @@ mod stats;
 mod store;
 mod symbols;
 
-pub use basis::{cgbasis_cache, query_canonical_basis, store_canonical_basis, CgBasisCache};
+pub use basis::{CgBasisCache, cgbasis_cache, query_canonical_basis, store_canonical_basis};
 pub use guard::TestCacheGuard;
-pub use path::{cache_dir, set_cache_path, CACHE_PATH_ENV, DEFAULT_CACHE_DIR};
-pub use stats::{format_size, AllCacheStats, CacheStats};
-pub use symbols::{rsymbol_cache, xsymbol_cache, RSymbolCache, XSymbolCache};
+pub use path::{CACHE_PATH_ENV, DEFAULT_CACHE_DIR, cache_dir, set_cache_path};
+pub use stats::{AllCacheStats, CacheStats, format_size};
+pub use symbols::{RSymbolCache, XSymbolCache, rsymbol_cache, xsymbol_cache};
 
 use crate::error::Result;
 
@@ -57,6 +57,10 @@ pub fn reset_caches() {
 /// Delete all entries from the canonical basis, X-symbol and R-symbol caches.
 ///
 /// The database files and their schema are kept.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if any cache database
+/// cannot be opened or cleared.
 pub fn clear_all_caches() -> Result<()> {
     cgbasis_cache().clear()?;
     clear_symbol_caches()
@@ -66,12 +70,20 @@ pub fn clear_all_caches() -> Result<()> {
 ///
 /// The canonical basis cache is left intact, so later symbol computations
 /// still avoid rebuilding bases.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if either symbol cache
+/// database cannot be opened or cleared.
 pub fn clear_symbol_caches() -> Result<()> {
     xsymbol_cache().clear()?;
     rsymbol_cache().clear()
 }
 
 /// Statistics for all three process-wide caches.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if any cache database
+/// cannot be opened or queried.
 pub fn get_cache_stats() -> Result<AllCacheStats> {
     Ok(AllCacheStats {
         cgbasis: cgbasis_cache().stats()?,
@@ -81,6 +93,10 @@ pub fn get_cache_stats() -> Result<AllCacheStats> {
 }
 
 /// Print a human-readable summary of [`get_cache_stats`] to standard output.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if [`get_cache_stats`]
+/// fails.
 pub fn print_cache_stats() -> Result<()> {
     println!("{}", get_cache_stats()?);
     Ok(())

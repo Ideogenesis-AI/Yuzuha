@@ -24,26 +24,26 @@ for quantum recoupling theory, with persistent caching.
 
 from importlib.metadata import version
 
-from .yuzuha import (
-    Direction,
-    Spin,
-    Edge,
-    CGSpec,
-    Contraction,
-    canonical_basis,
-    fs_phase_for_spin,
-    compute_conjugate,
-)
-from .symbols import compute_xsymbol, compute_rsymbol, fetch_xsymbol, fetch_rsymbol
-from .database import startup_database
 from .cache import (
-    set_cache_path,
-    reset_caches,
     TestCacheContext,
     clear_all_caches,
     clear_symbol_caches,
     get_cache_stats,
     print_cache_stats,
+    reset_caches,
+    set_cache_path,
+)
+from .database import startup_database
+from .symbols import compute_rsymbol, compute_xsymbol, fetch_rsymbol, fetch_xsymbol
+from .yuzuha import (
+    CGSpec,
+    Contraction,
+    Direction,
+    Edge,
+    Spin,
+    canonical_basis,
+    compute_conjugate,
+    fs_phase_for_spin,
 )
 
 __version__ = version("yuzuha")

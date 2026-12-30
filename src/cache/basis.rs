@@ -22,12 +22,12 @@
 //! arrow pattern and other patterns are derived from it on retrieval.
 
 use super::store::{
-    cache_error, deserialize_array, encode_spins, impl_cache_management, serialize_array, DbHandle,
+    DbHandle, cache_error, deserialize_array, encode_spins, impl_cache_management, serialize_array,
 };
 use crate::core::Spin;
 use crate::error::Result;
 use ndarray::{ArrayD, IxDyn};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 use std::path::PathBuf;
 
 const TABLE: &str = "cgbasis";
@@ -54,10 +54,16 @@ impl CgBasisCache {
     /// A cache backed by the database file at `path`, independent of the
     /// cache directory.
     pub fn open(path: impl Into<PathBuf>) -> Self {
-        CgBasisCache { db: DbHandle::at(path.into(), TABLE, SCHEMA) }
+        CgBasisCache {
+            db: DbHandle::at(path.into(), TABLE, SCHEMA),
+        }
     }
 
     /// Look up the canonical basis for `spins`.
+    ///
+    /// # Errors
+    /// Returns [`crate::error::YuzuhaError::CacheError`] if the database cannot
+    /// be opened, queried, or if the stored array cannot be deserialized.
     pub fn query(&self, spins: &[Spin]) -> Result<Option<ArrayD<f64>>> {
         let key = encode_spins(spins);
         let bytes: Option<Vec<u8>> = self.db.with_conn(|conn| {
@@ -71,6 +77,10 @@ impl CgBasisCache {
     }
 
     /// Store the canonical basis for `spins`, replacing any existing entry.
+    ///
+    /// # Errors
+    /// Returns [`crate::error::YuzuhaError::CacheError`] if the array cannot be
+    /// serialized or the database cannot be opened or written.
     pub fn store(&self, spins: &[Spin], data: &ArrayD<f64>) -> Result<()> {
         let key = encode_spins(spins);
         let value = serialize_array(data)?;
@@ -88,11 +98,19 @@ impl CgBasisCache {
 impl_cache_management!(CgBasisCache);
 
 /// Query the process-wide cache for the canonical basis of `spins`.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if [`CgBasisCache::query`]
+/// fails.
 pub fn query_canonical_basis(spins: &[Spin]) -> Result<Option<ArrayD<f64>>> {
     cgbasis_cache().query(spins)
 }
 
 /// Store a canonical basis in the process-wide cache.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::CacheError`] if [`CgBasisCache::store`]
+/// fails.
 pub fn store_canonical_basis(spins: &[Spin], data: &ArrayD<f64>) -> Result<()> {
     cgbasis_cache().store(spins, data)
 }
@@ -155,10 +173,15 @@ mod tests {
         let blocker = unique_dir("yuzuha_blocker");
         std::fs::write(&blocker, b"not a directory").unwrap();
 
-        let err = CgBasisCache::open(blocker.join("cgbasis.db")).size().unwrap_err();
+        let err = CgBasisCache::open(blocker.join("cgbasis.db"))
+            .size()
+            .unwrap_err();
         match err {
             YuzuhaError::CacheError(msg) => {
-                assert!(msg.contains("Failed to create cache directory"), "got: {msg}")
+                assert!(
+                    msg.contains("Failed to create cache directory"),
+                    "got: {msg}"
+                )
             }
             other => panic!("expected CacheError, got {other:?}"),
         }

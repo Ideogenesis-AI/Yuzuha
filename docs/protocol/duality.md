@@ -2,9 +2,9 @@
 
 This page specifies the required function signatures, mathematical properties, and
 error conditions for the two duality functions of the Yuzuha Protocol.
-These functions formalise how representations and CG tensors behave under arrow
+These functions formalize how representations and CG tensors behave under arrow
 reversal, and underpin the Frobenius-Schur phase bookkeeping needed for physically
-consistent dualisation in tensor network contractions.
+consistent dualization in tensor network contractions.
 
 ---
 
@@ -19,7 +19,7 @@ fs_phase(rep: RepLabel) → float
 ### Semantics
 
 The **Frobenius-Schur (FS) phase** of a representation \(r\) is defined by the
-behaviour of the invariant metric \(g^{(r)}\) under self-composition:
+behavior of the invariant metric \(g^{(r)}\) under self-composition:
 
 $$\left(g^{(r)}\right)^2 = \text{FS}(r)\cdot I$$
 
@@ -38,8 +38,8 @@ This is well-defined for any group whose irreducible representations are **self-
 3. **Fermionic representations**: If \(g^{(r)}\) is antisymmetric (\(g^\top = -g\)),
    then \(\text{FS}(r) = -1\).
 4. **Identity representation**: \(\text{FS}(\mathbf{1}) = +1\).
-5. **Bond inversion**: Flipping the arrows of a contracted edge pair with
-   representation \(r\) multiplies the X-symbol by \(\text{FS}(r)\).
+5. **Bond inversion**: Supplies the non-trivial sign \(\text{FS}(r)\) in the X-symbol
+   bond-inversion rule; see [Symbol Interface — `compute_x_symbol`](symbols.md#compute_x_symbol).
 
 ### SU(2) Reference
 
@@ -78,7 +78,7 @@ a scalar **conjugate phase** \(\phi \in \{+1, -1\}\).
 
 The phase encodes the discrepancy between the actual arrow configuration of \(S\) and
 the implementation's chosen **canonical conjugate pattern** — a fixed reference
-direction assignment used to define the normalised dual tensor. Different implementations
+direction assignment used to define the normalized dual tensor. Different implementations
 may adopt different canonical patterns; some may always return \(\phi = +1\) by
 absorbing the sign into the basis convention.
 

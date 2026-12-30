@@ -25,15 +25,15 @@ across all of them. This module is the Python face of that implementation.
 
 import os
 from pathlib import Path
-from typing import Optional, Union
+from typing import Any, Self
 
+from . import yuzuha as _ext
 from .yuzuha import (
     CgBasisCache,
     RSymbolCache,
     XSymbolCache,
     _TestCacheGuard,
 )
-from . import yuzuha as _ext
 
 __all__ = [
     "CgBasisCache",
@@ -63,10 +63,10 @@ def get_cache_dir() -> Path:
     Get the cache directory path for the calling thread.
 
     Priority:
-    1. Thread-local override, set by `TestCacheContext`
-    2. Process-wide override, set by `set_cache_path`
-    3. YUZUHA_CACHE_PATH environment variable
-    4. Default: .yuzuha/ in current directory
+    1. Thread-local override, set by ``TestCacheContext``
+    2. Process-wide override, set by ``set_cache_path``
+    3. ``YUZUHA_CACHE_PATH`` environment variable
+    4. Default: ``.yuzuha/`` in current directory
 
     Returns
     -------
@@ -76,13 +76,13 @@ def get_cache_dir() -> Path:
     return _ext.get_cache_dir()
 
 
-def set_cache_path(path: Optional[Union[str, os.PathLike]]) -> None:
+def set_cache_path(path: str | os.PathLike[str] | None) -> None:
     """
     Set the cache directory path programmatically.
 
     The path applies to the whole process and outranks the
-    `YUZUHA_CACHE_PATH` environment variable. If the calling thread is inside
-    a `TestCacheContext` block, the context's thread-local path takes
+    ``YUZUHA_CACHE_PATH`` environment variable. If the calling thread is inside
+    a ``TestCacheContext`` block, the context's thread-local path takes
     precedence and this call has no visible effect for the duration of that
     context. Open database connections follow the new directory on their
     next use.
@@ -91,7 +91,7 @@ def set_cache_path(path: Optional[Union[str, os.PathLike]]) -> None:
     ----------
     path : str, os.PathLike or None
         Cache directory path. If None, removes the override and falls back
-        to `YUZUHA_CACHE_PATH`, or to the default `.yuzuha/` directory if
+        to ``YUZUHA_CACHE_PATH``, or to the default ``.yuzuha/`` directory if
         the variable is unset.
     """
     _ext.set_cache_path(None if path is None else os.fspath(path))
@@ -137,15 +137,15 @@ def clear_symbol_caches() -> None:
     _ext.clear_symbol_caches()
 
 
-def get_cache_stats() -> dict:
+def get_cache_stats() -> dict[str, dict[str, Any]]:
     """
     Get statistics for all caches.
 
     Returns
     -------
-    dict
-        Dictionary with keys 'cgbasis', 'xsymbol' and 'rsymbol', each
-        containing cache statistics (size, db_path, db_size_bytes).
+    dict[str, dict[str, Any]]
+        Dictionary with keys ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each
+        containing cache statistics (``size``, ``db_path``, ``db_size_bytes``).
 
     Examples
     --------
@@ -236,16 +236,16 @@ class TestCacheContext:
     ...     x_array, spec_c = fetch_xsymbol(spec_a, spec_b, contraction)
     """
 
-    def __init__(self):
-        self.temp_dir: Optional[Path] = None
-        self._guard: Optional[_TestCacheGuard] = None
+    def __init__(self) -> None:
+        self.temp_dir: Path | None = None
+        self._guard: _TestCacheGuard | None = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self._guard = _TestCacheGuard()
         self.temp_dir = self._guard.dir
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         if self._guard is not None:
             self._guard.close()
             self._guard = None

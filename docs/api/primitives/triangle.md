@@ -2,7 +2,7 @@
 
 The triangle rules decide which spin triplets can couple at all, and so they decide the
 shape of everything downstream: they allow `CGSpec.from_edges` to enumerate internal
-spin paths, they fix a spec's outer-multiplicity dimension, and they are what a
+spin paths, they fix a spec's outer-multiplicity (OM) dimension, and they are what a
 `Contraction` is validated against. Like the CG coefficients, they live in the Rust layer
 and have no Python binding.
 
@@ -43,8 +43,8 @@ The crate exposes these in `yuzuha::primitives`:
 
 | Function | Description |
 |----------|-------------|
-| `triangle_check(j1, j2, j3)` | Returns `Ok(())` or `Err(YuzuhaError)` |
-| `allowed_triangle(j1, j2)` | Iterator over valid \(j_3\) values |
+| `triangle_check(j1, j2, j3)` | Returns `true` if the three spins satisfy the triangle inequality |
+| `allowed_triangle(j1, j2)` | Returns a `Vec<Spin>` of valid \(j_3\) values in ascending order |
 | `min_coupled_spin(j1, j2)` | Minimum allowed \(j_3 = \lvert j_1 - j_2 \rvert\) |
 | `max_coupled_spin(j1, j2)` | Maximum allowed \(j_3 = j_1 + j_2\) |
 | `num_allowed_spins(j1, j2)` | Number of valid \(j_3\) values |

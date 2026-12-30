@@ -31,13 +31,12 @@ fs_phase_for_spin(spin: Spin) -> float
 import itertools
 
 import numpy as np
-import pytest
 import yuzuha
-
 
 # ===========================================================================
 #  Test fs_phase_for_spin
 # ===========================================================================
+
 
 class TestFsPhaseForSpin:
     """Unit tests for the fs_phase_for_spin helper."""
@@ -46,13 +45,13 @@ class TestFsPhaseForSpin:
         """j=0, 1, 2 are integer → (-1)^{2j} = +1."""
         for j_doubled in [0, 2, 4, 6]:
             phase = yuzuha.fs_phase_for_spin(yuzuha.Spin(j_doubled))
-            assert phase == 1.0, f"Expected +1.0 for j={j_doubled/2}, got {phase}"
+            assert phase == 1.0, f"Expected +1.0 for j={j_doubled / 2}, got {phase}"
 
     def test_half_integer_spins_give_minus_one(self):
         """j=1/2, 3/2, 5/2 are half-integer → (-1)^{2j} = -1."""
         for j_doubled in [1, 3, 5]:
             phase = yuzuha.fs_phase_for_spin(yuzuha.Spin(j_doubled))
-            assert phase == -1.0, f"Expected -1.0 for j={j_doubled/2}, got {phase}"
+            assert phase == -1.0, f"Expected -1.0 for j={j_doubled / 2}, got {phase}"
 
     def test_return_type_is_float(self):
         assert isinstance(yuzuha.fs_phase_for_spin(yuzuha.Spin(1)), float)
@@ -63,75 +62,87 @@ class TestFsPhaseForSpin:
 #  Test compute_conjugate directions
 # ===========================================================================
 
+
 class TestComputeConjugateDirections:
     """Verify that the conjugated spec has all directions flipped."""
 
     def test_all_directions_flipped_3edge(self):
         """3-edge spec: each direction in conj is the opposite of the original."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.dir != conj_e.dir, "Expected flipped direction"
 
     def test_all_directions_flipped_4edge(self):
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.dir != conj_e.dir
 
     def test_spins_preserved(self):
         """Spins must be unchanged after conjugation."""
         j_half = yuzuha.Spin(1)
-        j3_2   = yuzuha.Spin(3)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j3_2),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        j3_2 = yuzuha.Spin(3)
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j3_2),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         _, conj = yuzuha.compute_conjugate(spec)
-        for orig, conj_e in zip(spec.edges, conj.edges):
+        for orig, conj_e in zip(spec.edges, conj.edges, strict=True):
             assert orig.j.twice() == conj_e.j.twice()
 
     def test_num_external_preserved(self):
         j1 = yuzuha.Spin(2)
         j2 = yuzuha.Spin(4)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j2),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j2),
+            ]
+        )
         _, conj = yuzuha.compute_conjugate(spec)
         assert conj.num_external() == spec.num_external()
 
     def test_conj_spec_is_valid(self):
-        """om_dimension() must not raise."""
+        """Conjugate spec preserves om_dimension()."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         _, conj = yuzuha.compute_conjugate(spec)
-        _ = conj.om_dimension()
+        assert conj.om_dimension() == spec.om_dimension()
 
 
 # ===========================================================================
 #  Test compute_conjugate phase
 # ===========================================================================
+
 
 class TestComputeConjugatePhase:
     """Verify the cumulated FS phase logic.
@@ -145,23 +156,27 @@ class TestComputeConjugatePhase:
         # canonical: in, in, out  →  conj: out, out, in  (== canonical-conjugate)
         j1 = yuzuha.Spin(2)
         j2 = yuzuha.Spin(4)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j2),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j2),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
     def test_canonical_spec_phase_one_half_integer(self):
         """Canonical spec with half-integer spins → no mismatches → phase still 1."""
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
@@ -169,11 +184,13 @@ class TestComputeConjugatePhase:
         """First edge Outgoing in spec → conj edge is Incoming (mismatch vs Outgoing).
         Integer j → phase = +1."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
@@ -181,12 +198,14 @@ class TestComputeConjugatePhase:
         """First edge Outgoing in spec → conj edge is Incoming (mismatch vs Outgoing).
         Half-integer j → phase = -1."""
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == -1.0
 
@@ -194,13 +213,15 @@ class TestComputeConjugatePhase:
         """Last edge Incoming in spec → conj edge is Outgoing (mismatch vs Incoming).
         Half-integer j → phase = -1.
         Uses j=1, j=1/2, j=1/2 (two half-integers, valid SU(2) config)."""
-        j1     = yuzuha.Spin(2)
+        j1 = yuzuha.Spin(2)
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == -1.0
 
@@ -208,11 +229,13 @@ class TestComputeConjugatePhase:
         """Last edge Incoming in spec → conj edge is Outgoing (mismatch).
         Integer j → phase = +1."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
@@ -221,12 +244,14 @@ class TestComputeConjugatePhase:
         # edges 0 and 1 both out → conj: in, in → both mismatch canonical-conj (out, out)
         # j=1/2 for both  →  (-1)^1 * (-1)^1 = +1
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
@@ -238,12 +263,14 @@ class TestComputeConjugatePhase:
         # edge 1: conj in vs canonical-conj out, j=1  → +1
         # edge 2: conj in vs canonical-conj in          → no contribution
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j1),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == -1.0
 
@@ -252,12 +279,14 @@ class TestComputeConjugatePhase:
         Conj = in, in, out → all mismatch canonical-conj (out, out, in).
         Phase = product of (-1)^{2j_i} for all edges."""
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         expected = (
             yuzuha.fs_phase_for_spin(j_half)
@@ -272,42 +301,52 @@ class TestComputeConjugatePhase:
         Each mismatches canonical-conj (out, out, out, in).
         Phase = (-1)^4 = +1."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         phase, _ = yuzuha.compute_conjugate(spec)
         assert phase == 1.0
 
     def test_phase_is_plus_or_minus_one(self):
         """phase must always be exactly +1.0 or -1.0."""
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        j2     = yuzuha.Spin(4)
+        j1 = yuzuha.Spin(2)
+        j2 = yuzuha.Spin(4)
         specs = [
-            yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.incoming(j1),
-                yuzuha.Edge.outgoing(j2),
-            ]),
-            yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ]),
-            yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.outgoing(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j1),
-            ]),
-            yuzuha.CGSpec.from_edges([
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.incoming(j_half),
-                yuzuha.Edge.outgoing(j_half),
-            ]),
+            yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.incoming(j1),
+                    yuzuha.Edge.outgoing(j2),
+                ]
+            ),
+            yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            ),
+            yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.outgoing(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j1),
+                ]
+            ),
+            yuzuha.CGSpec.from_edges(
+                [
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.incoming(j_half),
+                    yuzuha.Edge.outgoing(j_half),
+                ]
+            ),
         ]
         for spec in specs:
             phase, _ = yuzuha.compute_conjugate(spec)
@@ -320,15 +359,17 @@ class TestComputeConjugatePhase:
         the two passes accumulates (-1)^{2j}, and valid CGSpecs have an even number
         of half-integer edges so the product is +1."""
         j_half = yuzuha.Spin(1)
-        j1     = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        j1 = yuzuha.Spin(2)
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         phase1, conj1 = yuzuha.compute_conjugate(spec)
         phase2, conj2 = yuzuha.compute_conjugate(conj1)
-        for orig, final in zip(spec.edges, conj2.edges):
+        for orig, final in zip(spec.edges, conj2.edges, strict=True):
             assert orig.dir == final.dir, "Double conjugate should restore original directions"
         assert phase1 * phase2 == 1.0, "Double-conjugate phases must cancel to +1"
 
@@ -337,12 +378,13 @@ class TestComputeConjugatePhase:
 #  Test conjugate orthogonality
 # ===========================================================================
 
+
 class TestConjugateOrthogonality:
     """Test that conj(A) contracted with A gives identity.
 
     For a CGSpec ``spec``, ``compute_conjugate`` yields ``(fs_phase, spec_conj)``
     where ``spec_conj`` has all directions flipped and ``fs_phase`` accounts for
-    the FS phase correction.  Scaling the conjugate basis by ``fs_phase`` and
+    the FS phase correction. Scaling the conjugate basis by ``fs_phase`` and
     computing the cross-Gram matrix must recover the identity:
 
         (fs_phase * B_conj)^T @ B  =  I
@@ -360,14 +402,14 @@ class TestConjugateOrthogonality:
         """
         fs_phase, spec_conj = yuzuha.compute_conjugate(spec)
 
-        basis      = yuzuha.canonical_basis(spec)
+        basis = yuzuha.canonical_basis(spec)
         basis_conj = yuzuha.canonical_basis(spec_conj)
         om_dim = spec.om_dimension()
 
         assert spec_conj.om_dimension() == om_dim
 
-        physical_dim = np.prod(basis.shape[:-1])
-        basis_matrix      = basis.reshape(physical_dim, om_dim)
+        physical_dim = int(np.prod(basis.shape[:-1]))
+        basis_matrix = basis.reshape(physical_dim, om_dim)
         basis_conj_matrix = basis_conj.reshape(physical_dim, om_dim)
 
         # Apply FS phase to the conjugate basis before computing the cross-Gram.
@@ -382,28 +424,34 @@ class TestConjugateOrthogonality:
     def test_cross_orthonormality_two_edge_j_half(self):
         """2-edge j=1/2: [in, out]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_two_edge_j1(self):
         """2-edge j=1: [in, out]."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_two_edge_j3_half(self):
         """2-edge j=3/2: [in, out]."""
         j3_half = yuzuha.Spin(3)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.outgoing(j3_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.outgoing(j3_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -414,54 +462,64 @@ class TestConjugateOrthogonality:
         """3-edge: [in(j=1/2), in(j=1/2), out(j=0)] — two j=1/2 to singlet."""
         j_half = yuzuha.Spin(1)
         j0 = yuzuha.Spin(0)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j0),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j0),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j1_three_edges(self):
         """3-edge: [in(j=1), in(j=1), out(j=1)] canonical."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j3_half_three_edges(self):
         """3-edge: [in(j=3/2), in(j=3/2), out(j=1)]."""
         j3_half = yuzuha.Spin(3)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_j1_three_edges(self):
         """3-edge mixed: [in(j=1/2), in(j=1/2), out(j=1)]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_j1_three_edges_j_half_out(self):
         """3-edge mixed: [in(j=1), in(j=1/2), out(j=1/2)]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -472,33 +530,39 @@ class TestConjugateOrthogonality:
         """3-edge [j=1/2, j=1/2, j=1]: all-incoming."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_three_edges_first_out(self):
         """3-edge [j=1/2, j=1/2, j=1]: [out, in, in]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_three_edges_middle_out(self):
         """3-edge [j=1/2, j=1/2, j=1]: [in, out, in]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -508,45 +572,53 @@ class TestConjugateOrthogonality:
     def test_cross_orthonormality_inverted_directions(self):
         """4× j=1/2: all-incoming."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j1_four_edges(self):
         """4× j=1: all-incoming."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j3_half_four_edges(self):
         """4× j=3/2: all-incoming."""
         j3_half = yuzuha.Spin(3)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.incoming(j3_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.incoming(j3_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j2_four_edges(self):
         """4× j=2: all-incoming."""
         j2 = yuzuha.Spin(4)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j2),
-            yuzuha.Edge.incoming(j2),
-            yuzuha.Edge.incoming(j2),
-            yuzuha.Edge.incoming(j2),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j2),
+                yuzuha.Edge.incoming(j2),
+                yuzuha.Edge.incoming(j2),
+                yuzuha.Edge.incoming(j2),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -556,90 +628,106 @@ class TestConjugateOrthogonality:
     def test_cross_orthonormality_j_half_four_last_out(self):
         """4× j=1/2: [in, in, in, out] canonical."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_four_first_out(self):
         """4× j=1/2: [out, in, in, in]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_four_second_out(self):
         """4× j=1/2: [in, out, in, in]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_four_third_out(self):
         """4× j=1/2: [in, in, out, in]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_four_alternating(self):
         """4× j=1/2: [in, out, in, out]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_four_all_out(self):
         """4× j=1/2: all-outgoing."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j3_half_four_mixed_dir(self):
         """4× j=3/2: [in, out, in, out]."""
         j3_half = yuzuha.Spin(3)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.outgoing(j3_half),
-            yuzuha.Edge.incoming(j3_half),
-            yuzuha.Edge.outgoing(j3_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.outgoing(j3_half),
+                yuzuha.Edge.incoming(j3_half),
+                yuzuha.Edge.outgoing(j3_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_j1_four_mixed_dir(self):
         """4-edge mixed spins j=1/2, j=1: [in, out, in, out]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -650,39 +738,45 @@ class TestConjugateOrthogonality:
         """5-edge: 4× j=1/2 + 1× j=1, all-incoming."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_six_edges(self):
         """6× j=1/2: all-incoming."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_five_edges_mixed_dir(self):
         """5-edge (4× j=1/2 + 1× j=1) with mixed directions."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -692,27 +786,31 @@ class TestConjugateOrthogonality:
     def test_cross_orthonormality_j_half_six_edges_alternating(self):
         """6× j=1/2: [in, out, in, out, in, out]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_six_edges_last_out(self):
         """6× j=1/2: first five in, last out."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     # ------------------------------------------------------------------
@@ -731,62 +829,65 @@ class TestConjugateOrthogonality:
     def test_cross_orthonormality_j_half_eight_edges(self):
         """8× j=1/2: all-incoming."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges(
-            [yuzuha.Edge.incoming(j_half)] * 8
-        )
+        spec = yuzuha.CGSpec.from_edges([yuzuha.Edge.incoming(j_half)] * 8)
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j_half_eight_edges_alternating(self):
         """8× j=1/2: [in, out, in, out, in, out, in, out]."""
         j_half = yuzuha.Spin(1)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_j1_eight_edges(self):
         """8× j=1: all-incoming."""
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges(
-            [yuzuha.Edge.incoming(j1)] * 8
-        )
+        spec = yuzuha.CGSpec.from_edges([yuzuha.Edge.incoming(j1)] * 8)
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_mixed_spins(self):
         """4-edge mixed j=1/2 and j=1: [in, in, in, in]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
     def test_cross_orthonormality_mixed_directions(self):
         """4-edge mixed spins and directions: [in(j=1/2), in(j=1/2), out(j=1), in(j=1)]."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-            yuzuha.Edge.incoming(j1),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+                yuzuha.Edge.incoming(j1),
+            ]
+        )
         self._assert_cross_gram_is_identity(spec)
 
 
 # ===========================================================================
 #  Stress tests for conjugate orthogonality
 # ===========================================================================
+
 
 class TestConjugateOrthogonalityStress:
     """Stress tests for conjugate cross-Gram orthogonality.
@@ -798,7 +899,7 @@ class TestConjugateOrthogonalityStress:
 
     A spin configuration (2j_1, ..., 2j_n) is valid when:
       1. Even number of half-integer spins (even count of odd 2j values).
-      2. Largest spin ≤ sum of all others (generalised triangle condition).
+      2. Largest spin ≤ sum of all others (generalized triangle condition).
     Configurations with om_dimension == 0 are skipped at runtime.
     """
 
@@ -806,14 +907,14 @@ class TestConjugateOrthogonalityStress:
         """Assert that (fs_phase * B_conj)^T @ B equals I."""
         fs_phase, spec_conj = yuzuha.compute_conjugate(spec)
 
-        basis      = yuzuha.canonical_basis(spec)
+        basis = yuzuha.canonical_basis(spec)
         basis_conj = yuzuha.canonical_basis(spec_conj)
         om_dim = spec.om_dimension()
 
         assert spec_conj.om_dimension() == om_dim
 
-        physical_dim = np.prod(basis.shape[:-1])
-        basis_matrix      = basis.reshape(physical_dim, om_dim)
+        physical_dim = int(np.prod(basis.shape[:-1]))
+        basis_matrix = basis.reshape(physical_dim, om_dim)
         basis_conj_matrix = basis_conj.reshape(physical_dim, om_dim)
 
         cross_gram = (fs_phase * basis_conj_matrix).T @ basis_matrix

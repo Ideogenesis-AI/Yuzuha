@@ -204,14 +204,27 @@ impl Direction {
     }
 
     /// Create from sign value
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `sign` is neither `+1` nor `-1`.
     pub fn from_sign(sign: i32) -> Result<Self> {
         match sign {
             1 => Ok(Direction::Incoming),
             -1 => Ok(Direction::Outgoing),
             _ => Err(YuzuhaError::InvalidCGTSpec(format!(
-                "Invalid direction sign: {}",
-                sign
+                "Invalid direction sign: {sign}"
             ))),
+        }
+    }
+
+    /// Canonical arrow direction for `axis` in a `num_edges`-edge tensor:
+    /// the first `num_edges - 1` edges are incoming, and the last is outgoing.
+    #[inline]
+    pub(crate) fn canonical(axis: usize, num_edges: usize) -> Self {
+        if axis + 1 < num_edges {
+            Direction::Incoming
+        } else {
+            Direction::Outgoing
         }
     }
 }
@@ -228,7 +241,7 @@ impl fmt::Display for Direction {
 /// Edge of a tensor in the category-theoretic sense
 ///
 /// Each edge has a spin quantum number and arrow direction.
-/// Edges are identified by their position/index in the edge list.
+/// Edges are identified by their axis position in the edge list.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Edge {
     /// Spin quantum number (doubled)
@@ -298,6 +311,10 @@ impl CGSpec {
     /// # Arguments
     /// * `edges` - External edges in fusion order
     /// * `alphas` - All valid OM configurations
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if any entry in `alphas` does not
+    /// have length `edges.len() - 2` (or `0` when `edges.len() < 3`).
     pub fn new(edges: Vec<Edge>, alphas: Vec<Vec<Spin>>) -> Result<Self> {
         let n = edges.len();
         let expected_alpha_len = if n >= 3 { n - 2 } else { 0 };
@@ -313,10 +330,7 @@ impl CGSpec {
             }
         }
 
-        Ok(CGSpec {
-            edges,
-            alphas,
-        })
+        Ok(CGSpec { edges, alphas })
     }
 
     /// Create from edges, automatically enumerating all valid OM configurations
@@ -333,22 +347,17 @@ impl CGSpec {
     pub fn from_edges(edges: Vec<Edge>) -> Result<Self> {
         let j_list: Vec<Spin> = edges.iter().map(|e| e.j).collect();
         let alphas = crate::builders::om_basis::enumerate_alpha(&j_list);
-        
+
         if alphas.is_empty() {
-            return Err(YuzuhaError::InvalidCGTSpec(
-                format!(
-                    "Edge spins {:?} do not satisfy SU(2) angular momentum conservation. \
+            return Err(YuzuhaError::InvalidCGTSpec(format!(
+                "Edge spins {:?} do not satisfy SU(2) angular momentum conservation. \
                      Cannot construct valid fusion tree coupling to j=0. \
                      Common causes: an odd number of half-integer spins or incompatible spin values.",
-                    j_list.iter().map(|j| format!("j={}", j)).collect::<Vec<_>>()
-                )
-            ));
+                j_list.iter().map(|j| format!("j={j}")).collect::<Vec<_>>()
+            )));
         }
-        
-        Ok(CGSpec {
-            edges,
-            alphas,
-        })
+
+        Ok(CGSpec { edges, alphas })
     }
 
     /// Get the number of external edges
@@ -357,7 +366,7 @@ impl CGSpec {
         self.edges.len()
     }
 
-    /// Get the orthonormal multiplicity dimension (number of valid OM configurations)
+    /// Get the outer multiplicity dimension (number of valid OM configurations)
     #[inline]
     pub fn om_dimension(&self) -> usize {
         self.alphas.len()
@@ -365,19 +374,20 @@ impl CGSpec {
 
     /// Get the full tensor shape: [external_dims..., om_dim]
     pub fn shape(&self) -> Vec<usize> {
-        let mut shape: Vec<usize> = self.edges.iter()
-            .map(|e| e.dimension())
-            .collect();
+        let mut shape: Vec<usize> = self.edges.iter().map(|e| e.dimension()).collect();
         shape.push(self.om_dimension());
         shape
     }
 
-    /// Get the spin of a specific edge by index
-    pub fn edge_spin_at(&self, idx: usize) -> Result<Spin> {
+    /// Get the spin of the edge at the given axis
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if `axis >= self.num_external()`.
+    pub fn edge_spin_at(&self, axis: usize) -> Result<Spin> {
         self.edges
-            .get(idx)
+            .get(axis)
             .map(|edge| edge.j)
-            .ok_or_else(|| YuzuhaError::IndexOutOfBounds(idx, self.edges.len()))
+            .ok_or(YuzuhaError::IndexOutOfBounds(axis, self.edges.len()))
     }
 
     /// Return a new CGSpec with the edge directions at the given axes flipped.
@@ -386,10 +396,10 @@ impl CGSpec {
     /// only on spin values, not directions.
     ///
     /// # Arguments
-    /// * `axes` - Indices of edges whose direction should be flipped.
+    /// * `axes` - Axes of edges whose direction should be flipped.
     ///
     /// # Errors
-    /// Returns an error if any axis index is out of bounds.
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if any axis is out of bounds.
     pub fn with_inverted_axes(&self, axes: &[usize]) -> Result<Self> {
         let n = self.edges.len();
         for &ax in axes {
@@ -398,12 +408,20 @@ impl CGSpec {
             }
         }
         let flip_set: std::collections::HashSet<usize> = axes.iter().copied().collect();
-        let new_edges = self.edges.iter().enumerate().map(|(i, e)| {
-            if flip_set.contains(&i) { e.with_flipped_direction() } else { e.clone() }
-        }).collect();
+        let new_edges = self
+            .edges
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                if flip_set.contains(&i) {
+                    e.with_flipped_direction()
+                } else {
+                    e.clone()
+                }
+            })
+            .collect();
         CGSpec::new(new_edges, self.alphas.clone())
     }
-
 }
 
 /// Clebsch-Gordan (CG) Tensor
@@ -434,11 +452,11 @@ impl CGTensor {
     pub fn new(spec: CGSpec, data: ndarray::ArrayD<f64>) -> Result<Self> {
         let expected_shape = spec.shape();
         let actual_shape = data.shape();
-        
+
         if expected_shape.as_slice() != actual_shape {
             return Err(YuzuhaError::DimensionMismatch {
-                expected: format!("{:?}", expected_shape),
-                actual: format!("{:?}", actual_shape),
+                expected: format!("{expected_shape:?}"),
+                actual: format!("{actual_shape:?}"),
             });
         }
 
@@ -460,45 +478,50 @@ impl CGTensor {
     /// Get a view of data for a specific OM configuration
     ///
     /// Returns a view of shape [external_dims...]
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `om_idx >= self.om_dimension()`.
     pub fn om_slice(&self, om_idx: usize) -> Result<ndarray::ArrayViewD<'_, f64>> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
-                "OM index {} out of range (max {})",
+                "OM index {} out of range (OM dimension: {})",
                 om_idx,
-                self.om_dimension() - 1
+                self.om_dimension()
             )));
         }
 
-        let n_external = self.num_external();
-        let mut slice_info = vec![ndarray::SliceInfoElem::Slice {
-            start: 0,
-            end: None,
-            step: 1,
-        }; n_external];
-        slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
-
-        Ok(self.data.slice(ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap()))
+        Ok(self
+            .data
+            .index_axis(ndarray::Axis(self.num_external()), om_idx))
     }
 
     /// Set data for a specific OM configuration
-    pub fn set_om_slice(&mut self, om_idx: usize, slice_data: ndarray::ArrayViewD<f64>) -> Result<()> {
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if `om_idx >= self.om_dimension()`,
+    /// or [`YuzuhaError::DimensionMismatch`] if `slice_data` does not match the
+    /// tensor's external edge dimensions.
+    pub fn set_om_slice(
+        &mut self,
+        om_idx: usize,
+        slice_data: ndarray::ArrayViewD<f64>,
+    ) -> Result<()> {
         if om_idx >= self.om_dimension() {
             return Err(YuzuhaError::InvalidCGTSpec(format!(
-                "OM index {} out of range (max {})",
+                "OM index {} out of range (OM dimension: {})",
                 om_idx,
-                self.om_dimension() - 1
+                self.om_dimension()
             )));
         }
 
         let n_external = self.num_external();
-        let mut slice_info = vec![ndarray::SliceInfoElem::Slice {
-            start: 0,
-            end: None,
-            step: 1,
-        }; n_external];
-        slice_info.push(ndarray::SliceInfoElem::Index(om_idx as isize));
-
-        let mut view = self.data.slice_mut(ndarray::SliceInfo::<_, ndarray::IxDyn, ndarray::IxDyn>::try_from(slice_info).unwrap());
+        let mut view = self.data.index_axis_mut(ndarray::Axis(n_external), om_idx);
+        if slice_data.shape() != view.shape() {
+            return Err(YuzuhaError::DimensionMismatch {
+                expected: format!("{:?}", view.shape()),
+                actual: format!("{:?}", slice_data.shape()),
+            });
+        }
         view.assign(&slice_data);
 
         Ok(())
@@ -514,6 +537,10 @@ impl CGTensor {
     ///
     /// # Returns
     /// CGTensor containing the canonical basis data
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if the edges cannot couple to
+    /// total spin zero or if fewer than two edges are provided.
     pub fn canonical_basis_from_edges(edges: Vec<Edge>) -> Result<Self> {
         let spec = CGSpec::from_edges(edges)?;
         let data = crate::builders::builders::build_canonical_basis_data(&spec)?;
@@ -529,6 +556,10 @@ impl CGTensor {
     ///
     /// # Returns
     /// CGTensor containing the canonical basis data
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::InvalidCGTSpec`] if the canonical basis cannot be
+    /// built for `spec` (e.g. fewer than two external edges).
     pub fn canonical_basis_from_spec(spec: CGSpec) -> Result<Self> {
         let data = crate::builders::builders::build_canonical_basis_data(&spec)?;
         Ok(CGTensor { spec, data })
@@ -558,9 +589,9 @@ impl CGTensor {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Contraction {
-    /// Edge indices from tensor A to contract
+    /// Axes from tensor A to contract
     pub axes_a: Vec<usize>,
-    /// Edge indices from tensor B to contract (must have same length as axes_a)
+    /// Axes from tensor B to contract (must have same length as axes_a)
     pub axes_b: Vec<usize>,
 }
 
@@ -568,8 +599,8 @@ impl Contraction {
     /// Create a new contraction specification (numpy tensordot style)
     ///
     /// # Arguments
-    /// * `axes_a` - Edge indices from tensor A
-    /// * `axes_b` - Edge indices from tensor B
+    /// * `axes_a` - Axes from tensor A
+    /// * `axes_b` - Axes from tensor B
     ///
     /// # Panics
     /// Panics if the two arrays have different lengths.
@@ -606,16 +637,55 @@ impl Contraction {
     }
 
     /// Validate that the contraction is compatible with two CG specs
+    ///
+    /// # Errors
+    /// Returns [`YuzuhaError::IndexOutOfBounds`] if any axis is out of range for
+    /// its spec, [`YuzuhaError::IncompatibleEdges`] if a paired edge has
+    /// mismatched spins, or [`YuzuhaError::InvalidContraction`] if `axes_a` and
+    /// `axes_b` differ in length, contain duplicate axes, or pair edges with the
+    /// same direction.
     pub fn validate(&self, spec_a: &CGSpec, spec_b: &CGSpec) -> Result<()> {
-        for (&idx_a, &idx_b) in self.axes_a.iter().zip(self.axes_b.iter()) {
-            let spin_a = spec_a.edge_spin_at(idx_a)?;
-            let spin_b = spec_b.edge_spin_at(idx_b)?;
+        if self.axes_a.len() != self.axes_b.len() {
+            return Err(YuzuhaError::InvalidContraction(format!(
+                "Contraction axes must have same length: got {} and {}",
+                self.axes_a.len(),
+                self.axes_b.len()
+            )));
+        }
 
-            if spin_a != spin_b {
+        for (pos, (&axis_a, &axis_b)) in self.axes_a.iter().zip(self.axes_b.iter()).enumerate() {
+            let edge_a = spec_a
+                .edges
+                .get(axis_a)
+                .ok_or(YuzuhaError::IndexOutOfBounds(axis_a, spec_a.edges.len()))?;
+            let edge_b = spec_b
+                .edges
+                .get(axis_b)
+                .ok_or(YuzuhaError::IndexOutOfBounds(axis_b, spec_b.edges.len()))?;
+
+            if self.axes_a[..pos].contains(&axis_a) {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Duplicate axis {axis_a} in axes_a"
+                )));
+            }
+            if self.axes_b[..pos].contains(&axis_b) {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Duplicate axis {axis_b} in axes_b"
+                )));
+            }
+
+            if edge_a.j != edge_b.j {
                 return Err(YuzuhaError::IncompatibleEdges(
-                    spin_a.twice(),
-                    spin_b.twice(),
+                    edge_a.j.twice(),
+                    edge_b.j.twice(),
                 ));
+            }
+
+            if edge_a.dir == edge_b.dir {
+                return Err(YuzuhaError::InvalidContraction(format!(
+                    "Contracted edges at axes ({axis_a}, {axis_b}) have the same direction ({})",
+                    edge_a.dir
+                )));
             }
         }
         Ok(())
@@ -805,11 +875,7 @@ mod tests {
         let j2 = Spin::new(2).unwrap();
         let j3 = Spin::new(2).unwrap();
 
-        let edges = vec![
-            Edge::incoming(j1),
-            Edge::incoming(j2),
-            Edge::outgoing(j3),
-        ];
+        let edges = vec![Edge::incoming(j1), Edge::incoming(j2), Edge::outgoing(j3)];
 
         // For 3 edges, need 1 internal spin per alpha
         let j12 = Spin::new(2).unwrap();
@@ -958,7 +1024,8 @@ mod tests {
 
         // Write a distinct constant into each OM slice, then read it back.
         for om_idx in 0..om_dim {
-            let filled = ndarray::ArrayD::from_elem(ndarray::IxDyn(&[2, 2, 2, 2]), om_idx as f64 + 1.0);
+            let filled =
+                ndarray::ArrayD::from_elem(ndarray::IxDyn(&[2, 2, 2, 2]), om_idx as f64 + 1.0);
             tensor.set_om_slice(om_idx, filled.view()).unwrap();
         }
 
@@ -983,6 +1050,25 @@ mod tests {
         let data = ndarray::ArrayD::zeros(ndarray::IxDyn(&[2, 2, 2, 2]));
         assert!(matches!(
             tensor.set_om_slice(om_dim, data.view()).unwrap_err(),
+            YuzuhaError::InvalidCGTSpec(_)
+        ));
+
+        // Wrong slice shape surfaces as DimensionMismatch instead of panicking.
+        let wrong_shape = ndarray::ArrayD::zeros(ndarray::IxDyn(&[2, 2, 4]));
+        assert!(matches!(
+            tensor.set_om_slice(0, wrong_shape.view()).unwrap_err(),
+            YuzuhaError::DimensionMismatch { .. }
+        ));
+
+        // An empty OM dimension must return an error rather than underflow.
+        let empty_spec = CGSpec::new(four_half_spec().edges, vec![]).unwrap();
+        let mut empty_tensor = CGTensor::zeros(empty_spec);
+        assert!(matches!(
+            empty_tensor.om_slice(0).unwrap_err(),
+            YuzuhaError::InvalidCGTSpec(_)
+        ));
+        assert!(matches!(
+            empty_tensor.set_om_slice(0, data.view()).unwrap_err(),
             YuzuhaError::InvalidCGTSpec(_)
         ));
     }
@@ -1060,15 +1146,49 @@ mod tests {
         .unwrap();
 
         // Edge 2 of A (j=1) matches edge 0 of B (j=1).
-        assert!(Contraction::new(&[2], &[0]).validate(&spec_a, &spec_b).is_ok());
+        assert!(
+            Contraction::new(&[2], &[0])
+                .validate(&spec_a, &spec_b)
+                .is_ok()
+        );
         assert!(Contraction::empty().validate(&spec_a, &spec_b).is_ok());
 
         // Edge 0 of A is j=1/2 while edge 0 of B is j=1.
-        let err = Contraction::new(&[0], &[0]).validate(&spec_a, &spec_b).unwrap_err();
+        let err = Contraction::new(&[0], &[0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
         assert!(matches!(err, YuzuhaError::IncompatibleEdges(1, 2)));
 
         // An out-of-range axis surfaces through edge_spin_at.
-        let err = Contraction::new(&[9], &[0]).validate(&spec_a, &spec_b).unwrap_err();
+        let err = Contraction::new(&[9], &[0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
         assert!(matches!(err, YuzuhaError::IndexOutOfBounds(9, 3)));
+
+        // Contracting two edges with the same direction is rejected.
+        let err = Contraction::new(&[0], &[1])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        // Duplicate axes in axes_a or axes_b are rejected.
+        let err = Contraction::new(&[2, 2], &[0, 0])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        let err = Contraction::new(&[0, 1], &[2, 2])
+            .validate(&spec_a, &spec_b)
+            .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
+
+        // Mismatched lengths constructed directly via pub fields are rejected.
+        let err = Contraction {
+            axes_a: vec![2, 0],
+            axes_b: vec![0],
+        }
+        .validate(&spec_a, &spec_b)
+        .unwrap_err();
+        assert!(matches!(err, YuzuhaError::InvalidContraction(_)));
     }
 }

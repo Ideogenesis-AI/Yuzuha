@@ -22,24 +22,26 @@
 
 use std::path::PathBuf;
 
+use numpy::{
+    PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArrayDyn,
+};
+use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::exceptions::{PyValueError, PyRuntimeError};
 use pyo3::types::PyDict;
-use numpy::{PyArray2, PyArray3, PyArrayDyn, PyReadonlyArray2, PyReadonlyArray3};
 
-use crate::core::{Spin as RustSpin, Edge as RustEdge, CGSpec as RustCGSpec, 
-                   Contraction as RustContraction, Direction};
-use crate::builders::{compute_xsymbol as rust_compute_xsymbol, 
-                      compute_rsymbol as rust_compute_rsymbol,
-                      fetch_xsymbol as rust_fetch_xsymbol,
-                      fetch_rsymbol as rust_fetch_rsymbol,
-                      build_canonical_basis_data as rust_build_canonical_basis_data,
-                      RSymbol, XSymbol};
 use crate::builders::dualize::{
-    fs_phase_for_spin as rust_fs_phase_for_spin,
-    compute_conjugate as rust_compute_conjugate,
+    compute_conjugate as rust_compute_conjugate, fs_phase_for_spin as rust_fs_phase_for_spin,
+};
+use crate::builders::{
+    RSymbol, XSymbol, build_canonical_basis_data as rust_build_canonical_basis_data,
+    compute_rsymbol as rust_compute_rsymbol, compute_xsymbol as rust_compute_xsymbol,
+    fetch_rsymbol as rust_fetch_rsymbol, fetch_xsymbol as rust_fetch_xsymbol,
 };
 use crate::cache;
+use crate::core::{
+    CGSpec as RustCGSpec, Contraction as RustContraction, Direction, Edge as RustEdge,
+    Spin as RustSpin,
+};
 use crate::database::{self, StartupConfig, StartupEvent};
 use crate::error::YuzuhaError;
 
@@ -48,29 +50,29 @@ impl From<YuzuhaError> for PyErr {
     fn from(err: YuzuhaError) -> PyErr {
         match err {
             YuzuhaError::InvalidSpin(j) => {
-                PyValueError::new_err(format!("Invalid spin value: {}", j))
+                PyValueError::new_err(format!("Invalid spin value: {j}"))
             }
             YuzuhaError::InvalidMagneticNumber { m, j } => {
-                PyValueError::new_err(format!(
-                    "Invalid magnetic number {} for spin {}", m, j
-                ))
+                PyValueError::new_err(format!("Invalid magnetic number {m} for spin {j}"))
             }
             YuzuhaError::InvalidCGTSpec(msg) => {
-                PyValueError::new_err(format!("Invalid CGSpec: {}", msg))
+                PyValueError::new_err(format!("Invalid CGSpec: {msg}"))
             }
-            YuzuhaError::TriangleViolation(j1, j2, j3) => {
-                PyValueError::new_err(format!(
-                    "Triangle inequality violation: j1={}, j2={}, j3={}", j1, j2, j3
-                ))
-            }
+            YuzuhaError::TriangleViolation(j1, j2, j3) => PyValueError::new_err(format!(
+                "Triangle inequality violation: j1={j1}, j2={j2}, j3={j3}"
+            )),
             YuzuhaError::InvalidContraction(msg) => {
-                PyValueError::new_err(format!("Invalid contraction: {}", msg))
+                PyValueError::new_err(format!("Invalid contraction: {msg}"))
             }
-            YuzuhaError::CacheError(msg) => {
-                PyRuntimeError::new_err(format!("Cache error: {}", msg))
-            }
-            _ => {
-                PyRuntimeError::new_err(format!("Yuzuha error: {}", err))
+            YuzuhaError::IncompatibleEdges(j1, j2) => PyValueError::new_err(format!(
+                "Incompatible edge spins for contraction: J1={j1}, J2={j2}"
+            )),
+            YuzuhaError::IndexOutOfBounds(idx, len) => PyIndexError::new_err(format!(
+                "Edge axis {idx} out of bounds (number of edges: {len})"
+            )),
+            YuzuhaError::CacheError(msg) => PyRuntimeError::new_err(format!("Cache error: {msg}")),
+            YuzuhaError::EdgeNotFound(_) | YuzuhaError::DimensionMismatch { .. } => {
+                PyRuntimeError::new_err(format!("Yuzuha error: {err}"))
             }
         }
     }
@@ -219,7 +221,9 @@ impl PyDirection {
     ///     An incoming direction (sign = +1).
     #[staticmethod]
     fn incoming() -> Self {
-        PyDirection { inner: Direction::Incoming }
+        PyDirection {
+            inner: Direction::Incoming,
+        }
     }
 
     /// Create an outgoing Direction.
@@ -230,7 +234,9 @@ impl PyDirection {
     ///     An outgoing direction (sign = -1).
     #[staticmethod]
     fn outgoing() -> Self {
-        PyDirection { inner: Direction::Outgoing }
+        PyDirection {
+            inner: Direction::Outgoing,
+        }
     }
 
     /// Create a Direction from its sign value (+1 or -1).
@@ -273,7 +279,9 @@ impl PyDirection {
     /// Direction
     ///     The opposite direction.
     fn flip(&self) -> Self {
-        PyDirection { inner: self.inner.flip() }
+        PyDirection {
+            inner: self.inner.flip(),
+        }
     }
 
     /// Check if this direction is incoming.
@@ -316,7 +324,7 @@ impl PyDirection {
     }
 }
 
-/// Python wrapper for Edge (tensor index)
+/// Python wrapper for Edge (spin with direction)
 ///
 /// Represents a tensor edge with a spin quantum number and direction.
 ///
@@ -391,7 +399,9 @@ impl PyEdge {
     ///     The edge direction (incoming or outgoing).
     #[getter]
     fn dir(&self) -> PyDirection {
-        PyDirection { inner: self.inner.dir }
+        PyDirection {
+            inner: self.inner.dir,
+        }
     }
 
     /// Check if this edge is incoming.
@@ -443,8 +453,13 @@ impl PyEdge {
 /// Examples
 /// --------
 /// >>> import yuzuha
-/// >>> j = yuzuha.Spin(1)
-/// >>> edges = [yuzuha.Edge.incoming(j), yuzuha.Edge.incoming(j), yuzuha.Edge.outgoing(j)]
+/// >>> j_half = yuzuha.Spin(1)
+/// >>> j1 = yuzuha.Spin(2)
+/// >>> edges = [
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
 /// >>> spec = yuzuha.CGSpec.from_edges(edges)
 /// >>> print(spec.num_external())
 /// 3
@@ -510,7 +525,11 @@ impl PyCGSpec {
     ///     List of edges defining the tensor structure.
     #[getter]
     fn edges(&self) -> Vec<PyEdge> {
-        self.inner.edges.iter().map(|e| PyEdge { inner: e.clone() }).collect()
+        self.inner
+            .edges
+            .iter()
+            .map(|e| PyEdge { inner: e.clone() })
+            .collect()
     }
 
     /// Get the spin values (doubled) for all edges.
@@ -530,10 +549,14 @@ impl PyCGSpec {
     /// list[int]
     ///     List of directions: +1 for incoming, -1 for outgoing.
     fn get_directions(&self) -> Vec<i8> {
-        self.inner.edges.iter().map(|e| match e.dir {
-            Direction::Incoming => 1,
-            Direction::Outgoing => -1,
-        }).collect()
+        self.inner
+            .edges
+            .iter()
+            .map(|e| match e.dir {
+                Direction::Incoming => 1,
+                Direction::Outgoing => -1,
+            })
+            .collect()
     }
 
     /// Return a new CGSpec with the edge directions at the given axes flipped.
@@ -544,7 +567,7 @@ impl PyCGSpec {
     /// Parameters
     /// ----------
     /// axes : list[int]
-    ///     Indices of edges whose direction should be flipped.
+    ///     Axes of edges whose direction should be flipped.
     ///
     /// Returns
     /// -------
@@ -553,8 +576,8 @@ impl PyCGSpec {
     ///
     /// Raises
     /// ------
-    /// ValueError
-    ///     If any axis index is out of bounds.
+    /// IndexError
+    ///     If any axis is out of bounds.
     ///
     /// Examples
     /// --------
@@ -575,9 +598,11 @@ impl PyCGSpec {
     }
 
     fn __repr__(&self) -> String {
-        format!("CGSpec(num_external={}, om_dim={})", 
-                self.inner.num_external(), 
-                self.inner.om_dimension())
+        format!(
+            "CGSpec(num_external={}, om_dim={})",
+            self.inner.num_external(),
+            self.inner.om_dimension()
+        )
     }
 
     fn __eq__(&self, other: &PyCGSpec) -> bool {
@@ -618,19 +643,31 @@ impl PyContraction {
     /// Parameters
     /// ----------
     /// axes_a : list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     /// axes_b : list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     ///
     /// Returns
     /// -------
     /// Contraction
     ///     A new Contraction specification.
+    ///
+    /// Raises
+    /// ------
+    /// ValueError
+    ///     If ``axes_a`` and ``axes_b`` do not have the same length.
     #[new]
-    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> Self {
-        PyContraction {
-            inner: RustContraction::new(&axes_a, &axes_b),
+    fn new(axes_a: Vec<usize>, axes_b: Vec<usize>) -> PyResult<Self> {
+        if axes_a.len() != axes_b.len() {
+            return Err(PyValueError::new_err(format!(
+                "Contraction axes must have same length: got {} and {}",
+                axes_a.len(),
+                axes_b.len()
+            )));
         }
+        Ok(PyContraction {
+            inner: RustContraction::new(&axes_a, &axes_b),
+        })
     }
 
     /// Get the axes from the first tensor.
@@ -638,7 +675,7 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the first CGSpec.
+    ///     Axes of edges to contract from the first CGSpec.
     #[getter]
     fn axes_a(&self) -> Vec<usize> {
         self.inner.axes_a.clone()
@@ -649,16 +686,17 @@ impl PyContraction {
     /// Returns
     /// -------
     /// list[int]
-    ///     Indices of edges to contract from the second CGSpec.
+    ///     Axes of edges to contract from the second CGSpec.
     #[getter]
     fn axes_b(&self) -> Vec<usize> {
         self.inner.axes_b.clone()
     }
 
     fn __repr__(&self) -> String {
-        format!("Contraction(axes_a={:?}, axes_b={:?})", 
-                self.inner.axes_a, 
-                self.inner.axes_b)
+        format!(
+            "Contraction(axes_a={:?}, axes_b={:?})",
+            self.inner.axes_a, self.inner.axes_b
+        )
     }
 
     fn __eq__(&self, other: &PyContraction) -> bool {
@@ -701,10 +739,11 @@ impl PyContraction {
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -731,17 +770,13 @@ fn compute_xsymbol<'py>(
     spec_b: &PyCGSpec,
     contraction: &PyContraction,
 ) -> PyResult<(Bound<'py, PyArray3<f64>>, PyCGSpec)> {
-    let (a, b, c) = (spec_a.inner.clone(), spec_b.inner.clone(), contraction.inner.clone());
-    let result = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
-}
-
-fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
-    (PyArray3::from_owned_array(py, x.data), PyCGSpec { inner: x.spec_c })
-}
-
-fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
-    (PyArray2::from_owned_array(py, r.data), PyCGSpec { inner: r.spec_permuted })
+    let (a, b, c) = (
+        spec_a.inner.clone(),
+        spec_b.inner.clone(),
+        contraction.inner.clone(),
+    );
+    let xsymbol = py.detach(move || rust_compute_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute X-symbol for tensor network contraction, with caching.
@@ -767,10 +802,11 @@ fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGS
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any contraction axis is out of bounds.
 /// ValueError
-///     If the contraction specification is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the contraction is invalid (incompatible spins, same-direction
+///     edges, or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -797,9 +833,13 @@ fn fetch_xsymbol<'py>(
     spec_b: &PyCGSpec,
     contraction: &PyContraction,
 ) -> PyResult<(Bound<'py, PyArray3<f64>>, PyCGSpec)> {
-    let (a, b, c) = (spec_a.inner.clone(), spec_b.inner.clone(), contraction.inner.clone());
-    let result = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
-    Ok(xsymbol_to_py(py, result))
+    let (a, b, c) = (
+        spec_a.inner.clone(),
+        spec_b.inner.clone(),
+        contraction.inner.clone(),
+    );
+    let xsymbol = py.detach(move || rust_fetch_xsymbol(&a, &b, &c))?;
+    Ok(xsymbol_to_py(py, xsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation, with caching.
@@ -814,8 +854,8 @@ fn fetch_xsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -824,10 +864,10 @@ fn fetch_xsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -844,8 +884,8 @@ fn fetch_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_fetch_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute R-symbol for tensor edge permutation.
@@ -859,8 +899,8 @@ fn fetch_rsymbol<'py>(
 /// spec : CGSpec
 ///     The CGSpec to permute.
 /// permutation : list[int]
-///     Permutation of external edge indices. Must be a valid permutation
-///     (each index from 0 to num_external-1 appears exactly once).
+///     Permutation of external axes. Must be a valid permutation
+///     (each axis from 0 to num_external-1 appears exactly once).
 ///
 /// Returns
 /// -------
@@ -871,10 +911,10 @@ fn fetch_rsymbol<'py>(
 ///
 /// Raises
 /// ------
+/// IndexError
+///     If any permutation axis is out of bounds.
 /// ValueError
-///     If the permutation is invalid.
-/// RuntimeError
-///     If computation fails.
+///     If the permutation is invalid (wrong length or duplicate axes).
 ///
 /// Examples
 /// --------
@@ -898,8 +938,8 @@ fn compute_rsymbol<'py>(
     permutation: Vec<usize>,
 ) -> PyResult<(Bound<'py, PyArray2<f64>>, PyCGSpec)> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
-    Ok(rsymbol_to_py(py, result))
+    let rsymbol = py.detach(move || rust_compute_rsymbol(&s, &permutation))?;
+    Ok(rsymbol_to_py(py, rsymbol))
 }
 
 /// Compute canonical basis data for a coupled gauge tree.
@@ -919,17 +959,14 @@ fn compute_rsymbol<'py>(
 /// Returns
 /// -------
 /// numpy.ndarray
-///     The canonical basis transformation matrix. Shape depends on the CGSpec:
-///     - For n external edges with spins j_i, shape is [d_1, d_2, ..., d_n, om_dim]
-///       where d_i = 2*j_i + 1 is the dimension of the i-th edge, and om_dim
-///       is the outer multiplicity dimension.
+///     Real array of shape ``(d_0, d_1, ..., d_{n-1}, om_dim)`` and dtype
+///     ``float64``, where ``d_i = 2*j_i + 1`` is the dimension of the i-th
+///     edge and ``om_dim`` is the outer multiplicity dimension.
 ///
 /// Raises
 /// ------
 /// ValueError
 ///     If the CGSpec has fewer than 2 external edges.
-/// RuntimeError
-///     If computation fails.
 ///
 /// Examples
 /// --------
@@ -938,19 +975,17 @@ fn compute_rsymbol<'py>(
 /// >>> spec = yuzuha.CGSpec.from_edges([
 /// ...     yuzuha.Edge.incoming(j_half),
 /// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.incoming(j_half)
+/// ...     yuzuha.Edge.incoming(j_half),
+/// ...     yuzuha.Edge.incoming(j_half),
 /// ... ])
 /// >>> basis = yuzuha.canonical_basis(spec)
 /// >>> print(basis.shape)
-/// (2, 2, 2, 2)
+/// (2, 2, 2, 2, 2)
 #[pyfunction]
-fn canonical_basis<'py>(
-    py: Python<'py>,
-    spec: &PyCGSpec,
-) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
+fn canonical_basis<'py>(py: Python<'py>, spec: &PyCGSpec) -> PyResult<Bound<'py, PyArrayDyn<f64>>> {
     let s = spec.inner.clone();
-    let result = py.detach(move || rust_build_canonical_basis_data(&s))?;
-    Ok(PyArrayDyn::from_owned_array(py, result))
+    let basis = py.detach(move || rust_build_canonical_basis_data(&s))?;
+    Ok(PyArrayDyn::from_owned_array(py, basis))
 }
 
 /// Return the Frobenius-Schur phase ``(-1)^{2j}`` for a single spin.
@@ -1057,14 +1092,6 @@ fn clear_symbol_caches() -> PyResult<()> {
     Ok(cache::clear_symbol_caches()?)
 }
 
-fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
-    let dict = PyDict::new(py);
-    dict.set_item("size", stats.size)?;
-    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
-    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
-    Ok(dict)
-}
-
 /// Return statistics for all three caches.
 ///
 /// The keys are ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'``, each mapping to
@@ -1101,8 +1128,8 @@ impl<T> std::ops::Deref for Handle<T> {
     }
 }
 
-/// Add the methods shared by the three cache classes, which wrap a ``Handle``,
-/// to a class's single ``#[pymethods]`` block.
+/// Add the methods shared by the three cache classes, which wrap a `Handle`,
+/// to a class's single `#[pymethods]` block.
 macro_rules! cache_class_methods {
     (impl $ty:ident { $($item:tt)* }) => {
         #[pymethods]
@@ -1174,7 +1201,7 @@ impl PyCgBasisCache {
     }
 
     /// Store a canonical basis for the given external spins.
-    fn store(&self, spins: Vec<PyRef<PySpin>>, data: numpy::PyReadonlyArrayDyn<f64>) -> PyResult<()> {
+    fn store(&self, spins: Vec<PyRef<PySpin>>, data: PyReadonlyArrayDyn<f64>) -> PyResult<()> {
         let spins: Vec<RustSpin> = spins.iter().map(|s| s.inner).collect();
         Ok(self.inner.store(&spins, &data.as_array().to_owned())?)
     }
@@ -1307,7 +1334,10 @@ impl PyTestCacheGuard {
     fn new() -> Self {
         let guard = cache::TestCacheGuard::new();
         let dir = guard.dir().to_path_buf();
-        PyTestCacheGuard { guard: Some(guard), dir }
+        PyTestCacheGuard {
+            guard: Some(guard),
+            dir,
+        }
     }
 
     /// The temporary cache directory.
@@ -1326,35 +1356,6 @@ impl PyTestCacheGuard {
 // Database pre-computation
 // ---------------------------------------------------------------------------
 
-fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
-    PyErr::from(err.clone()).value(py).to_string()
-}
-
-fn spins_to_py(spins: &[RustSpin]) -> Vec<PySpin> {
-    spins.iter().map(|&inner| PySpin { inner }).collect()
-}
-
-/// Convert a startup event to the tuple passed to the Python callback.
-fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<Bound<'py, PyAny>> {
-    use pyo3::IntoPyObjectExt;
-    match event {
-        StartupEvent::Phase { order, total } => ("phase", *order, *total).into_bound_py_any(py),
-        StartupEvent::Progress { order, index, total, spins, shape } => {
-            ("progress", *order, *index, *total, spins_to_py(spins), shape.clone())
-                .into_bound_py_any(py)
-        }
-        StartupEvent::Skipped { order, spins, error } => {
-            ("skipped", *order, spins_to_py(spins), error_message(py, error)).into_bound_py_any(py)
-        }
-        StartupEvent::Failed { order, spins, error } => {
-            ("failed", *order, spins_to_py(spins), error_message(py, error)).into_bound_py_any(py)
-        }
-        StartupEvent::Done(report) => {
-            ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
-        }
-    }
-}
-
 /// Run the canonical basis pre-computation, reporting events to ``callback``.
 ///
 /// Backs ``yuzuha.startup_database``. Each event is a tuple whose first
@@ -1372,12 +1373,20 @@ fn startup_database_raw(
     callback: Bound<'_, PyAny>,
 ) -> PyResult<(usize, usize, usize)> {
     let config = StartupConfig::from_doubled(&special_spins, &general_spins)?;
-    let mut callback_error: Option<PyErr> = None;
-    let report = database::startup_database(&config, |event| {
-        if callback_error.is_none() {
-            let delivered = startup_event_to_py(py, event).and_then(|e| callback.call1((e,)));
-            callback_error = delivered.err();
-        }
+    let callback = callback.unbind();
+    let (report, callback_error) = py.detach(|| {
+        let mut callback_error: Option<PyErr> = None;
+        let report = database::startup_database(&config, |event| {
+            if callback_error.is_none() {
+                callback_error = Python::attach(|py| {
+                    let py_event = startup_event_to_py(py, event)?;
+                    callback.bind(py).call1((py_event,))?;
+                    Ok(())
+                })
+                .err();
+            }
+        });
+        (report, callback_error)
     });
     match callback_error {
         Some(err) => Err(err),
@@ -1418,9 +1427,15 @@ fn startup_database_raw(
 /// >>> edges_a = [
 /// ...     yuzuha.Edge.incoming(j_half),
 /// ...     yuzuha.Edge.incoming(j_half),
-/// ...     yuzuha.Edge.outgoing(j1)
+/// ...     yuzuha.Edge.outgoing(j1),
+/// ... ]
+/// >>> edges_b = [
+/// ...     yuzuha.Edge.incoming(j1),
+/// ...     yuzuha.Edge.outgoing(j_half),
+/// ...     yuzuha.Edge.outgoing(j_half),
 /// ... ]
 /// >>> spec_a = yuzuha.CGSpec.from_edges(edges_a)
+/// >>> spec_b = yuzuha.CGSpec.from_edges(edges_b)
 /// >>>
 /// >>> # Compute X-symbol, with caching
 /// >>> contraction = yuzuha.Contraction([2], [0])
@@ -1452,4 +1467,88 @@ fn yuzuha(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(format_cache_stats, m)?)?;
     m.add_function(wrap_pyfunction!(startup_database_raw, m)?)?;
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Private helpers
+// ---------------------------------------------------------------------------
+
+fn xsymbol_to_py(py: Python<'_>, x: XSymbol) -> (Bound<'_, PyArray3<f64>>, PyCGSpec) {
+    (
+        PyArray3::from_owned_array(py, x.data),
+        PyCGSpec { inner: x.spec_c },
+    )
+}
+
+fn rsymbol_to_py(py: Python<'_>, r: RSymbol) -> (Bound<'_, PyArray2<f64>>, PyCGSpec) {
+    (
+        PyArray2::from_owned_array(py, r.data),
+        PyCGSpec {
+            inner: r.spec_permuted,
+        },
+    )
+}
+
+fn stats_to_dict<'py>(py: Python<'py>, stats: &cache::CacheStats) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("size", stats.size)?;
+    dict.set_item("db_path", stats.db_path.to_string_lossy())?;
+    dict.set_item("db_size_bytes", stats.db_size_bytes)?;
+    Ok(dict)
+}
+
+fn error_message(py: Python<'_>, err: &YuzuhaError) -> String {
+    PyErr::from(err.clone()).value(py).to_string()
+}
+
+fn spins_to_py(spins: &[RustSpin]) -> Vec<PySpin> {
+    spins.iter().map(|&inner| PySpin { inner }).collect()
+}
+
+/// Convert a startup event to the tuple passed to the Python callback.
+fn startup_event_to_py<'py>(py: Python<'py>, event: &StartupEvent) -> PyResult<Bound<'py, PyAny>> {
+    use pyo3::IntoPyObjectExt;
+    match event {
+        StartupEvent::Phase { order, total } => ("phase", *order, *total).into_bound_py_any(py),
+        StartupEvent::Progress {
+            order,
+            index,
+            total,
+            spins,
+            shape,
+        } => (
+            "progress",
+            *order,
+            *index,
+            *total,
+            spins_to_py(spins),
+            shape.clone(),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Skipped {
+            order,
+            spins,
+            error,
+        } => (
+            "skipped",
+            *order,
+            spins_to_py(spins),
+            error_message(py, error),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Failed {
+            order,
+            spins,
+            error,
+        } => (
+            "failed",
+            *order,
+            spins_to_py(spins),
+            error_message(py, error),
+        )
+            .into_bound_py_any(py),
+        StartupEvent::Done(report) => {
+            ("done", report.attempted, report.succeeded, report.failed).into_bound_py_any(py)
+        }
+    }
 }

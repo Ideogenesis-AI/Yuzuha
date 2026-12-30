@@ -22,11 +22,10 @@ to introspect the PyO3-defined classes and functions without reading the
 compiled extension.
 """
 
-from __future__ import annotations
-
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -60,7 +59,6 @@ class Spin:
     """
 
     def __init__(self, j_doubled: int) -> None: ...
-
     def value(self) -> float:
         """Return the spin as a float ``j = j_doubled / 2``.
 
@@ -69,7 +67,6 @@ class Spin:
         float
             The spin value j.
         """
-        ...
 
     def twice(self) -> int:
         """Return the internal doubled integer ``2j``.
@@ -79,7 +76,6 @@ class Spin:
         int
             The doubled spin value.
         """
-        ...
 
     def dimension(self) -> int:
         """Return the representation dimension ``2j + 1``.
@@ -89,7 +85,6 @@ class Spin:
         int
             The number of magnetic quantum number states.
         """
-        ...
 
     def is_integer(self) -> bool:
         """Return ``True`` if ``j`` is a non-negative integer.
@@ -99,7 +94,6 @@ class Spin:
         bool
             True for integer spin, False for half-integer spin.
         """
-        ...
 
     def is_half_integer(self) -> bool:
         """Return ``True`` if ``j`` is a strict half-integer.
@@ -109,14 +103,10 @@ class Spin:
         bool
             True for half-integer spin, False for integer spin.
         """
-        ...
 
-    def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
     def __lt__(self, other: Spin) -> bool: ...
-
 
 # ---------------------------------------------------------------------------
 # Direction
@@ -147,7 +137,6 @@ class Direction:
         Direction
             An incoming direction.
         """
-        ...
 
     @staticmethod
     def outgoing() -> Direction:
@@ -158,7 +147,6 @@ class Direction:
         Direction
             An outgoing direction.
         """
-        ...
 
     @staticmethod
     def from_sign(sign: int) -> Direction:
@@ -179,7 +167,6 @@ class Direction:
         ValueError
             If ``sign`` is not ``+1`` or ``-1``.
         """
-        ...
 
     def sign(self) -> int:
         """Return the numerical sign of this direction.
@@ -189,7 +176,6 @@ class Direction:
         int
             ``+1`` for incoming, ``-1`` for outgoing.
         """
-        ...
 
     def flip(self) -> Direction:
         """Return the opposite Direction.
@@ -199,7 +185,6 @@ class Direction:
         Direction
             The flipped direction.
         """
-        ...
 
     def is_incoming(self) -> bool:
         """Return ``True`` if this direction is incoming.
@@ -209,7 +194,6 @@ class Direction:
         bool
             True if incoming.
         """
-        ...
 
     def is_outgoing(self) -> bool:
         """Return ``True`` if this direction is outgoing.
@@ -219,13 +203,9 @@ class Direction:
         bool
             True if outgoing.
         """
-        ...
 
-    def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # Edge
@@ -259,7 +239,6 @@ class Edge:
         Edge
             An incoming edge.
         """
-        ...
 
     @staticmethod
     def outgoing(spin: Spin) -> Edge:
@@ -275,7 +254,6 @@ class Edge:
         Edge
             An outgoing edge.
         """
-        ...
 
     @property
     def j(self) -> Spin:
@@ -286,7 +264,6 @@ class Edge:
         Spin
             The spin label.
         """
-        ...
 
     @property
     def dir(self) -> Direction:
@@ -297,7 +274,6 @@ class Edge:
         Direction
             Incoming or outgoing.
         """
-        ...
 
     def is_incoming(self) -> bool:
         """Return ``True`` if this edge is incoming.
@@ -307,7 +283,6 @@ class Edge:
         bool
             True if incoming, False if outgoing.
         """
-        ...
 
     def is_outgoing(self) -> bool:
         """Return ``True`` if this edge is outgoing.
@@ -317,12 +292,9 @@ class Edge:
         bool
             True if outgoing, False if incoming.
         """
-        ...
 
-    def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # CGSpec
@@ -372,7 +344,6 @@ class CGSpec:
             If the edge list has fewer than 2 elements or if no valid
             internal coupling exists.
         """
-        ...
 
     @property
     def edges(self) -> list[Edge]:
@@ -383,7 +354,6 @@ class CGSpec:
         list[Edge]
             One ``Edge`` per external edge, in order.
         """
-        ...
 
     def num_external(self) -> int:
         """Return the number of external edges.
@@ -393,7 +363,6 @@ class CGSpec:
         int
             Number of external edges.
         """
-        ...
 
     def om_dimension(self) -> int:
         """Return the outer-multiplicity (OM) dimension.
@@ -406,7 +375,6 @@ class CGSpec:
         int
             Number of valid OM configurations.
         """
-        ...
 
     def get_spins(self) -> list[int]:
         """Return the doubled spin values (2j) for all edges.
@@ -416,7 +384,6 @@ class CGSpec:
         list[int]
             Doubled spin value for each external edge.
         """
-        ...
 
     def get_directions(self) -> list[int]:
         """Return the direction signs for all edges.
@@ -426,7 +393,6 @@ class CGSpec:
         list[int]
             ``+1`` for each incoming edge, ``-1`` for each outgoing edge.
         """
-        ...
 
     def with_inverted_axes(self, axes: list[int]) -> CGSpec:
         """Return a new CGSpec with the edge directions at the given axes flipped.
@@ -437,7 +403,7 @@ class CGSpec:
         Parameters
         ----------
         axes : list[int]
-            Indices of edges whose direction should be flipped
+            Axes of edges whose direction should be flipped
             (``Incoming`` ↔ ``Outgoing``).
 
         Returns
@@ -447,8 +413,8 @@ class CGSpec:
 
         Raises
         ------
-        ValueError
-            If any axis index is out of bounds.
+        IndexError
+            If any axis is out of bounds.
 
         Examples
         --------
@@ -463,12 +429,9 @@ class CGSpec:
         >>> [e.dir for e in flipped.edges]
         [Direction.outgoing, Direction.outgoing, Direction.outgoing]
         """
-        ...
 
-    def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # Contraction
@@ -480,9 +443,14 @@ class Contraction:
     Parameters
     ----------
     axes_a : list[int]
-        Edge indices from the first CGSpec to contract.
+        Axes of edges to contract from the first CGSpec.
     axes_b : list[int]
-        Edge indices from the second CGSpec to contract.
+        Axes of edges to contract from the second CGSpec.
+
+    Raises
+    ------
+    ValueError
+        If ``axes_a`` and ``axes_b`` do not have the same length.
 
     Examples
     --------
@@ -494,33 +462,28 @@ class Contraction:
     """
 
     def __init__(self, axes_a: list[int], axes_b: list[int]) -> None: ...
-
     @property
     def axes_a(self) -> list[int]:
-        """Edge indices to contract from the first CGSpec.
+        """Axes of edges to contract from the first CGSpec.
 
         Returns
         -------
         list[int]
-            Axis indices into spec A.
+            Axes into spec A.
         """
-        ...
 
     @property
     def axes_b(self) -> list[int]:
-        """Edge indices to contract from the second CGSpec.
+        """Axes of edges to contract from the second CGSpec.
 
         Returns
         -------
         list[int]
-            Axis indices into spec B.
+            Axes into spec B.
         """
-        ...
 
-    def __repr__(self) -> str: ...
     def __eq__(self, other: object) -> bool: ...
     def __hash__(self) -> int: ...
-
 
 # ---------------------------------------------------------------------------
 # Module-level functions
@@ -555,13 +518,12 @@ def compute_xsymbol(
 
     Raises
     ------
+    IndexError
+        If any contraction axis is out of bounds.
     ValueError
-        If the contraction is invalid (incompatible spins or directions).
-    RuntimeError
-        If computation fails.
+        If the contraction is invalid (incompatible spins, same-direction
+        edges, or duplicate axes).
     """
-    ...
-
 
 def compute_rsymbol(
     spec: CGSpec,
@@ -577,8 +539,8 @@ def compute_rsymbol(
     spec : CGSpec
         The CGSpec whose edges are to be permuted.
     permutation : list[int]
-        Permutation of external edge indices. ``permutation[i]`` is the
-        index in the original spec that moves to position ``i`` in the
+        Permutation of external axes. ``permutation[i]`` is the
+        axis in the original spec that moves to position ``i`` in the
         permuted spec.
 
     Returns
@@ -591,13 +553,11 @@ def compute_rsymbol(
 
     Raises
     ------
+    IndexError
+        If any permutation axis is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
-    RuntimeError
-        If computation fails.
+        If the permutation is invalid (wrong length or duplicate axes).
     """
-    ...
-
 
 def fetch_xsymbol(
     spec_a: CGSpec,
@@ -630,10 +590,11 @@ def fetch_xsymbol(
 
     Raises
     ------
+    IndexError
+        If any contraction axis is out of bounds.
     ValueError
-        If the contraction is invalid (incompatible spins or directions).
-    RuntimeError
-        If computation fails.
+        If the contraction is invalid (incompatible spins, same-direction
+        edges, or duplicate axes).
 
     Examples
     --------
@@ -654,8 +615,6 @@ def fetch_xsymbol(
     >>> print(x_array.shape)
     (1, 1, 2)
     """
-    ...
-
 
 def fetch_rsymbol(
     spec: CGSpec,
@@ -673,8 +632,8 @@ def fetch_rsymbol(
     spec : CGSpec
         The CGSpec whose edges are to be permuted.
     permutation : list[int]
-        Permutation of external edge indices. ``permutation[i]`` is the
-        index in the original spec that moves to position ``i`` in the
+        Permutation of external axes. ``permutation[i]`` is the
+        axis in the original spec that moves to position ``i`` in the
         permuted spec.
 
     Returns
@@ -687,10 +646,10 @@ def fetch_rsymbol(
 
     Raises
     ------
+    IndexError
+        If any permutation axis is out of bounds.
     ValueError
-        If the permutation is invalid (wrong length, out-of-range, or duplicate indices).
-    RuntimeError
-        If computation fails.
+        If the permutation is invalid (wrong length or duplicate axes).
 
     Examples
     --------
@@ -700,8 +659,6 @@ def fetch_rsymbol(
     >>> print(r_array.shape)
     (2, 2)
     """
-    ...
-
 
 def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     """Compute the canonical CG basis tensor for a CGSpec.
@@ -726,8 +683,6 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     ------
     ValueError
         If the CGSpec has fewer than 2 external edges.
-    RuntimeError
-        If computation fails.
 
     Examples
     --------
@@ -737,13 +692,12 @@ def canonical_basis(spec: CGSpec) -> NDArray[np.float64]:
     ...     yuzuha.Edge.incoming(jhalf),
     ...     yuzuha.Edge.incoming(jhalf),
     ...     yuzuha.Edge.incoming(jhalf),
+    ...     yuzuha.Edge.incoming(jhalf),
     ... ])
     >>> basis = yuzuha.canonical_basis(spec)
     >>> print(basis.shape)
-    (2, 2, 2, 2)
+    (2, 2, 2, 2, 2)
     """
-    ...
-
 
 def fs_phase_for_spin(spin: Spin) -> float:
     """Return the Frobenius-Schur indicator ``(-1)^{2j}`` for a spin.
@@ -766,8 +720,6 @@ def fs_phase_for_spin(spin: Spin) -> float:
     >>> yuzuha.fs_phase_for_spin(yuzuha.Spin(2))   # j = 1, integer
     1.0
     """
-    ...
-
 
 def compute_conjugate(spec: CGSpec) -> tuple[float, CGSpec]:
     """Compute the conjugated CGSpec and the cumulated Frobenius-Schur phase.
@@ -807,8 +759,6 @@ def compute_conjugate(spec: CGSpec) -> tuple[float, CGSpec]:
     >>> phase
     1.0
     """
-    ...
-
 
 # ---------------------------------------------------------------------------
 # Caches
@@ -829,27 +779,19 @@ class CgBasisCache:
     def __init__(self, db_path: str | os.PathLike[str] | None = None) -> None: ...
     def query(self, spins: list[Spin]) -> NDArray[np.float64] | None:
         """Return the cached basis for the given external spins, or None."""
-        ...
     def store(self, spins: list[Spin], data: NDArray[np.float64]) -> None:
         """Store a canonical basis for the given external spins."""
-        ...
     @property
     def db_path(self) -> Path:
         """Path of the database file the next operation will use."""
-        ...
     def clear(self) -> None:
         """Delete all cached entries, keeping the file and schema."""
-        ...
     def size(self) -> int:
         """Return the number of cached entries."""
-        ...
     def stats(self) -> dict[str, Any]:
         """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
-        ...
     def close(self) -> None:
         """Close the database connection; the next operation reopens it."""
-        ...
-
 
 class XSymbolCache:
     """X-symbol cache (``xsymbol.db``).
@@ -866,7 +808,6 @@ class XSymbolCache:
         self, spec_a: CGSpec, spec_b: CGSpec, contraction: Contraction
     ) -> tuple[NDArray[np.float64], CGSpec] | None:
         """Return the cached ``(x_array, spec_c)``, or None on a miss."""
-        ...
     def store(
         self,
         spec_a: CGSpec,
@@ -876,24 +817,17 @@ class XSymbolCache:
         spec_c: CGSpec,
     ) -> None:
         """Store an X-symbol result, replacing any existing entry."""
-        ...
     @property
     def db_path(self) -> Path:
         """Path of the database file the next operation will use."""
-        ...
     def clear(self) -> None:
         """Delete all cached entries, keeping the file and schema."""
-        ...
     def size(self) -> int:
         """Return the number of cached entries."""
-        ...
     def stats(self) -> dict[str, Any]:
         """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
-        ...
     def close(self) -> None:
         """Close the database connection; the next operation reopens it."""
-        ...
-
 
 class RSymbolCache:
     """R-symbol cache (``rsymbol.db``).
@@ -910,7 +844,6 @@ class RSymbolCache:
         self, spec: CGSpec, permutation: list[int]
     ) -> tuple[NDArray[np.float64], CGSpec] | None:
         """Return the cached ``(r_array, spec_permuted)``, or None on a miss."""
-        ...
     def store(
         self,
         spec: CGSpec,
@@ -919,24 +852,17 @@ class RSymbolCache:
         spec_permuted: CGSpec,
     ) -> None:
         """Store an R-symbol result, replacing any existing entry."""
-        ...
     @property
     def db_path(self) -> Path:
         """Path of the database file the next operation will use."""
-        ...
     def clear(self) -> None:
         """Delete all cached entries, keeping the file and schema."""
-        ...
     def size(self) -> int:
         """Return the number of cached entries."""
-        ...
     def stats(self) -> dict[str, Any]:
         """Return ``{'size', 'db_path', 'db_size_bytes'}`` for this cache."""
-        ...
     def close(self) -> None:
         """Close the database connection; the next operation reopens it."""
-        ...
-
 
 class _TestCacheGuard:
     """Redirects the creating thread's caches to a temporary directory until closed."""
@@ -945,46 +871,29 @@ class _TestCacheGuard:
     @property
     def dir(self) -> Path:
         """The temporary cache directory."""
-        ...
     def close(self) -> None:
         """Restore the previous cache directory and delete the temporary one."""
-        ...
-
 
 def set_cache_path(path: str | os.PathLike[str] | None) -> None:
     """Set the cache directory for the whole process; None removes the override."""
-    ...
-
 
 def get_cache_dir() -> Path:
     """Return the directory holding the cache databases for the calling thread."""
-    ...
-
 
 def reset_caches() -> None:
     """Close the connections of all three caches, keeping their data."""
-    ...
-
 
 def clear_all_caches() -> None:
     """Delete all entries from the canonical basis, X-symbol and R-symbol caches."""
-    ...
-
 
 def clear_symbol_caches() -> None:
     """Delete all entries from the X-symbol and R-symbol caches only."""
-    ...
-
 
 def get_cache_stats() -> dict[str, dict[str, Any]]:
     """Return statistics for the ``'cgbasis'``, ``'xsymbol'`` and ``'rsymbol'`` caches."""
-    ...
-
 
 def format_cache_stats() -> str:
     """Return the human-readable cache summary printed by ``print_cache_stats``."""
-    ...
-
 
 def _startup_database(
     special_spins: list[int],
@@ -995,4 +904,3 @@ def _startup_database(
 
     Returns ``(attempted, succeeded, failed)``.
     """
-    ...

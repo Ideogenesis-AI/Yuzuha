@@ -18,16 +18,16 @@
 """
 Pre-computation of the CG basis database.
 
-`startup_database` sweeps a grid of spin configurations and warms the cache.
-Its default grid takes a long time, so these tests pass narrow `special_spins`
-and `general_spins` ranges; the control flow being exercised is the same.
+``startup_database`` sweeps a grid of spin configurations and warms the cache.
+Its default grid takes a long time, so these tests pass narrow ``special_spins``
+and ``general_spins`` ranges; the control flow being exercised is the same.
 """
 
 import logging
 
 import pytest
-
 import yuzuha
+from yuzuha.cache import get_cgbasis_cache
 from yuzuha.database import (
     DEFAULT_GENERAL_SPINS,
     DEFAULT_SPECIAL_SPINS,
@@ -42,7 +42,7 @@ def records(caplog):
     return caplog
 
 
-def messages(caplog):
+def _messages(caplog):
     return [r.getMessage() for r in caplog.records]
 
 
@@ -74,7 +74,7 @@ class TestLogging:
     def test_creates_a_default_logger(self, records):
         startup_database(special_spins=[1], general_spins=[1, 2])
 
-        logged = messages(records)
+        logged = _messages(records)
         assert any("Starting CG basis database pre-computation" in m for m in logged)
         assert any("Computing 3rd order bases" in m for m in logged)
         assert any("Computing 4th order bases" in m for m in logged)
@@ -107,7 +107,7 @@ class TestSweep:
         # progress branches fire.
         startup_database(special_spins=[1], general_spins=[1, 2, 3])
 
-        logged = messages(records)
+        logged = _messages(records)
         assert any("Progress:" in m for m in logged)
         assert any("Total configurations attempted:" in m for m in logged)
         assert any("Successfully computed:" in m for m in logged)
@@ -120,13 +120,15 @@ class TestSweep:
         # must not count towards the attempted total.
         startup_database(log_level=logging.DEBUG, special_spins=[1], general_spins=[1, 2])
 
-        logged = messages(records)
+        logged = _messages(records)
         assert any("Skipped invalid configuration" in m for m in logged)
         assert not any(r.levelno >= logging.ERROR for r in records.records)
 
         attempted = next(m for m in logged if "Total configurations attempted:" in m)
         enumerated = sum(
-            int(m.rsplit(":", 1)[1]) for m in logged if "Total 3rd order" in m or "Total 4th order" in m
+            int(m.rsplit(":", 1)[1])
+            for m in logged
+            if "Total 3rd order" in m or "Total 4th order" in m
         )
         assert int(attempted.rsplit(":", 1)[1]) < enumerated
 
@@ -151,26 +153,25 @@ class TestSweep:
 
     def test_single_spin_sweep_populates_the_cache(self, records):
         # j=1/2 everywhere is the smallest sweep that still builds real bases.
-        startup_database(special_spins=[1], general_spins=[1])
+        with yuzuha.TestCacheContext():
+            startup_database(special_spins=[1], general_spins=[1])
 
-        summary = [m for m in messages(records) if "Successfully computed:" in m]
+        summary = [m for m in _messages(records) if "Successfully computed:" in m]
         assert len(summary) == 1
         count = int(summary[0].rsplit(":", 1)[1])
         assert count > 0, "at least one configuration must couple to j=0"
 
     def test_sweep_fills_the_isolated_cgbasis_cache(self, records):
-        from yuzuha.cache import get_cgbasis_cache
-
         with yuzuha.TestCacheContext():
             startup_database(special_spins=[1], general_spins=[1])
-            summary = next(m for m in messages(records) if "Successfully computed:" in m)
+            summary = next(m for m in _messages(records) if "Successfully computed:" in m)
             assert get_cgbasis_cache().size() == int(summary.rsplit(":", 1)[1])
 
     def test_progress_lines_keep_their_format(self, records):
         # Three j=1/2 spins cannot couple to zero, so only the 4th-order
         # configuration reports progress.
         startup_database(special_spins=[1], general_spins=[1])
-        progress = [m for m in messages(records) if "Progress:" in m]
+        progress = [m for m in _messages(records) if "Progress:" in m]
         assert progress == [
             "  Progress: 1/1 (j1=0.5, j2=0.5, j3=0.5, j4=0.5) - shape: (2, 2, 2, 2, 2)"
         ]

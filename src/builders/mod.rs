@@ -21,6 +21,7 @@
 //! construction, and X-symbol and R-symbol computation, uncached and cached.
 
 pub mod atomic;
+#[expect(clippy::module_inception)]
 pub mod builders;
 pub mod dualize;
 pub mod fetch;
@@ -33,8 +34,8 @@ pub use atomic::{build_cg3, build_connector};
 pub use builders::build_canonical_basis_data;
 pub use fetch::{fetch_rsymbol, fetch_xsymbol};
 pub use om_basis::{enumerate_alpha, om_dimension};
-pub use rsymbol::{compute_rsymbol, RSymbol};
-pub use xsymbol::{compute_xsymbol, XSymbol};
+pub use rsymbol::{RSymbol, compute_rsymbol};
+pub use xsymbol::{XSymbol, compute_xsymbol};
 
 // Also available at its original location.
 pub use crate::cache::TestCacheGuard;

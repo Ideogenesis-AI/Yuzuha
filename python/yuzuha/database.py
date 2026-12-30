@@ -20,13 +20,19 @@ Database utilities for CG basis caching.
 
 This module provides functions to pre-build and cache commonly used
 CG bases to improve runtime performance. The sweep itself runs in Rust;
-this module reports its progress through the `logging` module.
+this module reports its progress through the ``logging`` module.
 """
 
 import logging
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from .yuzuha import Spin, _startup_database
+
+__all__ = [
+    "DEFAULT_GENERAL_SPINS",
+    "DEFAULT_SPECIAL_SPINS",
+    "startup_database",
+]
 
 # Spin(n) represents j = n/2, so Spin(1) is j=1/2 and Spin(6) is j=3.
 DEFAULT_SPECIAL_SPINS = (1, 2)
@@ -37,25 +43,25 @@ _ORDINALS = {3: "3rd", 4: "4th"}
 
 def _describe(spins) -> str:
     """Format spins as ``j1=0.5, j2=1.0, ...``."""
-    return ", ".join(f"j{k}={j.twice()/2}" for k, j in enumerate(spins, 1))
+    return ", ".join(f"j{k}={j.twice() / 2}" for k, j in enumerate(spins, 1))
 
 
 def startup_database(
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     log_level: int = logging.INFO,
-    special_spins: Optional[Sequence[int]] = None,
-    general_spins: Optional[Sequence[int]] = None,
+    special_spins: Sequence[int] | None = None,
+    general_spins: Sequence[int] | None = None,
 ) -> None:
     """
     Pre-compute and cache CG bases for commonly used spin configurations.
-    
+
     This function computes and caches:
     1. 3rd order bases: one spin is 1/2 or 1, other two spins up to spin-3
     2. 4th order bases: two spins are 1/2, other two spins up to spin-3
-    
+
     The database is automatically populated when bases are computed for the
     first time. Subsequent calls will use the cached values.
-    
+
     Parameters
     ----------
     logger : logging.Logger, optional
@@ -68,37 +74,35 @@ def startup_database(
     general_spins : sequence of int, optional
         Doubled spin values for the remaining edges. Defaults to
         ``(1, 2, 3, 4, 5, 6)``, i.e. j=1/2 through j=3.
-    
+
     Examples
     --------
     >>> import yuzuha
     >>> yuzuha.startup_database()
-    
+
     >>> # With custom logger
     >>> import logging
     >>> logger = logging.getLogger('my_app')
     >>> yuzuha.startup_database(logger=logger)
-    
+
     >>> # Narrow the sweep to j=1/2 and j=1 only
     >>> yuzuha.startup_database(special_spins=[1], general_spins=[1, 2])
     """
     # Setup logger
     if logger is None:
-        logger = logging.getLogger('yuzuha.database')
+        logger = logging.getLogger("yuzuha.database")
         logger.setLevel(log_level)
-        
+
         # Check if handlers already exist to avoid duplicates
         if not logger.handlers:
             handler = logging.StreamHandler()
             handler.setLevel(log_level)
-            formatter = logging.Formatter(
-                '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-            )
+            formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
             handler.setFormatter(formatter)
             logger.addHandler(handler)
-    
+
     logger.info("Starting CG basis database pre-computation")
-    
+
     # Resolve the spin ranges
     if special_spins is None:
         special_spins = DEFAULT_SPECIAL_SPINS
@@ -113,7 +117,10 @@ def startup_database(
             _, order, total = event
             if order == 3:
                 logger.info("Computing 3rd order bases...")
-                logger.info(f"  Configuration: one spin ∈ {{{special_range}}}, two spins ∈ {{{general_range}}}")
+                logger.info(
+                    f"  Configuration: one spin ∈ {{{special_range}}}, "
+                    f"two spins ∈ {{{general_range}}}"
+                )
             else:
                 logger.info("\nComputing 4th order bases...")
                 logger.info(f"  Configuration: two spins = 1/2, two spins ∈ {{{general_range}}}")

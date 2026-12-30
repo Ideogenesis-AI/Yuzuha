@@ -49,6 +49,7 @@ pub(crate) struct DbHandle {
     conn: Mutex<Option<(PathBuf, Connection)>>,
 }
 
+/// Wrap a SQLite error in [`YuzuhaError::CacheError`] with a short context label.
 pub(crate) fn cache_error(context: &str) -> impl Fn(rusqlite::Error) -> YuzuhaError + '_ {
     move |e| YuzuhaError::CacheError(format!("{context}: {e}"))
 }
@@ -86,24 +87,6 @@ impl DbHandle {
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
-        // A panic while holding the lock cannot leave the connection half
-        // updated, so a poisoned lock is still safe to use.
-        self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
-    fn open(&self, path: &PathBuf) -> Result<Connection> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                YuzuhaError::CacheError(format!("Failed to create cache directory: {}", e))
-            })?;
-        }
-        let conn = Connection::open(path).map_err(cache_error("Failed to open database"))?;
-        conn.execute(self.schema, [])
-            .map_err(cache_error("Failed to create table"))?;
-        Ok(conn)
-    }
-
     /// Run `f` on the connection, opening it first if needed.
     ///
     /// The connection is reopened whenever the resolved path differs from the
@@ -111,9 +94,19 @@ impl DbHandle {
     pub(crate) fn with_conn<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let mut guard = self.lock();
         let path = self.db_path();
-        if guard.as_ref().is_none_or(|(open_path, _)| *open_path != path) {
+        if guard
+            .as_ref()
+            .is_none_or(|(open_path, _)| *open_path != path)
+        {
             *guard = None;
-            let conn = self.open(&path)?;
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| {
+                    YuzuhaError::CacheError(format!("Failed to create cache directory: {e}"))
+                })?;
+            }
+            let conn = Connection::open(&path).map_err(cache_error("Failed to open database"))?;
+            conn.execute(self.schema, [])
+                .map_err(cache_error("Failed to create table"))?;
             *guard = Some((path, conn));
         }
         let (_, conn) = guard.as_ref().expect("connection was just opened");
@@ -147,12 +140,24 @@ impl DbHandle {
         // An unlinked file is still readable through the open connection,
         // but it no longer occupies a size on disk under this path.
         let db_size_bytes = std::fs::metadata(&db_path).map(|m| m.len()).unwrap_or(0);
-        Ok(CacheStats { size, db_path, db_size_bytes })
+        Ok(CacheStats {
+            size,
+            db_path,
+            db_size_bytes,
+        })
     }
 
     /// Close the connection; the next operation reopens it.
     pub(crate) fn close(&self) {
         *self.lock() = None;
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Option<(PathBuf, Connection)>> {
+        // A panic while holding the lock cannot leave the connection half
+        // updated, so a poisoned lock is still safe to use.
+        self.conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }
 
@@ -166,16 +171,28 @@ macro_rules! impl_cache_management {
             }
 
             /// Delete all cached entries, keeping the file and schema.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or cleared.
             pub fn clear(&self) -> $crate::error::Result<()> {
                 self.db.clear()
             }
 
             /// Number of cached entries.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn size(&self) -> $crate::error::Result<usize> {
                 self.db.size()
             }
 
             /// Entry count, database path and file size.
+            ///
+            /// # Errors
+            /// Returns [`crate::error::YuzuhaError::CacheError`] if the database
+            /// cannot be opened or queried.
             pub fn stats(&self) -> $crate::error::Result<$crate::cache::CacheStats> {
                 self.db.stats()
             }
@@ -199,36 +216,43 @@ where
     let mut buf = Vec::new();
     array
         .write_npy(&mut buf)
-        .map_err(|e| YuzuhaError::CacheError(format!("Failed to serialize array: {}", e)))?;
+        .map_err(|e| YuzuhaError::CacheError(format!("Failed to serialize array: {e}")))?;
     Ok(buf)
 }
 
 /// Deserialize `.npy` bytes into an array of the requested dimensionality.
 pub(crate) fn deserialize_array<D: Dimension>(bytes: &[u8]) -> Result<Array<f64, D>> {
     Array::<f64, D>::read_npy(Cursor::new(bytes))
-        .map_err(|e| YuzuhaError::CacheError(format!("Failed to deserialize array: {}", e)))
+        .map_err(|e| YuzuhaError::CacheError(format!("Failed to deserialize array: {e}")))
 }
 
 /// Doubled spins as consecutive little-endian `i32`.
 pub(crate) fn encode_spins<'a>(spins: impl IntoIterator<Item = &'a Spin>) -> Vec<u8> {
-    spins.into_iter().flat_map(|s| s.twice().to_le_bytes()).collect()
+    spins
+        .into_iter()
+        .flat_map(|s| s.twice().to_le_bytes())
+        .collect()
 }
 
 /// Edge spins and edge direction signs (`+1`/`-1` as `i8`) of a spec.
 pub(crate) fn encode_spec(spec: &CGSpec) -> (Vec<u8>, Vec<u8>) {
     let spins = encode_spins(spec.edges.iter().map(|e| &e.j));
-    let dirs = spec.edges.iter().map(|e| e.dir.sign() as i8 as u8).collect();
+    let dirs = spec
+        .edges
+        .iter()
+        .map(|e| e.dir.sign() as i8 as u8)
+        .collect();
     (spins, dirs)
 }
 
-/// Indices as consecutive little-endian `u32`.
-pub(crate) fn encode_indices(indices: &[usize]) -> Result<Vec<u8>> {
-    let mut bytes = Vec::with_capacity(4 * indices.len());
-    for &i in indices {
-        let i = u32::try_from(i).map_err(|_| {
-            YuzuhaError::CacheError(format!("Index {} does not fit the cache key", i))
+/// Axes as consecutive little-endian `u32`.
+pub(crate) fn encode_axes(axes: &[usize]) -> Result<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(4 * axes.len());
+    for &axis in axes {
+        let axis = u32::try_from(axis).map_err(|_| {
+            YuzuhaError::CacheError(format!("Axis {axis} does not fit the cache key"))
         })?;
-        bytes.extend_from_slice(&i.to_le_bytes());
+        bytes.extend_from_slice(&axis.to_le_bytes());
     }
     Ok(bytes)
 }
@@ -247,7 +271,10 @@ pub(crate) fn decode_spec(spins: &[u8], dirs: &[u8]) -> Result<CGSpec> {
         .zip(dirs)
         .map(|(spin, &dir)| {
             let twice = i32::from_le_bytes(spin.try_into().expect("chunk of four bytes"));
-            Ok(Edge::new(Spin::new(twice)?, Direction::from_sign(dir as i8 as i32)?))
+            Ok(Edge::new(
+                Spin::new(twice)?,
+                Direction::from_sign(dir as i8 as i32)?,
+            ))
         })
         .collect::<Result<Vec<_>>>()?;
     CGSpec::from_edges(edges)
@@ -256,7 +283,7 @@ pub(crate) fn decode_spec(spins: &[u8], dirs: &[u8]) -> Result<CGSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ndarray::{arr2, Ix2};
+    use ndarray::{Ix2, arr2};
 
     fn spec(doubled: &[i32]) -> CGSpec {
         let n = doubled.len();
@@ -266,7 +293,11 @@ mod tests {
                 .enumerate()
                 .map(|(i, &d)| {
                     let j = Spin::new(d).unwrap();
-                    if i + 1 < n { Edge::incoming(j) } else { Edge::outgoing(j) }
+                    if i + 1 < n {
+                        Edge::incoming(j)
+                    } else {
+                        Edge::outgoing(j)
+                    }
                 })
                 .collect(),
         )
@@ -299,7 +330,7 @@ mod tests {
         assert_eq!(spins, [1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
         assert_eq!(dirs, [1, 1, 0xff]);
         // struct.pack('2I', 2, 0)
-        assert_eq!(encode_indices(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(encode_axes(&[2, 0]).unwrap(), [2, 0, 0, 0, 0, 0, 0, 0]);
     }
 
     #[test]
