@@ -19,20 +19,25 @@
 
 use thiserror::Error;
 
-/// Errors that can occur during SU(2) X-symbol computations
+/// Errors that can occur during Yuzuha operations
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum YuzuhaError {
-    /// Invalid spin quantum number (must be non-negative)
-    #[error("Invalid spin quantum number: {0}")]
+    /// Invalid doubled spin quantum number (must be non-negative)
+    #[error("Invalid doubled spin quantum number (2j): {0}")]
     InvalidSpin(i32),
 
-    /// Triangle inequality violated for three angular momenta
-    #[error("Triangle inequality violated: j1={0}, j2={1}, j3={2}")]
+    /// Triangle inequality violated for three doubled angular momenta
+    #[error("Triangle inequality violated for doubled spins: J1={0}, J2={1}, J3={2}")]
     TriangleViolation(i32, i32, i32),
 
-    /// Magnetic quantum number out of valid range [-J, +J]
-    #[error("Magnetic number {m} out of range for spin J={j}")]
-    InvalidMagneticNumber { j: i32, m: i32 },
+    /// Doubled magnetic quantum number out of valid range `[-J, +J]`
+    #[error("Magnetic number M={m} out of range for spin J={j} (doubled)")]
+    InvalidMagneticNumber {
+        /// Doubled spin quantum number `2j`
+        j: i32,
+        /// Doubled magnetic quantum number `2m`
+        m: i32,
+    },
 
     /// Contraction specification is invalid
     #[error("Invalid contraction: {0}")]
@@ -42,7 +47,7 @@ pub enum YuzuhaError {
     #[error("Edge ID not found: {0}")]
     EdgeNotFound(String),
 
-    /// Incompatible edge spins for contraction
+    /// Incompatible edge spins for contraction (doubled values)
     #[error("Incompatible edge spins for contraction: J1={0}, J2={1}")]
     IncompatibleEdges(i32, i32),
 
@@ -52,10 +57,15 @@ pub enum YuzuhaError {
 
     /// Tensor shape mismatch
     #[error("Tensor shape mismatch: expected {expected}, got {actual}")]
-    DimensionMismatch { expected: String, actual: String },
+    DimensionMismatch {
+        /// Expected shape description
+        expected: String,
+        /// Actual shape description
+        actual: String,
+    },
 
-    /// Edge index out of bounds
-    #[error("Edge index {0} out of bounds (number of edges: {1})")]
+    /// Edge axis out of bounds
+    #[error("Edge axis {0} out of bounds (number of edges: {1})")]
     IndexOutOfBounds(usize, usize),
 
     /// Cache operation error

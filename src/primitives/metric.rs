@@ -44,11 +44,7 @@ pub fn g(j: Spin, m: MagneticNumber, mp: MagneticNumber) -> f64 {
     let m_val = m.twice();
     let exponent = (j_val - m_val) / 2;
 
-    if exponent % 2 == 0 {
-        1.0
-    } else {
-        -1.0
-    }
+    if exponent % 2 == 0 { 1.0 } else { -1.0 }
 }
 
 /// Use an edge as incoming, applying metric if necessary

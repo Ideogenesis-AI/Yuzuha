@@ -63,10 +63,20 @@ print(tuple(e.j.dimension() for e in spec.edges))   # (2, 2, 3)
 ### Axis Inversion
 
 `with_inverted_axes(axes)` creates a new `CGSpec` with the edge directions at the given
-axis indices flipped (`Incoming ↔ Outgoing`). The internal spin configurations are
+axes flipped (`Incoming ↔ Outgoing`). The internal spin configurations are
 preserved, because they depend only on the spin values and not on the arrows:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+spec = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+
 # Flip the direction of edge 0
 spec_inv = spec.with_inverted_axes([0])
 

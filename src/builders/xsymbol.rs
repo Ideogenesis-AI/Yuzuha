@@ -78,6 +78,15 @@ impl XSymbol {
 ///
 /// # Returns
 /// X-symbol with full OM index metadata: X[α, β, γ]
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::IndexOutOfBounds`] if any contraction
+/// axis is out of range, [`crate::error::YuzuhaError::IncompatibleEdges`] or
+/// [`crate::error::YuzuhaError::InvalidContraction`] if the contraction is
+/// invalid, or [`crate::error::YuzuhaError::InvalidCGTSpec`] if any input or
+/// output canonical basis cannot be built.
+// The internal `expect` reshapes a contraction whose rank is guaranteed to be 3.
+#[allow(clippy::missing_panics_doc)]
 pub fn compute_xsymbol(
     spec_a: &CGSpec,
     spec_b: &CGSpec,
@@ -101,14 +110,10 @@ pub fn compute_xsymbol(
     // The last axis of each basis is the OM axis, which we keep separate
     let axes_a_to_contract: Vec<_> = contraction.axes_a.iter().map(|&i| Axis(i)).collect();
     let axes_b_to_contract: Vec<_> = contraction.axes_b.iter().map(|&i| Axis(i)).collect();
-    
-    let contracted = ndarray_einsum::tensordot(
-        &basis_a,
-        &basis_b,
-        &axes_a_to_contract,
-        &axes_b_to_contract,
-    );
-    
+
+    let contracted =
+        ndarray_einsum::tensordot(&basis_a, &basis_b, &axes_a_to_contract, &axes_b_to_contract);
+
     // After tensordot, contracted has shape: [remaining_a_external..., om_a, remaining_b_external..., om_b]
     // Calculate positions of OM axes:
     let n_a_external = spec_a.num_external();
@@ -117,12 +122,12 @@ pub fn compute_xsymbol(
     // om_b is at position: contracted.ndim() - 1 (always last)
     let om_a_axis = n_remaining_a_external;
     let om_b_axis = contracted.ndim() - 1;
-    
+
     // Contract over all external dimensions at once, keeping OM dimensions uncontracted
     // contracted: [remaining_a_external..., om_a, remaining_b_external..., om_b]
     // basis_c: [c_external..., om_c]
     // Result: [om_a, om_b, om_c]
-    
+
     // Build list of external axes in contracted tensor (all except om_a and om_b)
     let mut contracted_external_axes = Vec::new();
     for i in 0..contracted.ndim() {
@@ -130,10 +135,10 @@ pub fn compute_xsymbol(
             contracted_external_axes.push(Axis(i));
         }
     }
-    
+
     // Build list of external axes in basis_c (all except last, which is om_c)
     let basis_c_external_axes: Vec<_> = (0..basis_c.ndim() - 1).map(Axis).collect();
-    
+
     // Contract all external dimensions in one go
     let x_tensor = ndarray_einsum::tensordot(
         &contracted,
@@ -141,11 +146,12 @@ pub fn compute_xsymbol(
         &contracted_external_axes,
         &basis_c_external_axes,
     );
-    
-    // x_tensor now has shape [om_a, om_b, om_c]
+
+    // Contracting all external axes of `contracted` and `basis_c` leaves only
+    // the three OM axes (om_a, om_b, om_c), so the tensor is always 3D.
     let x_data = x_tensor
         .into_dimensionality::<ndarray::Ix3>()
-        .expect("X-symbol should be 3-dimensional");
+        .expect("contracting all external axes leaves only the three OM axes");
 
     Ok(XSymbol {
         data: x_data,
@@ -167,14 +173,14 @@ fn build_output_spec(
     // Collect uncontracted edges from A and B
     let mut output_edges = Vec::new();
 
-    for (idx, edge) in spec_a.edges.iter().enumerate() {
-        if !contracted_a.contains(&idx) {
+    for (axis, edge) in spec_a.edges.iter().enumerate() {
+        if !contracted_a.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
 
-    for (idx, edge) in spec_b.edges.iter().enumerate() {
-        if !contracted_b.contains(&idx) {
+    for (axis, edge) in spec_b.edges.iter().enumerate() {
+        if !contracted_b.contains(&axis) {
             output_edges.push(edge.clone());
         }
     }
@@ -182,7 +188,6 @@ fn build_output_spec(
     // Use from_edges to automatically enumerate alphas
     CGSpec::from_edges(output_edges)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -221,27 +226,25 @@ mod tests {
 
     #[test]
     fn test_xsymbol_basic() {
-        let j_half = Spin::new(1).unwrap(); // j=1/2
-        let j1 = Spin::new(2).unwrap();     // j=1
+        let _guard = crate::builders::TestCacheGuard::new();
 
-        // Need at least 3 edges for canonical basis
-        // Use j=1/2 ⊗ j=1/2 ⊗ j=1 which can couple to j=0
-        let spec_a = CGSpec::from_edges(
-            vec![
-                Edge::incoming(j_half),
-                Edge::incoming(j_half),
-                Edge::outgoing(j1),
-            ],
-        )
+        let j_half = Spin::new(1).unwrap(); // j=1/2
+        let j1 = Spin::new(2).unwrap(); // j=1
+
+        // Two 3-edge specs (j=1/2 ⊗ j=1/2 → j=1 and j=1 → j=1/2 ⊗ j=1/2)
+        // contracted over the shared j=1 edge.
+        let spec_a = CGSpec::from_edges(vec![
+            Edge::incoming(j_half),
+            Edge::incoming(j_half),
+            Edge::outgoing(j1),
+        ])
         .unwrap();
 
-        let spec_b = CGSpec::from_edges(
-            vec![
-                Edge::incoming(j1),
-                Edge::incoming(j_half),
-                Edge::outgoing(j_half),
-            ],
-        )
+        let spec_b = CGSpec::from_edges(vec![
+            Edge::incoming(j1),
+            Edge::incoming(j_half),
+            Edge::outgoing(j_half),
+        ])
         .unwrap();
 
         // Contract edge 2 from spec_a (j=1) with edge 0 from spec_b (j=1)
@@ -254,46 +257,47 @@ mod tests {
         assert!(dim_a > 0);
         assert!(dim_b > 0);
         assert!(dim_c > 0);
-        
+
         // Check X†X by summing over alpha and beta for each gamma
         // For this specific configuration, we expect:
         // gamma=0: sum = 0 (inaccessible)
         // gamma=1: sum = 1/3 (1/dim(j=1))
-        
+
         let mut sum_gamma0 = 0.0;
         let mut sum_gamma1 = 0.0;
-        
+
         for alpha in 0..dim_a {
             for beta in 0..dim_b {
                 let val0 = x.get(alpha, beta, 0).unwrap();
                 sum_gamma0 += val0 * val0;
-                
+
                 let val1 = x.get(alpha, beta, 1).unwrap();
                 sum_gamma1 += val1 * val1;
             }
         }
-        
-        assert!(sum_gamma0.abs() < 1e-10, "Expected gamma=0 to be inaccessible, got {}", sum_gamma0);
-        assert!((sum_gamma1 - 1.0/3.0).abs() < 1e-6, "Expected gamma=1 sum = 1/3, got {}", sum_gamma1);
+
+        assert!(
+            sum_gamma0.abs() < 1e-10,
+            "Expected gamma=0 to be inaccessible, got {sum_gamma0}"
+        );
+        assert!(
+            (sum_gamma1 - 1.0 / 3.0).abs() < 1e-6,
+            "Expected gamma=1 sum = 1/3, got {sum_gamma1}"
+        );
     }
 
     #[test]
     fn test_build_output_spec() {
         let j1 = Spin::new(2).unwrap();
 
-        let spec_a = CGSpec::from_edges(
-            vec![
-                Edge::incoming(j1),
-                Edge::incoming(j1),
-                Edge::incoming(j1),
-            ],
-        )
+        let spec_a = CGSpec::from_edges(vec![
+            Edge::incoming(j1),
+            Edge::incoming(j1),
+            Edge::incoming(j1),
+        ])
         .unwrap();
 
-        let spec_b = CGSpec::from_edges(
-            vec![Edge::incoming(j1), Edge::incoming(j1)],
-        )
-        .unwrap();
+        let spec_b = CGSpec::from_edges(vec![Edge::incoming(j1), Edge::incoming(j1)]).unwrap();
 
         // Contract edge 1 from spec_a with edge 0 from spec_b
         let contraction = Contraction::new(&[1], &[0]);

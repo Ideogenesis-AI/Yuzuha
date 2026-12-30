@@ -28,9 +28,11 @@ use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+/// Cache key for CG coefficients `(2j1, 2m1, 2j2, 2m2, 2j3, 2m3)`.
+type CgKey = (i32, i32, i32, i32, i32, i32);
+
 /// Cache for computed CG coefficients
-static CG_CACHE: Lazy<Mutex<HashMap<(i32, i32, i32, i32, i32, i32), f64>>> =
-    Lazy::new(|| Mutex::new(HashMap::new()));
+static CG_CACHE: Lazy<Mutex<HashMap<CgKey, f64>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 /// Compute Clebsch-Gordan coefficient ⟨j₁ m₁, j₂ m₂ | j₃ m₃⟩
 ///
@@ -68,7 +70,9 @@ pub fn clebsch_gordan(
 
     // Check cache
     {
-        let cache = CG_CACHE.lock().unwrap();
+        let cache = CG_CACHE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(&value) = cache.get(&key) {
             return value;
         }
@@ -79,11 +83,21 @@ pub fn clebsch_gordan(
 
     // Store in cache
     {
-        let mut cache = CG_CACHE.lock().unwrap();
+        let mut cache = CG_CACHE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         cache.insert(key, value);
     }
 
     value
+}
+
+/// Clear the CG coefficient cache (useful for testing)
+pub fn clear_cache() {
+    let mut cache = CG_CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    cache.clear();
 }
 
 /// Check selection rules for CG coefficients
@@ -158,25 +172,13 @@ fn compute_cg_racah(
         .sqrt();
 
     // Sum over k in Racah formula
-    let k_min = [
-        0,
-        (j2_val - j3_val - m1_val) as i32,
-        (j1_val - j3_val + m2_val) as i32,
-    ]
-    .iter()
-    .copied()
-    .max()
-    .unwrap();
+    let k_min = 0
+        .max((j2_val - j3_val - m1_val) as i32)
+        .max((j1_val - j3_val + m2_val) as i32);
 
-    let k_max = [
-        (j1_val + j2_val - j3_val) as i32,
-        (j1_val - m1_val) as i32,
-        (j2_val + m2_val) as i32,
-    ]
-    .iter()
-    .copied()
-    .min()
-    .unwrap();
+    let k_max = ((j1_val + j2_val - j3_val) as i32)
+        .min((j1_val - m1_val) as i32)
+        .min((j2_val + m2_val) as i32);
 
     let mut sum = 0.0;
     for k in k_min..=k_max {
@@ -204,7 +206,7 @@ fn delta(j1: f64, j2: f64, j3: f64) -> f64 {
     (num / denom).sqrt()
 }
 
-/// Factorial function (works with half-integers via doubling)
+/// Compute `n!` as `f64` for non-negative integer `n`
 fn factorial_f64(n: i32) -> f64 {
     if n < 0 {
         return 0.0;
@@ -213,18 +215,11 @@ fn factorial_f64(n: i32) -> f64 {
         return 1.0;
     }
 
-    let mut result = 1.0;
+    let mut product = 1.0;
     for i in 1..=n {
-        result *= i as f64;
+        product *= i as f64;
     }
-    result
-}
-
-/// Clear the CG coefficient cache (useful for testing)
-#[allow(dead_code)]
-pub fn clear_cache() {
-    let mut cache = CG_CACHE.lock().unwrap();
-    cache.clear();
+    product
 }
 
 #[cfg(test)]
@@ -314,7 +309,10 @@ mod tests {
         // j=1 with j=1 cannot reach j=3.
         let j3 = Spin::new(6).unwrap();
         assert_eq!(delta(1.0, 1.0, 3.0), 0.0);
-        assert_eq!(compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)), 0.0);
+        assert_eq!(
+            compute_cg_racah(j1, m1, j1, m1, j3, MagneticNumber::new_unchecked(4)),
+            0.0
+        );
     }
 
     #[test]

@@ -15,8 +15,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Yuzuha. If not, see <https://www.gnu.org/licenses/>.
 
-// Integration tests are organized in the rust/ subdirectory
-// This file ensures Cargo can discover them
+//! Integration test suite entry point.
+//!
+//! Integration tests are organized in the `rust/` subdirectory; this file
+//! registers each module so Cargo compiles them into one test binary.
 
 #[path = "rust/common.rs"]
 mod common;

@@ -23,7 +23,7 @@ Required properties:
 1. **Real-valued**: All CG coefficients are real numbers.
 2. **Orthonormality**: \(\displaystyle\sum_{m_1, m_2} C^{j_3 m_3}_{j_1 m_1, j_2 m_2}\, C^{j_3' m_3'}_{j_1 m_1, j_2 m_2} = \delta_{j_3 j_3'}\,\delta_{m_3 m_3'}\)
 3. **Phase choice**: The Condon-Shortley phase convention fixes the relative signs
-   of CG coefficients so that the \(m_1 = j_1\), \(m_2 = j_2 - j_3 + j_1\)
+   of CG coefficients so that the \(m_1 = j_1\), \(m_2 = j_3 - j_1\)
    coefficient (highest available) is positive.
 
 For SU(N) with \(N > 2\), the analogous reduced matrix elements (Wigner coefficients)
@@ -33,8 +33,9 @@ conforming implementation.
 
 ## Canonical Basis Normalization
 
-The canonical basis tensor \(B_\mu\) for OM index \(\mu\) must be normalized so that
-the set \(\{B_\mu\}\) forms an **orthonormal** basis of the CG tensor space:
+The canonical basis tensor \(B_\mu\) for outer-multiplicity (OM) index \(\mu\) must be
+normalized so that the set \(\{B_\mu\}\) forms an **orthonormal** basis of the CG tensor
+space:
 
 $$\langle B_\mu | B_\nu \rangle \equiv \sum_{m_1, \ldots, m_n} B_\mu(m_1, \ldots, m_n)\, B_\nu(m_1, \ldots, m_n) = \delta_{\mu\nu}$$
 

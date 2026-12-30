@@ -49,8 +49,8 @@ cd Yuzuha
 # Build and install in development mode (editable install)
 maturin develop --release
 
-# Or install with test dependencies
-pip install -e ".[dev]"
+# Or install with test dependencies (pip >= 25.1; with uv: uv sync --group dev)
+pip install -e . --group dev
 maturin develop --release
 ```
 
@@ -104,10 +104,18 @@ override this location:
 ```bash
 # Via environment variable
 export YUZUHA_CACHE_PATH=/path/to/cache
+```
 
-# Or programmatically
+Or set the cache path programmatically in Python:
+
+```python
+import tempfile
 import yuzuha
-yuzuha.set_cache_path('/path/to/cache')
+
+with tempfile.TemporaryDirectory() as cache_dir:
+    # Replace cache_dir with your preferred cache directory
+    yuzuha.set_cache_path(cache_dir)
+    yuzuha.set_cache_path(None)  # restore default resolution
 ```
 
 See [Cache Management](../api/caching/cache.md) for details.
@@ -145,5 +153,5 @@ rustup update stable
 Once installed, continue with:
 
 - **[Core Concepts](core-concepts.md)**: Understand spins, edges, CG specifications, and
-  the OM index
+  the outer-multiplicity (OM) index
 - **[API Reference](../api/index.md)**: Detailed documentation for all types and functions

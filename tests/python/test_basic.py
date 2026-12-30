@@ -52,9 +52,9 @@ class TestDirection:
 
     def test_from_sign_invalid(self):
         """from_sign with a value other than ±1 raises ValueError."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid direction sign"):
             yuzuha.Direction.from_sign(0)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid direction sign"):
             yuzuha.Direction.from_sign(2)
 
     def test_is_incoming_outgoing(self):
@@ -118,7 +118,7 @@ class TestDirection:
         """Direction instances are immutable: attribute assignment raises AttributeError."""
         d = yuzuha.Direction.incoming()
         with pytest.raises(AttributeError):
-            d.new_attr = 42
+            d.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestSpin:
@@ -152,7 +152,7 @@ class TestSpin:
 
     def test_spin_invalid(self):
         """Test that negative spins raise ValueError."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Invalid spin value"):
             yuzuha.Spin(-1)
 
     def test_spin_repr(self):
@@ -193,13 +193,18 @@ class TestSpin:
         assert not (yuzuha.Spin(1) < yuzuha.Spin(1))
 
         spins = [yuzuha.Spin(3), yuzuha.Spin(1), yuzuha.Spin(0), yuzuha.Spin(2)]
-        assert sorted(spins) == [yuzuha.Spin(0), yuzuha.Spin(1), yuzuha.Spin(2), yuzuha.Spin(3)]
+        assert sorted(spins) == [
+            yuzuha.Spin(0),
+            yuzuha.Spin(1),
+            yuzuha.Spin(2),
+            yuzuha.Spin(3),
+        ]
 
     def test_spin_frozen(self):
         """Spin instances are immutable: attribute assignment raises AttributeError."""
         j = yuzuha.Spin(1)
         with pytest.raises(AttributeError):
-            j.new_attr = 42
+            j.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestEdge:
@@ -269,7 +274,7 @@ class TestEdge:
         """Edge instances are immutable: attribute assignment raises AttributeError."""
         edge = yuzuha.Edge.incoming(yuzuha.Spin(1))
         with pytest.raises(AttributeError):
-            edge.new_attr = 42
+            edge.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestCGSpec:
@@ -286,7 +291,20 @@ class TestCGSpec:
         ]
         spec = yuzuha.CGSpec.from_edges(edges)
         assert spec.num_external() == 3
-        assert spec.om_dimension() >= 1
+        assert spec.om_dimension() == 1
+
+    def test_cgspec_get_spins_and_directions(self):
+        """Test get_spins() and get_directions() accessors."""
+        j1 = yuzuha.Spin(2)  # j=1
+        j_half = yuzuha.Spin(1)  # j=1/2
+        edges = [
+            yuzuha.Edge.incoming(j1),
+            yuzuha.Edge.incoming(j_half),
+            yuzuha.Edge.outgoing(j_half),
+        ]
+        spec = yuzuha.CGSpec.from_edges(edges)
+        assert spec.get_spins() == [2, 1, 1]
+        assert spec.get_directions() == [1, 1, -1]
 
     def test_cgspec_four_edges(self):
         """Test CGSpec with four edges."""
@@ -352,35 +370,48 @@ class TestCGSpec:
         """CGSpec objects can be stored in sets and used as dict keys."""
         j_half = yuzuha.Spin(1)
         j1 = yuzuha.Spin(2)
-        spec_a = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])
-        spec_b = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j1),
-            yuzuha.Edge.outgoing(j_half),
-            yuzuha.Edge.outgoing(j_half),
-        ])
+        spec_a = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.incoming(j_half),
+                yuzuha.Edge.outgoing(j1),
+            ]
+        )
+        spec_b = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(j1),
+                yuzuha.Edge.outgoing(j_half),
+                yuzuha.Edge.outgoing(j_half),
+            ]
+        )
         specs = {spec_a, spec_b, spec_a}  # duplicate spec_a
         assert len(specs) == 2
 
         cache = {spec_a: "result_a", spec_b: "result_b"}
-        assert cache[yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.incoming(j_half),
-            yuzuha.Edge.outgoing(j1),
-        ])] == "result_a"
+        assert (
+            cache[
+                yuzuha.CGSpec.from_edges(
+                    [
+                        yuzuha.Edge.incoming(j_half),
+                        yuzuha.Edge.incoming(j_half),
+                        yuzuha.Edge.outgoing(j1),
+                    ]
+                )
+            ]
+            == "result_a"
+        )
 
     def test_cgspec_frozen(self):
         """CGSpec instances are immutable: attribute assignment raises AttributeError."""
-        spec = yuzuha.CGSpec.from_edges([
-            yuzuha.Edge.incoming(yuzuha.Spin(1)),
-            yuzuha.Edge.incoming(yuzuha.Spin(1)),
-            yuzuha.Edge.outgoing(yuzuha.Spin(2)),
-        ])
+        spec = yuzuha.CGSpec.from_edges(
+            [
+                yuzuha.Edge.incoming(yuzuha.Spin(1)),
+                yuzuha.Edge.incoming(yuzuha.Spin(1)),
+                yuzuha.Edge.outgoing(yuzuha.Spin(2)),
+            ]
+        )
         with pytest.raises(AttributeError):
-            spec.new_attr = 42
+            spec.new_attr = 42  # type: ignore[attr-defined]
 
 
 class TestContraction:
@@ -397,6 +428,12 @@ class TestContraction:
         """Test contracting multiple edges."""
         contraction = yuzuha.Contraction([2, 3], [0, 1])
         assert "Contraction" in repr(contraction)
+
+    def test_contraction_axes_properties(self):
+        """Test axes_a and axes_b getters."""
+        contraction = yuzuha.Contraction([2, 3], [0, 1])
+        assert contraction.axes_a == [2, 3]
+        assert contraction.axes_b == [0, 1]
 
     def test_contraction_equality(self):
         """Contractions with the same axes compare equal."""
@@ -425,4 +462,4 @@ class TestContraction:
         """Contraction instances are immutable: attribute assignment raises AttributeError."""
         c = yuzuha.Contraction([2], [0])
         with pytest.raises(AttributeError):
-            c.new_attr = 42
+            c.new_attr = 42  # type: ignore[attr-defined]

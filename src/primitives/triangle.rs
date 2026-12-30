@@ -18,7 +18,7 @@
 //! Triangle rules for SU(2) angular momentum coupling
 //!
 //! The triangle inequality constrains which angular momenta can couple:
-//! |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂, with j₁ + j₂ + j₃ even
+//! |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂, with j₁ + j₂ + j₃ ∈ ℤ (i.e. doubled sum 2j₁ + 2j₂ + 2j₃ even).
 
 use crate::core::Spin;
 
@@ -26,7 +26,7 @@ use crate::core::Spin;
 ///
 /// For SU(2), three spins can couple if:
 /// - |j₁ - j₂| ≤ j₃ ≤ j₁ + j₂
-/// - j₁ + j₂ + j₃ is even (integer)
+/// - j₁ + j₂ + j₃ is an integer (equivalently, the doubled sum 2j₁ + 2j₂ + 2j₃ is even)
 ///
 /// # Arguments
 /// * `j1`, `j2`, `j3` - The three spin quantum numbers
@@ -60,6 +60,8 @@ pub fn triangle_check(j1: Spin, j2: Spin, j3: Spin) -> bool {
 ///
 /// # Returns
 /// Vector of allowed resultant spins, in ascending order
+// The internal `expect` constructs spins from `|2*j1 - 2*j2| >= 0`, which cannot fail.
+#[allow(clippy::missing_panics_doc)]
 pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
     let j1_val = j1.twice();
     let j2_val = j2.twice();
@@ -67,34 +69,35 @@ pub fn allowed_triangle(j1: Spin, j2: Spin) -> Vec<Spin> {
     let min_j = (j1_val - j2_val).abs();
     let max_j = j1_val + j2_val;
 
-    let mut result = Vec::new();
+    let mut spins = Vec::new();
     let mut j = min_j;
     while j <= max_j {
-        // Safety: j is guaranteed to be non-negative
-        result.push(Spin::new(j).unwrap());
+        spins.push(Spin::new(j).expect("j >= |2*j1 - 2*j2| >= 0"));
         j += 2;
     }
 
-    result
+    spins
 }
 
 /// Get the minimum allowed spin from coupling j₁ and j₂
 #[inline]
+#[allow(clippy::missing_panics_doc)] // `|2*j1 - 2*j2|` is always non-negative.
 pub fn min_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let min = (j1.twice() - j2.twice()).abs();
-    Spin::new(min).unwrap()
+    Spin::new(min).expect("|2*j1 - 2*j2| is non-negative")
 }
 
 /// Get the maximum allowed spin from coupling j₁ and j₂
 #[inline]
+#[allow(clippy::missing_panics_doc)] // Sum of two non-negative doubled spins cannot be negative.
 pub fn max_coupled_spin(j1: Spin, j2: Spin) -> Spin {
     let max = j1.twice() + j2.twice();
-    Spin::new(max).unwrap()
+    Spin::new(max).expect("sum of two non-negative doubled spins is non-negative")
 }
 
 /// Count the number of allowed coupled spins
 ///
-/// For j₁ and j₂, this returns the dimension of the outer multiplicity space.
+/// Returns the number of admissible irreps j₃ in j₁ ⊗ j₂.
 #[inline]
 pub fn num_allowed_spins(j1: Spin, j2: Spin) -> usize {
     let min = (j1.twice() - j2.twice()).abs();

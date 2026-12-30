@@ -41,21 +41,6 @@ thread_local! {
     static THREAD_CACHE_DIR: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 }
 
-/// Apply the precedence rules to the candidate directories.
-///
-/// Kept separate from [`cache_dir`] so the precedence can be tested without
-/// mutating process-global state, which would race with other tests.
-pub(crate) fn resolve_cache_dir(
-    thread_override: Option<PathBuf>,
-    global_override: Option<PathBuf>,
-    env_dir: Option<String>,
-) -> PathBuf {
-    thread_override
-        .or(global_override)
-        .or_else(|| env_dir.map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from(DEFAULT_CACHE_DIR))
-}
-
 /// The directory holding all cache databases for the calling thread.
 pub fn cache_dir() -> PathBuf {
     resolve_cache_dir(
@@ -82,6 +67,21 @@ pub fn set_cache_path(path: Option<PathBuf>) {
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = path;
 }
 
+/// Apply the precedence rules to the candidate directories.
+///
+/// Kept separate from [`cache_dir`] so the precedence can be tested without
+/// mutating process-global state, which would race with other tests.
+pub(crate) fn resolve_cache_dir(
+    thread_override: Option<PathBuf>,
+    global_override: Option<PathBuf>,
+    env_dir: Option<String>,
+) -> PathBuf {
+    thread_override
+        .or(global_override)
+        .or_else(|| env_dir.map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from(DEFAULT_CACHE_DIR))
+}
+
 /// Replace the calling thread's override, returning the previous one.
 pub(crate) fn replace_thread_cache_dir(dir: Option<PathBuf>) -> Option<PathBuf> {
     THREAD_CACHE_DIR.with(|p| std::mem::replace(&mut *p.borrow_mut(), dir))
@@ -98,15 +98,25 @@ mod tests {
         let env = "/tmp/from-env".to_string();
 
         assert_eq!(
-            resolve_cache_dir(Some(thread.clone()), Some(global.clone()), Some(env.clone())),
+            resolve_cache_dir(
+                Some(thread.clone()),
+                Some(global.clone()),
+                Some(env.clone())
+            ),
             thread
         );
         assert_eq!(
             resolve_cache_dir(None, Some(global.clone()), Some(env.clone())),
             global
         );
-        assert_eq!(resolve_cache_dir(None, None, Some(env)), PathBuf::from("/tmp/from-env"));
-        assert_eq!(resolve_cache_dir(None, None, None), PathBuf::from(".yuzuha"));
+        assert_eq!(
+            resolve_cache_dir(None, None, Some(env)),
+            PathBuf::from("/tmp/from-env")
+        );
+        assert_eq!(
+            resolve_cache_dir(None, None, None),
+            PathBuf::from(".yuzuha")
+        );
     }
 
     #[test]

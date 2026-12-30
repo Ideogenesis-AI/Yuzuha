@@ -74,21 +74,17 @@ Progress is logged at `INFO` level through the `yuzuha.database` logger, which r
 
 - the number of configurations to process
 - a running count, every 10 configurations
-- any configuration skipped for a triangle inequality violation
 - a final tally of successes and failures
 
+Configurations skipped for a triangle inequality violation are logged at `DEBUG` level.
 Pass `log_level=logging.WARNING` to silence all of it, or `logger=` to route it into an
 application's own logging setup.
 
 ### Database Location
 
-The canonical basis cache is written to `cgbasis.db` in the Yuzuha cache directory,
-resolved in the same priority order as the symbol caches:
-
-1. Thread-local test override, for test isolation
-2. Process-wide override set by `set_cache_path`
-3. `YUZUHA_CACHE_PATH` environment variable
-4. Default: `.yuzuha/` in the current working directory
+The canonical basis cache is written to `cgbasis.db` in the shared Yuzuha cache
+directory, using the same path-resolution priority order as the symbol caches; see
+[Cache Management — Cache Path](cache.md#cache-path).
 
 ## See Also
 

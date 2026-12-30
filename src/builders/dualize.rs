@@ -52,6 +52,10 @@ pub fn fs_phase_for_spin(j: Spin) -> f64 {
 /// # Returns
 /// `(phase, conj_spec)` where `phase` is `+1.0` or `-1.0` and `conj_spec`
 /// has the same spins as `spec` with all directions flipped.
+///
+/// # Errors
+/// Returns [`crate::error::YuzuhaError::InvalidCGTSpec`] if `CGSpec::from_edges`
+/// rejects the flipped edge list.
 pub fn compute_conjugate(spec: &CGSpec) -> Result<(f64, CGSpec)> {
     let n = spec.num_external();
 
@@ -67,11 +71,7 @@ pub fn compute_conjugate(spec: &CGSpec) -> Result<(f64, CGSpec)> {
     // conjugate direction (first n-1 Outgoing, last Incoming).
     let mut phase = 1.0_f64;
     for (i, edge) in conj_spec.edges.iter().enumerate() {
-        let canonical_conj_dir = if i < n - 1 {
-            Direction::Outgoing
-        } else {
-            Direction::Incoming
-        };
+        let canonical_conj_dir = Direction::canonical(i, n).flip();
         if edge.dir != canonical_conj_dir {
             phase *= fs_phase_for_spin(edge.j);
         }

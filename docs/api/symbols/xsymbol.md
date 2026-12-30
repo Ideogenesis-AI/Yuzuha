@@ -1,7 +1,7 @@
 # X-Symbol
 
 The X-symbol is the recoupling coefficient for contracting two CG tensors: it says how
-the outer-multiplicity indices of the two inputs combine into the outer-multiplicity
+the outer-multiplicity (OM) indices of the two inputs combine into the outer-multiplicity
 index of the result. It is the symbol a tensor network contraction actually needs, since
 contracting the symmetry-constrained parts of two tensors reduces to a dense contraction
 of their reduced blocks followed by multiplication with this coefficient.
@@ -58,8 +58,8 @@ print(spec_c.num_external()) # 4 — uncontracted edges from A and B
 The returned `spec_c` describes the output CG tensor. Its edges are the **uncontracted**
 edges of spec A followed by the **uncontracted** edges of spec B, each group keeping the
 relative order it had in its original spec. Its internal fusion tree then follows from
-the left-associative convention applied to that concatenated edge list, so the
-order of the pairs in the `Contraction` is significant.
+the left-associative convention applied to that concatenated edge list, independent of
+the order in which pairs are listed in the `Contraction`.
 
 ### Computation Procedure
 
@@ -82,6 +82,23 @@ same value, but stores the result in `.yuzuha/xsymbol.db` on the first call for 
 `(spec_a, spec_b, contraction)` triple and reads it back on later calls:
 
 ```python
+import yuzuha
+
+jhalf = yuzuha.Spin(1)   # j = 1/2
+j1    = yuzuha.Spin(2)   # j = 1
+
+spec_a = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.incoming(jhalf),
+    yuzuha.Edge.outgoing(j1),
+])
+spec_b = yuzuha.CGSpec.from_edges([
+    yuzuha.Edge.incoming(j1),
+    yuzuha.Edge.outgoing(jhalf),
+    yuzuha.Edge.outgoing(jhalf),
+])
+contraction = yuzuha.Contraction([2], [0])
+
 x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # computes and stores
 x_array, spec_c = yuzuha.fetch_xsymbol(spec_a, spec_b, contraction)  # cache hit
 ```
@@ -105,10 +122,12 @@ tensor network algorithm. The Rust crate exposes both functions under the same n
 
 ## Notes
 
-Both the direction of the contracted edges and the Frobenius-Schur phase \((-1)^{2j}\)
-for arrow-reversed pairs are handled automatically through the invariant metric. Flipping
-the arrows of a contracted pair of spin \(j\) therefore scales the X-symbol by
-\((-1)^{2j}\).
+Both the direction of the contracted edges and any Frobenius-Schur phase from arrow
+reversal are handled automatically through the invariant metric; see
+[Metric Tensor](../primitives/metric.md) and
+[Arrow Conventions](../../protocol/conventions/arrows.md#bond-inversion) for the
+bond-inversion phase rules.
 
-An invalid contraction raises `ValueError`: index out of range, mismatched spins on a
-pair, or two edges of the same direction paired together.
+An out-of-range axis raises `IndexError`; other contraction errors (mismatched
+spins on a pair, two edges of the same direction paired together, or duplicate axes)
+raise `ValueError`.
